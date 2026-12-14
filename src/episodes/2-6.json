@@ -1,0 +1,227 @@
+{
+  "id": "2-6",
+  "title": "ブランチのあれこれ",
+  "initialRepo": {
+    "workingTree": {
+      "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤する</button>",
+      "勤務表画面": "<table>勤務表</table>",
+      "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>"
+    },
+    "staged": {},
+    "commits": {
+      "3c1d2e4": {
+        "id": "3c1d2e4",
+        "message": "打刻画面を作成",
+        "parent": null,
+        "files": {
+          "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤する</button>"
+        }
+      },
+      "7f8a9b0": {
+        "id": "7f8a9b0",
+        "message": "勤務表画面を作成",
+        "parent": "3c1d2e4",
+        "files": {
+          "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤する</button>",
+          "勤務表画面": "<table>勤務表</table>"
+        }
+      },
+      "b5c6d7e": {
+        "id": "b5c6d7e",
+        "message": "休暇申請画面を作成",
+        "parent": "7f8a9b0",
+        "files": {
+          "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤する</button>",
+          "勤務表画面": "<table>勤務表</table>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>"
+        }
+      },
+      "d1e2f3a": {
+        "id": "d1e2f3a",
+        "message": "休暇申請画面に日付の入力欄を追加",
+        "parent": "b5c6d7e",
+        "files": {
+          "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤する</button>",
+          "勤務表画面": "<table>勤務表</table>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input type=\"date\">\n</form>"
+        }
+      }
+    },
+    "branches": {
+      "feature/1-leave-reqeust": "b5c6d7e",
+      "feature/1-leave-request": "d1e2f3a",
+      "feature/2-smartphone-layout": "b5c6d7e",
+      "main": "b5c6d7e"
+    },
+    "head": "main",
+    "stash": []
+  },
+  "commitIds": [],
+  "scenes": [
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "野間", "text": "先輩、道が増えてきて、どれがどれか分からなくなってきたっす" },
+        { "speaker": "土井", "text": "そうだね。今ある道を一覧で見るには、git branch を使うんだ" }
+      ]
+    },
+    { "type": "miniwork", "id": "2-6-a" },
+    { "type": "miniwork", "id": "2-6-b" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "出たっす！ ……あっ。実は、道を切る練習をしたときに、leave-requestを打ち間違えて、reqeustって道も作っちゃってたっす" },
+        { "speaker": "土井", "text": "はは、一覧に出ると、気づけるね。先頭に * がついているのが、いま立っている道だよ" },
+        { "speaker": "野間", "text": "status の『On branch』と同じことが、一覧でも分かるっすね！" },
+        { "speaker": "土井", "text": "打ち間違えた道は、消しておこう。道を消すには、git branch -d を使うんだ。-d は delete（消す）の略だよ" },
+        { "speaker": "野間", "text": "やってみるっす。でも先輩、間違えて本物の道を消しちゃったら、どうなるんすか？" },
+        { "speaker": "土井", "text": "いい質問だね。実際に、実験してみようか。休暇申請の道を、-d で消そうとしているところを見てみて" }
+      ]
+    },
+    {
+      "type": "show",
+      "what": "terminal",
+      "text": "$ git branch -d feature/1-leave-request\nerror: the branch 'feature/1-leave-request' is not fully merged"
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "消せないって、怒られたっす！" },
+        { "speaker": "土井", "text": "休暇申請の変更が、まだmainに合流していないからだよ。このまま消したら、その変更が行き場をなくす。だから git が止めてくれたんだ" },
+        { "speaker": "野間", "text": "うっかりを止めてくれて、安心で、見守ってくれる感じっすね！" },
+        { "speaker": "土井", "text": "合流の話は、4章でするね。では、reqeust の方だけを消してみよう" }
+      ]
+    },
+    { "type": "miniwork", "id": "2-6-c" },
+    { "type": "miniwork", "id": "2-6-d" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "消えたっす！ これですっきりしたっす" },
+        { "speaker": "土井", "text": "もう一つ、道を使うときによく出会う困りごとを見ておこう" },
+        { "speaker": "地の文", "text": "野間は、スマホ対応の道に切り替えて、休暇申請画面の幅を直しはじめた。まだコミットはしていない" }
+      ]
+    },
+    {
+      "type": "event",
+      "edit": {
+        "休暇申請画面": "<form style=\"width: 100%\">\n  <h1>休暇申請</h1>\n</form>"
+      },
+      "run": ["git switch feature/2-smartphone-layout"]
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "土井", "text": "作業の途中で、休暇申請の道にちょっと戻らなきゃいけなくなった。このまま切り替えてみてくれるかい？" }
+      ]
+    },
+    { "type": "miniwork", "id": "2-6-e" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "うわっ、切り替えられないっす！ さっき直した休暇申請画面が、上書きされるからって、怒られてる感じっすね" },
+        { "speaker": "土井", "text": "そう。スマホ対応の道と、休暇申請の道で、休暇申請画面の中身が違うからね。このまま切り替えると、直したところが消えてしまう。メッセージにもあるとおり、コミットするか、stash するかで対処できるよ" },
+        { "speaker": "野間", "text": "コミットは、まだ途中なので……。stash って何っすか？" },
+        { "speaker": "土井", "text": "作業の途中の変更を、一時的にロッカーに預けるようなものだ。預けたあとは、作業台がきれいになるから、安心して切り替えられる" },
+        { "speaker": "野間", "text": "やりかけのものを、ロッカーにしまって、きれいにして、道を移れる感じっすね！" },
+        { "speaker": "土井", "text": "コマンドは git stash だ。道を戻ったあとは、git stash pop で、預けた変更を取り出せるよ" }
+      ]
+    },
+    { "type": "miniwork", "id": "2-6-f" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "地の文", "text": "野間は、休暇申請の道で用件を終えて、スマホ対応の道に戻った" }
+      ]
+    },
+    {
+      "type": "event",
+      "run": ["git switch feature/1-leave-request", "git switch feature/2-smartphone-layout"]
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "戻ったっす。でも、さっきの直したところは……？" },
+        { "speaker": "土井", "text": "ロッカーの中だよ。取り出してみよう" }
+      ]
+    },
+    { "type": "miniwork", "id": "2-6-g" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "戻ってきたっす！ 休暇申請画面の幅を直したところが、ちゃんと残っているっす！" },
+        { "speaker": "土井", "text": "うん。これで、道の使い方はひととおりだね。作る、切り替える、一覧を見る、消す、途中を預ける" },
+        { "speaker": "野間", "text": "道を使い分けられるようになって、できることが増えて、強くなった感じっすね！" },
+        { "speaker": "土井", "text": "ただ、これは野間のパソコンの中の話だ。チームで開発するなら、この道を、みんなで見られる場所に置かないといけない" },
+        { "speaker": "野間", "text": "次は、みんなで共有する話っすね！" },
+        { "speaker": "土井", "text": "うん。GitHub の登場だ" },
+        { "speaker": "地の文", "text": "【お作法】道は、git branch で一覧を見て、いらないものは -d で消す。切り替えの前に途中の変更があれば、コミットするか stash で預ける。" }
+      ]
+    }
+  ],
+  "miniworks": [
+    {
+      "id": "2-6-a",
+      "type": "command",
+      "prompt": "今ある道を一覧で見よう",
+      "parts": ["git", "branch", "-d", "switch", "stash", "pop", "feature/1-leave-reqeust", "feature/1-leave-request", "feature/2-smartphone-layout", "main"],
+      "answer": ["git", "branch"],
+      "resetRepo": true,
+      "explanation": "名前を付けずに branch だけ打つと、一覧が出る。いま立っている道に * がつく"
+    },
+    {
+      "id": "2-6-b",
+      "type": "choice",
+      "prompt": "* がついているのは？",
+      "options": ["feature/1-leave-request", "feature/2-smartphone-layout", "main"],
+      "answer": "main",
+      "explanation": "* はいま立っている道。status の On branch と同じことが分かる"
+    },
+    {
+      "id": "2-6-c",
+      "type": "command",
+      "prompt": "打ち間違えた道を消そう",
+      "parts": ["git", "branch", "-d", "switch", "stash", "pop", "feature/1-leave-reqeust", "feature/1-leave-request", "feature/2-smartphone-layout", "main"],
+      "answer": ["git", "branch", "-d", "feature/1-leave-reqeust"],
+      "resetRepo": true,
+      "explanation": "-d は delete。合流済み（この道は main と同じ位置）なら消せる"
+    },
+    {
+      "id": "2-6-d",
+      "type": "choice",
+      "prompt": "-d で本物の道が消せなかった理由は？",
+      "options": ["名前が長すぎる", "まだmainに合流していない変更がある", "いま立っている道だ"],
+      "answer": "まだmainに合流していない変更がある",
+      "explanation": "合流していない変更がある道は、-d では消せない。行き場をなくすのを git が止めてくれる"
+    },
+    {
+      "id": "2-6-e",
+      "type": "command",
+      "prompt": "休暇申請の道に切り替えよう",
+      "parts": ["git", "branch", "-d", "switch", "stash", "pop", "feature/1-leave-request", "feature/2-smartphone-layout", "main"],
+      "answer": ["git", "switch", "feature/1-leave-request"],
+      "resetRepo": false,
+      "expectError": true,
+      "explanation": "実際に打つとエラーになる。理由は、直したファイルが上書きされるから"
+    },
+    {
+      "id": "2-6-f",
+      "type": "command",
+      "prompt": "途中の変更を一時的に預けよう",
+      "parts": ["git", "branch", "-d", "switch", "stash", "pop", "feature/1-leave-request", "feature/2-smartphone-layout", "main"],
+      "answer": ["git", "stash"],
+      "resetRepo": false,
+      "explanation": "作業台がきれいになる。切り替えるとエラーにならない"
+    },
+    {
+      "id": "2-6-g",
+      "type": "command",
+      "prompt": "預けた変更を取り出そう",
+      "parts": ["git", "branch", "-d", "switch", "stash", "pop", "feature/1-leave-request", "feature/2-smartphone-layout", "main"],
+      "answer": ["git", "stash", "pop"],
+      "resetRepo": false,
+      "explanation": "戻ったあとに pop すると、預けた変更が手元に戻る"
+    }
+  ]
+}

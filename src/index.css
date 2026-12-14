@@ -1,0 +1,394 @@
+/* 試作のため見た目は最小限。PC のブラウザ前提（スマホ向けのレイアウトはしない） */
+:root {
+  --text: #1f1d24;
+  --muted: #6b6375;
+  --bg: #fafaf7;
+  --panel: #fff;
+  --border: #d9d7de;
+  --accent: #2f6fd6;
+  --ok: #1f8a4c;
+  --ng: #c0392b;
+  --term-bg: #1e1f24;
+  --term-text: #e6e6e6;
+  font: 16px/1.6 system-ui, 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 1024px;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+pre,
+code {
+  font-family: ui-monospace, Consolas, 'Courier New', monospace;
+}
+
+/* 話の一覧 */
+.episode-list {
+  max-width: 640px;
+  margin: 48px auto;
+}
+.episode-list ul {
+  list-style: none;
+  padding: 0;
+}
+.episode-button {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 12px 16px;
+  text-align: left;
+}
+.episode-id {
+  font-weight: bold;
+  width: 3em;
+}
+.episode-title {
+  flex: 1;
+}
+.badge {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #fff;
+}
+.badge-cleared {
+  background: var(--ok);
+}
+.badge-next {
+  background: var(--accent);
+}
+.subtitle {
+  color: var(--muted);
+}
+
+/* 話を遊ぶ画面：左に舞台、右に状態のパネル */
+.player {
+  display: grid;
+  grid-template-columns: minmax(480px, 1fr) minmax(440px, 1fr);
+  grid-template-rows: auto 1fr;
+  height: 100vh;
+}
+.player-header {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.player-header h1 {
+  font-size: 18px;
+  margin: 0;
+}
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  overflow: auto;
+}
+
+/* 立ち絵エリア：台詞ウィンドウ（ミニワーク）より上の部分全体。横に4等分し、足元を下端にそろえる */
+.cast-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  overflow: hidden;
+  margin-bottom: -16px; /* 足元を台詞ウィンドウの上端にそろえる（.stage の gap を打ち消す） */
+}
+.cast-frame {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  min-width: 0;
+}
+.cast-figure {
+  position: relative;
+  overflow: hidden;
+}
+.cast-figure img {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+}
+.panels {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-left: 1px solid var(--border);
+  overflow: auto;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.panel h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.panel.is-focused {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(47, 111, 214, 0.25);
+}
+
+/* 台詞ウィンドウ */
+.dialogue {
+  position: relative;
+  min-height: 140px;
+  padding: 16px 20px 48px;
+  background: var(--panel);
+  border: 2px solid var(--text);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.dialogue-speaker {
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+.dialogue-text {
+  font-size: 18px;
+  white-space: pre-wrap;
+}
+.dialogue .next-button {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+}
+.command-display {
+  display: inline-block;
+  padding: 6px 12px;
+  background: var(--term-bg);
+  color: var(--term-text);
+  border-radius: 6px;
+}
+.show-hint {
+  color: var(--accent);
+}
+
+/* ミニワーク */
+.miniwork {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 20px;
+}
+.miniwork-prompt {
+  font-size: 18px;
+  margin: 0 0 12px;
+}
+.choice-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.choice-option.is-answer {
+  border-color: var(--ok);
+  opacity: 1;
+}
+.command-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-height: 52px;
+  padding: 8px 12px;
+  background: var(--term-bg);
+  color: var(--term-text);
+  border-radius: 6px;
+}
+.command-prompt {
+  font-family: ui-monospace, Consolas, monospace;
+}
+.command-placeholder {
+  color: #999;
+  font-size: 14px;
+}
+.card-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.card {
+  font-family: ui-monospace, Consolas, monospace;
+  background: #f1f4fb;
+}
+.card-placed {
+  background: #fff;
+}
+.command-actions {
+  display: flex;
+  gap: 8px;
+}
+.run-button {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.feedback {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 6px;
+}
+.feedback-correct {
+  background: #e7f5ec;
+  border: 1px solid var(--ok);
+}
+.feedback-title {
+  font-weight: bold;
+  color: var(--ok);
+}
+.feedback-wrong {
+  background: #fbeceb;
+  border: 1px solid var(--ng);
+}
+.stage > .next-button {
+  align-self: flex-end;
+}
+
+/* 話の終わり */
+.episode-end {
+  padding: 24px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.episode-end-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* コミットグラフ */
+.graph-scroll {
+  overflow-x: auto;
+}
+.graph-edge {
+  fill: none;
+  stroke: #888;
+  stroke-width: 2;
+}
+.graph-dot {
+  fill: #fff;
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.graph-dot.is-head {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.graph-message {
+  font-size: 11px;
+  fill: var(--muted);
+}
+.graph-label {
+  font-size: 13px;
+  font-family: ui-monospace, Consolas, monospace;
+}
+.graph-label.is-head {
+  font-weight: bold;
+  fill: var(--accent);
+}
+
+/* ターミナル */
+.terminal {
+  max-height: 260px;
+  overflow: auto;
+  padding: 8px 10px;
+  background: var(--term-bg);
+  color: var(--term-text);
+  border-radius: 6px;
+  font-size: 13px;
+}
+.terminal pre {
+  margin: 0;
+  white-space: pre-wrap;
+  tab-size: 8;
+}
+.terminal-command {
+  color: #9fd3ff;
+}
+.terminal-output.is-error {
+  color: #ff9e9e;
+}
+.terminal-note,
+.terminal-empty {
+  color: #aaa;
+  font-size: 12px;
+}
+
+/* ファイル表示 */
+.file-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.file-list li {
+  margin-bottom: 6px;
+}
+.file-list li.is-changed .file-content {
+  border-color: #e0a100;
+  background: #fff8e1;
+}
+.file-name {
+  font-size: 14px;
+  font-weight: bold;
+}
+.file-content {
+  margin: 2px 0 0;
+  padding: 4px 8px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #f7f7f7;
+  white-space: pre-wrap;
+}
+.files-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.files-compare h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+.files-empty {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* dev 用の立ち絵の確認ページ */
+.cast-demo-buttons {
+  display: flex;
+  gap: 6px;
+}
+.cast-demo-buttons [aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}

@@ -1,0 +1,153 @@
+{
+  "id": "2-2",
+  "title": "ブランチを切り替えよう！",
+  "initialRepo": {
+    "workingTree": {
+      "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤する</button>",
+      "勤務表画面": "<table>勤務表</table>",
+      "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>"
+    },
+    "staged": {},
+    "commits": {
+      "3c1d2e4": {
+        "id": "3c1d2e4",
+        "message": "打刻画面を作成",
+        "parent": null,
+        "files": {
+          "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤する</button>"
+        }
+      },
+      "7f8a9b0": {
+        "id": "7f8a9b0",
+        "message": "勤務表画面を作成",
+        "parent": "3c1d2e4",
+        "files": {
+          "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤する</button>",
+          "勤務表画面": "<table>勤務表</table>"
+        }
+      },
+      "b5c6d7e": {
+        "id": "b5c6d7e",
+        "message": "休暇申請画面を作成",
+        "parent": "7f8a9b0",
+        "files": {
+          "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤する</button>",
+          "勤務表画面": "<table>勤務表</table>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>"
+        }
+      }
+    },
+    "branches": {
+      "main": "b5c6d7e",
+      "leave-request": "b5c6d7e"
+    },
+    "head": "main",
+    "stash": []
+  },
+  "commitIds": ["d1e2f3a"],
+  "scenes": [
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "野間", "text": "先輩、leave-requestの道は作ったっす。でも、まだmainの上に立ったままなんすよね" },
+        { "speaker": "土井", "text": "そうだね。道に入るには、切り替えるんだ。使うコマンドは switch だよ" },
+        { "speaker": "野間", "text": "スイッチ！ ゲームのルート切り替えボタンみたいっすね！" },
+        { "speaker": "土井", "text": "git switch の後ろに、行きたい道の名前を書く。やってみよう" }
+      ]
+    },
+    { "type": "miniwork", "id": "2-2-a" },
+    { "type": "miniwork", "id": "2-2-b" },
+    { "type": "show", "what": "graph" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "移れたっす！ グラフの『いまここ』が、leave-requestの方に動いたっすよ！" },
+        { "speaker": "土井", "text": "git status も打ってみようか。1行目に、今いる道の名前が出るんだ" }
+      ]
+    },
+    { "type": "event", "run": ["git status"] },
+    { "type": "show", "what": "terminal" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "ほんとだ、leave-requestって書いてあるっす！ 地図に現在地が出る感じっすね！" },
+        { "speaker": "土井", "text": "迷ったら、まず status で今いる道を確かめよう。それだけで、間違いがぐっと減るよ" },
+        { "speaker": "土井", "text": "ここで作業した記録は、leave-requestの道にだけ残る。休暇申請画面に、日付の入力欄を足してみようか" },
+        { "speaker": "野間", "text": "了解っす！ ……足したっす。add、commit、これも覚えたやつっす！" },
+        { "speaker": "地の文", "text": "野間は日付の入力欄を足し、休暇申請画面をaddして、メモ「休暇申請画面に日付の入力欄を追加」でコミットした" }
+      ]
+    },
+    {
+      "type": "event",
+      "edit": {
+        "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input type=\"date\">\n</form>"
+      },
+      "run": ["git add 休暇申請画面", "git commit -m \"休暇申請画面に日付の入力欄を追加\""]
+    },
+    { "type": "show", "what": "graph" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "あっ、leave-requestの道だけ、一歩先に進んだっす！" },
+        { "speaker": "土井", "text": "そう。mainは動いていないね。それじゃあ、いったんmainに戻ってみよう" }
+      ]
+    },
+    { "type": "miniwork", "id": "2-2-c" },
+    { "type": "miniwork", "id": "2-2-d" },
+    { "type": "show", "what": "files", "compare": true },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "戻ったっす。……あれ？ 休暇申請画面を開いたら、日付の入力欄が消えてるっす！？ さっき足したのに！" },
+        { "speaker": "土井", "text": "焦らないで。消えたんじゃないよ。mainの道には、まだその変更が入っていないだけなんだ" },
+        { "speaker": "土井", "text": "leave-requestに戻ってごらん" },
+        { "speaker": "野間", "text": "……あ！ 入力欄が戻ってきたっす！" },
+        { "speaker": "土井", "text": "ブランチを切り替えると、手元のファイルの中身も、その道の状態に変わるんだ。変更は、道ごとに別々に残っているんだよ" },
+        { "speaker": "野間", "text": "道ごとにファイルが変わって、変更は消えなくて、パラレルワールドを行き来する感じっすね！" },
+        { "speaker": "土井", "text": "うまいたとえだね。ただ、切り替える前には、変更をコミットしておこうね。途中のままだと、うまく切り替えられないことがあるんだ" },
+        { "speaker": "野間", "text": "先に、セーブしておくんすね！ 了解っす！" },
+        { "speaker": "土井", "text": "これで、二つの仕事を別々の道で進める準備ができたね。ただ、仕事が二つ、三つと増えてくると、どれが何の仕事なのか、分からなくなってこないかい？" },
+        { "speaker": "野間", "text": "……確かに、頭の中がぐちゃぐちゃになりそうっす" },
+        { "speaker": "土井", "text": "だから次は、仕事そのものを整理する話をしよう" },
+        { "speaker": "地の文", "text": "【お作法】道（ブランチ）に入るには switch で切り替える。切り替えると、ファイルの中身もその道の状態に変わる。" }
+      ]
+    }
+  ],
+  "miniworks": [
+    {
+      "id": "2-2-a",
+      "type": "command",
+      "prompt": "休暇申請の道に移ろう",
+      "parts": ["git", "switch", "leave-request", "main"],
+      "answer": ["git", "switch", "leave-request"],
+      "resetRepo": true,
+      "explanation": "switchの後ろに名前を書くと、その道に移れる。グラフの「いまここ」が動く"
+    },
+    {
+      "id": "2-2-b",
+      "type": "choice",
+      "prompt": "status の1行目に出る名前は？",
+      "options": ["main", "leave-request"],
+      "answer": "leave-request",
+      "explanation": "statusの1行目は、今いる道の名前。迷ったらまず確かめる"
+    },
+    {
+      "id": "2-2-c",
+      "type": "command",
+      "prompt": "main に戻ろう",
+      "parts": ["git", "switch", "leave-request", "main"],
+      "answer": ["git", "switch", "main"],
+      "resetRepo": false,
+      "explanation": "戻るときも同じ。名前を変えるだけ"
+    },
+    {
+      "id": "2-2-d",
+      "type": "choice",
+      "prompt": "main に戻ったとき、日付の入力欄は？",
+      "options": ["ある", "ない"],
+      "answer": "ない",
+      "explanation": "変更はleave-requestの道にだけ残っている。切り替えると、ファイルの中身もその道の状態になる"
+    }
+  ]
+}

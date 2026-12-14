@@ -1,0 +1,75 @@
+import {
+  add,
+  commit,
+  deleteBranch,
+  listBranches,
+  stash,
+  stashPop,
+  status,
+  switchBranch,
+} from './commands';
+import { tokenize } from './parse';
+import type { ExecResult, RepoState, Session } from './types';
+
+export type { Commit, ExecResult, ExecStatus, RepoState, Session } from './types';
+export { tokenize } from './parse';
+export { writeFile } from './repo';
+export { WORKTREE_PATH } from './commands';
+
+export const UNSUPPORTED_MESSAGE = 'このコマンドはまだ使えません';
+
+export function createSession(repo: RepoState, commitIds: string[] = []): Session {
+  return { repo, commitIds: [...commitIds] };
+}
+
+/**
+ * コマンドを1つ実行する。元の session は変えず、新しい session を返す。
+ * command はカードの並び（トークン列）か、event 用の文字列。
+ */
+export function execute(session: Session, command: string[] | string): ExecResult {
+  const tokens = typeof command === 'string' ? tokenize(command) : command;
+  const unsupported: ExecResult = { session, output: UNSUPPORTED_MESSAGE, status: 'unsupported' };
+
+  if (tokens[0] !== 'git') return unsupported;
+  const [, sub, ...args] = tokens;
+
+  switch (sub) {
+    case 'add':
+      // オプション（-p など）は対応しない
+      if (args.some((arg) => arg.startsWith('-'))) return unsupported;
+      return add(session, args);
+    case 'commit':
+      if (args.length === 2 && args[0] === '-m') return commit(session, args[1]);
+      return unsupported;
+    case 'status':
+      return args.length === 0 ? status(session) : unsupported;
+    case 'switch':
+      if (args.length === 1 && !args[0].startsWith('-')) return switchBranch(session, args[0]);
+      return unsupported;
+    case 'branch':
+      if (args.length === 0) return listBranches(session);
+      if (args.length === 2 && args[0] === '-d') return deleteBranch(session, args[1]);
+      return unsupported;
+    case 'stash':
+      if (args.length === 0) return stash(session);
+      if (args.length === 1 && args[0] === 'pop') return stashPop(session);
+      return unsupported;
+    default:
+      return unsupported;
+  }
+}
+
+/** コマンドを順に実行する（event 用）。途中でエラーになっても最後まで実行し、各結果を返す */
+export function executeAll(
+  session: Session,
+  commands: (string[] | string)[],
+): { session: Session; results: ExecResult[] } {
+  const results: ExecResult[] = [];
+  let current = session;
+  for (const command of commands) {
+    const result = execute(current, command);
+    results.push(result);
+    current = result.session;
+  }
+  return { session: current, results };
+}

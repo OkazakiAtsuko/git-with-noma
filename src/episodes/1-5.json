@@ -1,0 +1,111 @@
+{
+  "id": "1-5",
+  "title": "commitしてみよう！",
+  "initialRepo": {
+    "workingTree": {
+      "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤する</button>"
+    },
+    "staged": {
+      "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤</button>"
+    },
+    "commits": {},
+    "branches": {},
+    "head": "main",
+    "stash": []
+  },
+  "commitIds": ["4b7d8e0", "a21c5f9"],
+  "hideBranchNames": true,
+  "scenes": [
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "土井", "text": "さて、箱に入れたものを記録しよう" },
+        { "speaker": "野間", "text": "ついにこの時が来たっすね！" },
+        { "speaker": "土井", "text": "箱に入れたものを、履歴として残す。この操作を、commit（コミット）という" },
+        { "speaker": "野間", "text": "荷造りで言うと、封をする感じっすね！" },
+        { "speaker": "土井", "text": "そうだな。封をした箱は、あとからいつでも開けられる。ゲームで言えば、セーブポイントを作ることだよ" },
+        { "speaker": "野間", "text": "セーブポイント！ 前に言ったやつっすね" },
+        { "speaker": "土井", "text": "使い方はこうだ。メモを一緒に添える" }
+      ]
+    },
+    { "type": "command", "text": "git commit -m \"メモ\"" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "メモっすか？" },
+        { "speaker": "土井", "text": "前に言ったと思う。セーブデータと違って、『何をしたか』のメモも一緒に残せる" },
+        { "speaker": "土井", "text": "メモの書き方にはコツがある。これはあとの話で教える" },
+        { "speaker": "野間", "text": "今は、とりあえず、一言でやったことを書く感じっすね！" },
+        { "speaker": "土井", "text": "さっき箱に入れたのは、ボタンを大きくした状態の『打刻画面』だったな。それを記録してみよう" }
+      ]
+    },
+    { "type": "miniwork", "id": "1-5-a" },
+    { "type": "show", "what": "graph" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "できたっす！ ……あ、画面に、点が一つ出たっすよ！" },
+        { "speaker": "土井", "text": "その点が、コミットだ。この図を、コミットグラフと呼ぶことにしよう" },
+        { "speaker": "野間", "text": "点が一つで、セーブポイントが一つで、ちょっと感動する感じっす！" },
+        { "speaker": "野間", "text": "あ、でも先輩。『退勤する』に直した分はどうなったんすか？" },
+        { "speaker": "土井", "text": "いいところに気づいたね。さっきstatusで見たとおりだよ" },
+        { "speaker": "土井", "text": "commitで記録されるのは、箱に入っているものだけだ。箱の外にあった『退勤する』への直しは、まだ記録されていない" },
+        { "speaker": "野間", "text": "じゃあ、もう一回、箱に入れて、封をすればいいんすね！" },
+        { "speaker": "土井", "text": "そうだな。やってみよう" }
+      ]
+    },
+    { "type": "miniwork", "id": "1-5-b" },
+    { "type": "miniwork", "id": "1-5-c1" },
+    { "type": "miniwork", "id": "1-5-c2" },
+    { "type": "show", "what": "graph" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "できたっす！ 点が二つになったっす！" },
+        { "speaker": "土井", "text": "一つ目は、ボタンを大きくした状態。二つ目は、『退勤する』に直した状態だ" },
+        { "speaker": "野間", "text": "……ボタンを大きくした状態。これって、上司が『戻して』って言ってたところじゃないっすか！？" },
+        { "speaker": "土井", "text": "そうだね。この点が、まさにその状態だな" },
+        { "speaker": "野間", "text": "これが最初からあれば、『どれっすか……？』って困らなかったっすね！" },
+        { "speaker": "土井", "text": "そうだね。でも、戻し方はまだ教えていない。その前に、記録した履歴の見方を教える" }
+      ]
+    }
+  ],
+  "miniworks": [
+    {
+      "id": "1-5-a",
+      "type": "command",
+      "prompt": "箱に入れたものを記録しよう",
+      "parts": ["git", "commit", "add", "-m", "打刻画面", "ボタンを大きくした", "退勤ボタンの文言を変更", "status"],
+      "answer": ["git", "commit", "-m", "ボタンを大きくした"],
+      "resetRepo": false,
+      "explanation": "commitは箱の中身を記録する。-mの後ろにメモを書く。グラフに点が一つ増える"
+    },
+    {
+      "id": "1-5-b",
+      "type": "choice",
+      "prompt": "『退勤する』への直しは、今のコミットに入っている？",
+      "options": ["入っている", "入っていない"],
+      "answer": "入っていない",
+      "explanation": "記録されるのは、箱に入っているものだけ。箱の外にあった変更は、まだ記録されていない"
+    },
+    {
+      "id": "1-5-c1",
+      "type": "command",
+      "prompt": "退勤するへの直しも記録しよう",
+      "parts": ["git", "commit", "add", "-m", "打刻画面", "ボタンを大きくした", "退勤ボタンの文言を変更", "status"],
+      "answer": ["git", "add", "打刻画面"],
+      "resetRepo": false,
+      "explanation": "もう一度箱に入れてから記録する。グラフの点が二つになる"
+    },
+    {
+      "id": "1-5-c2",
+      "type": "command",
+      "prompt": "退勤するへの直しも記録しよう",
+      "parts": ["git", "commit", "add", "-m", "打刻画面", "ボタンを大きくした", "退勤ボタンの文言を変更", "status"],
+      "answer": ["git", "commit", "-m", "退勤ボタンの文言を変更"],
+      "resetRepo": false,
+      "explanation": "もう一度箱に入れてから記録する。グラフの点が二つになる"
+    }
+  ]
+}
