@@ -2,6 +2,8 @@
  * JSON を Episode 型として読み込む。型に合わないところがあれば、場所つきでまとめて例外にする。
  * （JSON を import すると "dialogue" などが string に広がるため、型だけでは確かめられない）
  */
+import { completeRepo } from '../simulator';
+import type { InitialRepo } from '../simulator';
 import { characterImage } from './characters';
 import type { Episode } from './types';
 import { SPEAKERS } from './types';
@@ -27,7 +29,24 @@ function checkKeys(v: Record<string, unknown>, allowed: string[], at: string, er
 
 function checkRepo(v: unknown, at: string, errors: Errors) {
   if (!isObject(v)) return void errors.push(`${at}: オブジェクトではありません`);
-  checkKeys(v, ['workingTree', 'staged', 'commits', 'branches', 'head', 'stash'], at, errors);
+  checkKeys(
+    v,
+    [
+      'workingTree',
+      'staged',
+      'commits',
+      'branches',
+      'head',
+      'stash',
+      'remotes',
+      'remoteTracking',
+      'merge',
+      'reflog',
+      'pullRequests',
+    ],
+    at,
+    errors,
+  );
   if (!isStringRecord(v.workingTree)) errors.push(`${at}.workingTree: ファイル名 → 中身 ではありません`);
   if (!isStringRecord(v.staged)) errors.push(`${at}.staged: ファイル名 → 中身 ではありません`);
   if (!isStringRecord(v.branches)) errors.push(`${at}.branches: ブランチ名 → コミットID ではありません`);
@@ -43,19 +62,107 @@ function checkRepo(v: unknown, at: string, errors: Errors) {
       errors.push(`${cat}: オブジェクトではありません`);
       continue;
     }
-    checkKeys(c, ['id', 'message', 'parent', 'files'], cat, errors);
+    checkKeys(c, ['id', 'message', 'parents', 'files'], cat, errors);
     if (c.id !== id) errors.push(`${cat}.id: キーと id が違います`);
     if (!isString(c.message)) errors.push(`${cat}.message: 文字列ではありません`);
-    if (!(c.parent === null || (isString(c.parent) && c.parent in v.commits))) {
-      errors.push(`${cat}.parent: null か、あるコミットのIDではありません`);
+    const { commits } = v;
+    if (!isStringArray(c.parents) || !c.parents.every((p) => p in commits)) {
+      errors.push(`${cat}.parents: あるコミットのIDの配列ではありません`);
     }
     if (!isStringRecord(c.files)) errors.push(`${cat}.files: ファイル名 → 中身 ではありません`);
   }
-  if (isStringRecord(v.branches)) {
-    for (const [name, id] of Object.entries(v.branches)) {
-      if (!(id in v.commits)) errors.push(`${at}.branches.${name}: コミット ${id} がありません`);
+  if (isStringRecord(v.branches)) checkCommitRefs(v.branches, v.commits, `${at}.branches`, errors);
+  checkAddedState(v, v.commits, at, errors);
+}
+
+/** 名前 → コミットID の、指している先のコミットがあるか */
+function checkCommitRefs(
+  refs: Record<string, string>,
+  commits: Record<string, unknown>,
+  at: string,
+  errors: Errors,
+) {
+  for (const [name, id] of Object.entries(refs)) {
+    if (!(id in commits)) errors.push(`${at}.${name}: コミット ${id} がありません`);
+  }
+}
+
+/** 省略できる項目（remotes / remoteTracking / merge / reflog / pullRequests）。書いてあるときだけ確かめる */
+function checkAddedState(
+  v: Record<string, unknown>,
+  commits: Record<string, unknown>,
+  at: string,
+  errors: Errors,
+) {
+  if (v.remotes !== undefined) {
+    if (!isObject(v.remotes)) errors.push(`${at}.remotes: オブジェクトではありません`);
+    else {
+      for (const [remote, branches] of Object.entries(v.remotes)) {
+        const rat = `${at}.remotes.${remote}`;
+        if (isStringRecord(branches)) checkCommitRefs(branches, commits, rat, errors);
+        else errors.push(`${rat}: ブランチ名 → コミットID ではありません`);
+      }
     }
   }
+  if (v.remoteTracking !== undefined) {
+    const tat = `${at}.remoteTracking`;
+    if (isStringRecord(v.remoteTracking)) checkCommitRefs(v.remoteTracking, commits, tat, errors);
+    else errors.push(`${tat}: origin/ブランチ名 → コミットID ではありません`);
+  }
+  if (v.merge !== undefined && v.merge !== null) checkMerge(v.merge, `${at}.merge`, errors);
+  if (v.reflog !== undefined) {
+    if (!Array.isArray(v.reflog)) errors.push(`${at}.reflog: 配列ではありません`);
+    else {
+      v.reflog.forEach((entry, i) => {
+        const eat = `${at}.reflog[${i}]`;
+        if (!isObject(entry)) return void errors.push(`${eat}: オブジェクトではありません`);
+        checkKeys(entry, ['commitId', 'message'], eat, errors);
+        if (!isString(entry.commitId) || !(entry.commitId in commits)) {
+          errors.push(`${eat}.commitId: あるコミットのIDではありません`);
+        }
+        if (!isString(entry.message)) errors.push(`${eat}.message: 文字列ではありません`);
+      });
+    }
+  }
+  if (v.pullRequests !== undefined) {
+    if (!Array.isArray(v.pullRequests)) errors.push(`${at}.pullRequests: 配列ではありません`);
+    else v.pullRequests.forEach((pr, i) => checkPullRequest(pr, `${at}.pullRequests[${i}]`, errors));
+  }
+}
+
+function checkMerge(v: unknown, at: string, errors: Errors) {
+  if (!isObject(v)) return void errors.push(`${at}: null かオブジェクトではありません`);
+  checkKeys(v, ['branch', 'conflicts'], at, errors);
+  if (!isString(v.branch)) errors.push(`${at}.branch: 文字列ではありません`);
+  if (!isObject(v.conflicts)) return void errors.push(`${at}.conflicts: オブジェクトではありません`);
+  for (const [path, c] of Object.entries(v.conflicts)) {
+    const cat = `${at}.conflicts.${path}`;
+    if (!isObject(c)) {
+      errors.push(`${cat}: オブジェクトではありません`);
+      continue;
+    }
+    checkKeys(c, ['ours', 'theirs'], cat, errors);
+    if (!isString(c.ours)) errors.push(`${cat}.ours: 文字列ではありません`);
+    if (!isString(c.theirs)) errors.push(`${cat}.theirs: 文字列ではありません`);
+  }
+}
+
+function checkPullRequest(v: unknown, at: string, errors: Errors) {
+  if (!isObject(v)) return void errors.push(`${at}: オブジェクトではありません`);
+  checkKeys(v, ['number', 'title', 'from', 'into', 'description', 'reviewComments', 'state'], at, errors);
+  if (!Number.isInteger(v.number)) errors.push(`${at}.number: 整数ではありません`);
+  for (const key of ['title', 'from', 'into', 'description']) {
+    if (!isString(v[key])) errors.push(`${at}.${key}: 文字列ではありません`);
+  }
+  if (v.state !== 'open' && v.state !== 'merged') errors.push(`${at}.state: open / merged のどちらでもありません`);
+  if (!Array.isArray(v.reviewComments)) return void errors.push(`${at}.reviewComments: 配列ではありません`);
+  v.reviewComments.forEach((c, i) => {
+    const cat = `${at}.reviewComments[${i}]`;
+    if (!isObject(c)) return void errors.push(`${cat}: オブジェクトではありません`);
+    checkKeys(c, ['author', 'text'], cat, errors);
+    if (!isString(c.author)) errors.push(`${cat}.author: 文字列ではありません`);
+    if (!isString(c.text)) errors.push(`${cat}.text: 文字列ではありません`);
+  });
 }
 
 function checkCast(v: unknown, at: string, errors: Errors) {
@@ -186,5 +293,5 @@ export function parseEpisode(json: unknown, name = 'episode'): Episode {
   else json.miniworks.forEach((m, i) => checkMiniwork(m, `${name}.miniworks[${i}]`, errors));
 
   if (errors.length > 0) throw new Error(`話データが型に合いません:\n${errors.join('\n')}`);
-  return json as Episode;
+  return { ...json, initialRepo: completeRepo(json.initialRepo as InitialRepo) } as Episode;
 }

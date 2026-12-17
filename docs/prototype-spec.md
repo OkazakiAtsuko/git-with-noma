@@ -33,19 +33,48 @@
 type RepoState = {
   workingTree: Record<string, string>; // 作業フォルダ：ファイル名 → 中身
   staged: Record<string, string>;      // 箱の中：addしたときの中身
-  commits: Record<string, Commit>;     // コミットID → コミット
+  commits: Record<string, Commit>;     // コミットID → コミット（手元とリモートで共有。リモートだけが持つものも含む）
   branches: Record<string, string>;    // ブランチ名 → 先頭のコミットID
   head: string;                        // いまいるブランチ名
   stash: Record<string, string>[];     // 預けた変更（新しい順）
+  remotes: Record<string, Record<string, string>>; // GitHub側の状態：リモート名 → ブランチ名 → 先頭のコミットID
+  remoteTracking: Record<string, string>; // 手元が記憶しているリモートの位置：origin/main など → コミットID
+  merge: MergeState | null;            // merge中の状態。merge中でなければ null
+  reflog: ReflogEntry[];               // HEADの動きの記録（新しい順）
+  pullRequests: PullRequest[];         // プルリクエストの一覧
 };
 
 type Commit = {
   id: string;                          // 話データで決めた値を順に使う（ハッシュ計算はしない）
   message: string;
-  parent: string | null;
+  parents: string[];                   // 親のコミットID。最初のコミットは空、mergeのコミットは2つ（1つ目が、mergeしたときにいた側）
   files: Record<string, string>;       // その時点のファイルと中身
 };
+
+type MergeState = {
+  branch: string;                      // 取り込もうとした道
+  conflicts: Record<string, { ours: string; theirs: string }>; // 衝突しているファイル名 → 今いる側の中身・取り込む側の中身
+};
+
+type ReflogEntry = {
+  commitId: string;                    // 操作のあとに HEAD が指したコミットID
+  message: string;                     // 操作の説明（commit: … / reset: moving to HEAD~2 など）
+};
+
+type PullRequest = {
+  number: number;
+  title: string;
+  from: string;                        // 入れる道
+  into: string;                        // 入れ先
+  description: string;                 // 説明欄。チェック欄（- [ ] …）も含むテキスト
+  reviewComments: { author: string; text: string }[];
+  state: 'open' | 'merged';
+};
 ```
+
+remotes・remoteTracking・merge・reflog・pullRequests は、話データの initialRepo では省略できる。省略すると「空」（merge は null）になる。
+
+reflog には、成功した commit と switch が記録を足す（これから作る merge と reset も足す）。文言は本物の git に合わせる（例：`commit: メモ`、最初のコミットは `commit (initial): メモ`、switch は `checkout: moving from main to leave-request`）。git stash は記録しない（本物は記録するが、reflog を使う5-7では不要なため）。
 
 対応するコマンドは、この4話に出るものだけ。
 

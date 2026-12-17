@@ -24,3 +24,13 @@ it('コミットがなければ何も置かない', () => {
   const repo = episodes.find((e) => e.id === '1-3')!.initialRepo;
   expect(layoutGraph(repo)).toMatchObject({ nodes: [], edges: [], labels: [], headCommit: null, lanes: 0 });
 });
+
+it('親が2つあるコミットには、両方の親から線を引く。横の位置は深いほうの親の次', () => {
+  const base = episodes.find((e) => e.id === '2-6')!.initialRepo;
+  const m = { id: 'm', message: '合体', parents: ['b5c6d7e', 'd1e2f3a'], files: {} };
+  const repo = { ...base, commits: { ...base.commits, m }, branches: { ...base.branches, main: 'm' } };
+  const layout = layoutGraph(repo);
+  expect(layout.nodes.find((n) => n.id === 'm')).toMatchObject({ x: 4, lane: 0 });
+  expect(layout.edges).toContainEqual({ from: 'b5c6d7e', to: 'm' });
+  expect(layout.edges).toContainEqual({ from: 'd1e2f3a', to: 'm' });
+});

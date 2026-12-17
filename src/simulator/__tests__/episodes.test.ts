@@ -58,7 +58,7 @@ describe('1-5 commitしてみよう！', () => {
     expect(s.repo.commits['4b7d8e0']).toEqual({
       id: '4b7d8e0',
       message: 'ボタンを大きくした',
-      parent: null,
+      parents: [],
       files: { 打刻画面: 打刻画面.ボタン大 },
     });
     expect(s.repo.branches).toEqual({ main: '4b7d8e0' });
@@ -76,7 +76,7 @@ describe('1-5 commitしてみよう！', () => {
     expect(s.repo.commits.a21c5f9).toEqual({
       id: 'a21c5f9',
       message: '退勤ボタンの文言を変更',
-      parent: '4b7d8e0',
+      parents: ['4b7d8e0'],
       files: { 打刻画面: 打刻画面.退勤する },
     });
     expect(s.repo.branches).toEqual({ main: 'a21c5f9' });
@@ -111,7 +111,7 @@ describe('2-2 ブランチを切り替えよう！', () => {
     expect(event.results[1].output).toBe('[leave-request d4d0004] 休暇申請画面に日付の入力欄を追加');
     s = event.session;
     expect(s.repo.branches).toEqual({ main: 'c3c0003', 'leave-request': 'd4d0004' });
-    expect(s.repo.commits.d4d0004.parent).toBe('c3c0003');
+    expect(s.repo.commits.d4d0004.parents).toEqual(['c3c0003']);
 
     // c. main に戻ろう
     const before = s.repo.workingTree.休暇申請画面;

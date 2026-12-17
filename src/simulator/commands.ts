@@ -1,4 +1,5 @@
 import {
+  addReflog,
   headCommitId,
   headFiles,
   filesAt,
@@ -111,11 +112,12 @@ export function commit(session: Session, message: string): ExecResult {
   const nextRepo: RepoState = {
     ...repo,
     staged: {},
-    commits: { ...repo.commits, [id]: { id, message, parent, files } },
+    commits: { ...repo.commits, [id]: { id, message, parents: parent === null ? [] : [parent], files } },
     branches: { ...repo.branches, [repo.head]: id },
   };
   const root = parent === null ? ' (root-commit)' : '';
-  return ok({ repo: nextRepo, commitIds: restIds }, `[${repo.head}${root} ${id}] ${message}`);
+  const reflogMessage = `commit${parent === null ? ' (initial)' : ''}: ${message}`;
+  return ok({ repo: addReflog(nextRepo, id, reflogMessage), commitIds: restIds }, `[${repo.head}${root} ${id}] ${message}`);
 }
 
 // git status
@@ -132,8 +134,11 @@ export function switchBranch(session: Session, name: string): ExecResult {
 
   const changed = localChanges(repo);
   const modifiedLines = changed.map((path) => `M\t${path}`);
+  // 本物の git は、いまいるブランチへの switch も記録する
+  const withReflog = (next: RepoState) =>
+    addReflog(next, repo.branches[name], `checkout: moving from ${repo.head} to ${name}`);
   if (name === repo.head) {
-    return ok(session, [...modifiedLines, `Already on '${name}'`].join('\n'));
+    return ok(withRepo(session, withReflog(repo)), [...modifiedLines, `Already on '${name}'`].join('\n'));
   }
 
   const current = headFiles(repo);
@@ -178,7 +183,7 @@ export function switchBranch(session: Session, name: string): ExecResult {
     }
   }
   return ok(
-    withRepo(session, { ...repo, head: name, workingTree }),
+    withRepo(session, withReflog({ ...repo, head: name, workingTree })),
     [...modifiedLines, `Switched to branch '${name}'`].join('\n'),
   );
 }

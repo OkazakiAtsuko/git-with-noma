@@ -12,7 +12,7 @@
       "3c1d2e4": {
         "id": "3c1d2e4",
         "message": "打刻画面を作成",
-        "parent": null,
+        "parents": [],
         "files": {
           "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤する</button>"
         }
@@ -20,7 +20,7 @@
       "7f8a9b0": {
         "id": "7f8a9b0",
         "message": "勤務表画面を作成",
-        "parent": "3c1d2e4",
+        "parents": ["3c1d2e4"],
         "files": {
           "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤する</button>",
           "勤務表画面": "<table>勤務表</table>"
@@ -29,7 +29,7 @@
       "b5c6d7e": {
         "id": "b5c6d7e",
         "message": "休暇申請画面を作成",
-        "parent": "7f8a9b0",
+        "parents": ["7f8a9b0"],
         "files": {
           "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤する</button>",
           "勤務表画面": "<table>勤務表</table>",

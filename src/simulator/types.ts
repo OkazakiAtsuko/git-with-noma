@@ -1,18 +1,61 @@
-/** リポジトリの状態（prototype-spec.md「シミュレーターの状態とコマンド」の形のまま） */
+/** リポジトリの状態（prototype-spec.md「シミュレーターの状態とコマンド」を、全話向けに広げた形） */
 export type RepoState = {
   workingTree: Record<string, string>; // 作業フォルダ：ファイル名 → 中身
   staged: Record<string, string>; // 箱の中：addしたときの中身
-  commits: Record<string, Commit>; // コミットID → コミット
+  commits: Record<string, Commit>; // コミットID → コミット（手元とリモートで共有。リモートだけが持つものも含む）
   branches: Record<string, string>; // ブランチ名 → 先頭のコミットID
   head: string; // いまいるブランチ名
   stash: Record<string, string>[]; // 預けた変更（新しい順）
+  remotes: Record<string, Record<string, string>>; // GitHub側の状態：リモート名 → ブランチ名 → 先頭のコミットID
+  remoteTracking: Record<string, string>; // 手元が記憶しているリモートの位置：origin/main など → コミットID
+  merge: MergeState | null; // merge中の状態。merge中でなければ null
+  reflog: ReflogEntry[]; // HEADの動きの記録（新しい順）
+  pullRequests: PullRequest[];
 };
+
+/**
+ * 話データの initialRepo に書く形。あとから足した項目は省略でき、省略すると「空」になる
+ * （補うのは completeRepo）
+ */
+type OptionalInInitialRepo = 'remotes' | 'remoteTracking' | 'merge' | 'reflog' | 'pullRequests';
+export type InitialRepo = Omit<RepoState, OptionalInInitialRepo> &
+  Partial<Pick<RepoState, OptionalInInitialRepo>>;
 
 export type Commit = {
   id: string; // 話データで決めた値を順に使う（ハッシュ計算はしない）
   message: string;
-  parent: string | null;
+  parents: string[]; // 親のコミットID。最初のコミットは空、mergeのコミットは2つ（1つ目が、mergeしたときにいた側）
   files: Record<string, string>; // その時点のファイルと中身
+};
+
+export type MergeState = {
+  branch: string; // 取り込もうとした道
+  conflicts: Record<string, Conflict>; // 衝突しているファイル名 → 両側の中身
+};
+
+export type Conflict = {
+  ours: string; // 今いる側の中身
+  theirs: string; // 取り込む側の中身
+};
+
+export type ReflogEntry = {
+  commitId: string; // 操作のあとに HEAD が指したコミットID
+  message: string; // 操作の説明（commit: … / reset: moving to HEAD~2 など）
+};
+
+export type PullRequest = {
+  number: number;
+  title: string;
+  from: string; // 入れる道
+  into: string; // 入れ先
+  description: string; // 説明欄。チェック欄（- [ ] …）も含むテキスト
+  reviewComments: ReviewComment[];
+  state: 'open' | 'merged';
+};
+
+export type ReviewComment = {
+  author: string;
+  text: string;
 };
 
 /**

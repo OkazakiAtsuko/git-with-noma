@@ -11,9 +11,23 @@ import {
 import { tokenize } from './parse';
 import type { ExecResult, RepoState, Session } from './types';
 
-export type { Commit, ExecResult, ExecStatus, RepoState, Session } from './types';
+export type {
+  Commit,
+  Conflict,
+  ExecResult,
+  ExecStatus,
+  InitialRepo,
+  MergeState,
+  PullRequest,
+  ReflogEntry,
+  RepoState,
+  ReviewComment,
+  Session,
+} from './types';
+export { diffLines } from './diff';
+export type { DiffLine } from './diff';
 export { tokenize } from './parse';
-export { writeFile } from './repo';
+export { completeRepo, isAncestor, mergeBase, writeFile } from './repo';
 export { WORKTREE_PATH } from './commands';
 
 export const UNSUPPORTED_MESSAGE = 'このコマンドはまだ使えません';

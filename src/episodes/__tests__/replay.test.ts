@@ -100,7 +100,7 @@ describe('1-5 commitしてみよう！', () => {
     const r = steps['1-5-c2'].result!;
     expect(r.output).toBe('[main a21c5f9] 退勤ボタンの文言を変更');
     expect(Object.keys(final.repo.commits)).toEqual(['4b7d8e0', 'a21c5f9']);
-    expect(final.repo.commits.a21c5f9.parent).toBe('4b7d8e0');
+    expect(final.repo.commits.a21c5f9.parents).toEqual(['4b7d8e0']);
     expect(final.repo.commits.a21c5f9.files).toEqual(ep.initialRepo.workingTree);
     expect(final.repo.branches).toEqual({ main: 'a21c5f9' });
   });

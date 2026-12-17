@@ -25,6 +25,11 @@ const emptyRepo = (): RepoState => ({
   branches: {},
   head: 'main',
   stash: [],
+  remotes: {},
+  remoteTracking: {},
+  merge: null,
+  reflog: [],
+  pullRequests: [],
 });
 
 /** 1-3：作業フォルダに『打刻画面』（出勤するに直したもの）と『休暇申請画面』（作りかけ）。コミットなし */
@@ -51,9 +56,9 @@ function baseCommits(): Record<string, Commit> {
   const c2 = { ...c1, 勤務表画面 };
   const c3 = { ...c2, 休暇申請画面: 休暇申請画面.作りかけ };
   return {
-    c1a0001: { id: 'c1a0001', message: '打刻画面を作成', parent: null, files: c1 },
-    c2b0002: { id: 'c2b0002', message: '勤務表画面を作成', parent: 'c1a0001', files: c2 },
-    c3c0003: { id: 'c3c0003', message: '休暇申請画面を作成', parent: 'c2b0002', files: c3 },
+    c1a0001: { id: 'c1a0001', message: '打刻画面を作成', parents: [], files: c1 },
+    c2b0002: { id: 'c2b0002', message: '勤務表画面を作成', parents: ['c1a0001'], files: c2 },
+    c3c0003: { id: 'c3c0003', message: '休暇申請画面を作成', parents: ['c2b0002'], files: c3 },
   };
 }
 
@@ -79,7 +84,7 @@ export function repo2_6(): RepoState {
   const ahead: Commit = {
     id: 'd4d0004',
     message: '休暇申請画面に日付の入力欄を追加',
-    parent: 'c3c0003',
+    parents: ['c3c0003'],
     files: { ...commits.c3c0003.files, 休暇申請画面: 休暇申請画面.日付あり },
   };
   return {

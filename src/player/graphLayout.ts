@@ -26,8 +26,7 @@ export function layoutGraph(repo: RepoState): GraphLayout {
   const depthOf = (id: string): number => {
     const known = depth.get(id);
     if (known !== undefined) return known;
-    const parent = repo.commits[id].parent;
-    const d = parent === null ? 0 : depthOf(parent) + 1;
+    const d = Math.max(-1, ...repo.commits[id].parents.map(depthOf)) + 1;
     depth.set(id, d);
     return d;
   };
@@ -36,10 +35,11 @@ export function layoutGraph(repo: RepoState): GraphLayout {
   let lanes = 0;
   for (const name of branchOrder(Object.keys(repo.branches))) {
     const fresh: string[] = [];
-    let current: string | null = repo.branches[name];
-    while (current !== null && !laneOf.has(current)) {
+    // 1つ目の親（mergeしたときにいた側）をたどる
+    let current: string | undefined = repo.branches[name];
+    while (current !== undefined && !laneOf.has(current)) {
       fresh.push(current);
-      current = repo.commits[current].parent;
+      current = repo.commits[current].parents[0];
     }
     if (fresh.length === 0) continue;
     for (const id of fresh) laneOf.set(id, lanes);
@@ -49,10 +49,10 @@ export function layoutGraph(repo: RepoState): GraphLayout {
   const nodes = [...laneOf.entries()]
     .map(([id, lane]) => ({ id, message: repo.commits[id].message, x: depthOf(id), lane }))
     .sort((a, b) => a.x - b.x || a.lane - b.lane);
-  const edges = nodes.flatMap((n) => {
-    const parent = repo.commits[n.id].parent;
-    return parent === null ? [] : [{ from: parent, to: n.id }];
-  });
+  // 段に置かれていない親（消した道にだけあったコミット）への線は引かない
+  const edges = nodes.flatMap((n) =>
+    repo.commits[n.id].parents.filter((p) => laneOf.has(p)).map((p) => ({ from: p, to: n.id })),
+  );
 
   const byCommit = new Map<string, string[]>();
   for (const name of branchOrder(Object.keys(repo.branches))) {

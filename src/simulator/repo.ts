@@ -1,4 +1,4 @@
-import type { RepoState } from './types';
+import type { InitialRepo, RepoState } from './types';
 
 /** いまのブランチの先頭コミットID。コミットがまだなければ null */
 export function headCommitId(repo: RepoState): string | null {
@@ -54,16 +54,45 @@ export function untrackedFiles(repo: RepoState): string[] {
   return sortPaths(Object.keys(repo.workingTree).filter((path) => !isTracked(repo, path)));
 }
 
-/** ancestor が descendant 自身か、その先祖なら true */
-export function isAncestor(repo: RepoState, ancestor: string, descendant: string | null): boolean {
-  let current = descendant;
-  while (current !== null) {
-    if (current === ancestor) return true;
-    const commit = repo.commits[current];
-    if (!commit) throw new Error(`コミット ${current} がありません`);
-    current = commit.parent;
+/** そのコミット自身と、parents をたどって届くすべての先祖 */
+function selfAndAncestors(repo: RepoState, commitId: string | null): Set<string> {
+  const found = new Set<string>();
+  const queue = commitId === null ? [] : [commitId];
+  for (const id of queue) {
+    if (found.has(id)) continue;
+    const commit = repo.commits[id];
+    if (!commit) throw new Error(`コミット ${id} がありません`);
+    found.add(id);
+    queue.push(...commit.parents);
   }
-  return false;
+  return found;
+}
+
+/** コミット a が b の先祖か、b 自身なら true（本物の git と同じく、自身も先祖に数える）。b が null なら false */
+export function isAncestor(repo: RepoState, a: string, b: string | null): boolean {
+  return selfAndAncestors(repo, b).has(a);
+}
+
+/**
+ * 2つのコミットの共通の先祖のうち、一番新しいもの（ほかの共通の先祖の先祖ではないもの）。なければ null。
+ * 一方が他方の先祖なら、その先祖のほうを返す。
+ * 互いに取り込み合って候補が複数あるときは、b から近い順に見て最初のものを返す。
+ */
+export function mergeBase(repo: RepoState, a: string, b: string): string | null {
+  const ancestorsOfA = selfAndAncestors(repo, a);
+  const common = [...selfAndAncestors(repo, b)].filter((id) => ancestorsOfA.has(id));
+  const best = common.find((id) => !common.some((other) => other !== id && isAncestor(repo, id, other)));
+  return best ?? null;
+}
+
+/** 記録（reflog）の先頭に1行足す */
+export function addReflog(repo: RepoState, commitId: string, message: string): RepoState {
+  return { ...repo, reflog: [{ commitId, message }, ...repo.reflog] };
+}
+
+/** 話データの initialRepo で省略された項目に「空」を補う */
+export function completeRepo(initial: InitialRepo): RepoState {
+  return { remotes: {}, remoteTracking: {}, merge: null, reflog: [], pullRequests: [], ...initial };
 }
 
 /**

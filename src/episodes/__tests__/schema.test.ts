@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { episodes, parseEpisode } from '..';
 import type { CommandMiniwork, Episode } from '..';
+import type { Conflict, PullRequest } from '../../simulator';
 
 const scenario = readFileSync(new URL('../../../docs/scenario.md', import.meta.url), 'utf8');
 
@@ -92,10 +93,56 @@ describe('型に合わないデータは読み込まない', () => {
     ['resetRepo がない', (e: Episode) => delete (e.miniworks[0] as Partial<CommandMiniwork>).resetRepo],
     ['commitIds がない', (e: Episode) => delete (e as Partial<Episode>).commitIds],
     ['ないコミットを指すブランチ', (e: Episode) => (e.initialRepo.branches.main = 'nope')],
+    ['ないコミットを指すリモート', (e: Episode) => (e.initialRepo.remotes = { origin: { main: 'nope' } })],
+    ['ないコミットを指す origin/main', (e: Episode) => (e.initialRepo.remoteTracking = { 'origin/main': 'nope' })],
+    ['ないコミットを指す記録', (e: Episode) => (e.initialRepo.reflog = [{ commitId: 'nope', message: 'x' }])],
+    ['片側の中身がない衝突', (e: Episode) => {
+      e.initialRepo.merge = { branch: 'x', conflicts: { f: { ours: 'a' } as Conflict } };
+    }],
+    ['項目が足りないプルリクエスト', (e: Episode) => (e.initialRepo.pullRequests = [{ number: 1 } as PullRequest])],
     ['書き間違えたキー', (e: Episode) => ((e.miniworks[0] as unknown as Record<string, unknown>).anwser = [])],
   ])('%s', (_, breakIt) => {
     const e = base();
     breakIt(e);
     expect(() => parseEpisode(e)).toThrow(/話データが型に合いません/);
+  });
+});
+
+describe('initialRepo の、省略できる項目', () => {
+  const json = () => JSON.parse(JSON.stringify(episodes.find((e) => e.id === '2-6'))) as Episode;
+  const added = {
+    remotes: { origin: { main: 'b5c6d7e' } },
+    remoteTracking: { 'origin/main': '7f8a9b0' },
+    merge: { branch: 'feature/1-leave-request', conflicts: { 休暇申請画面: { ours: 'a', theirs: 'b' } } },
+    reflog: [{ commitId: 'b5c6d7e', message: 'commit: 休暇申請画面を作成' }],
+    pullRequests: [
+      {
+        number: 1,
+        title: '日付の入力欄を追加',
+        from: 'feature/1-leave-request',
+        into: 'main',
+        description: '- [ ] 表示を確かめた',
+        reviewComments: [{ author: '茂木', text: 'いいですね' }],
+        state: 'open' as const,
+      },
+    ],
+  };
+
+  it('書いてあれば、そのまま読み込む', () => {
+    const e = json();
+    Object.assign(e.initialRepo, added);
+    expect(parseEpisode(e).initialRepo).toMatchObject(added);
+  });
+
+  it('省略すると「空」になる', () => {
+    const e = json();
+    for (const key of Object.keys(added)) delete (e.initialRepo as Record<string, unknown>)[key];
+    expect(parseEpisode(e).initialRepo).toMatchObject({
+      remotes: {},
+      remoteTracking: {},
+      merge: null,
+      reflog: [],
+      pullRequests: [],
+    });
   });
 });
