@@ -2,7 +2,7 @@
  * 話データの型（prototype-spec.md「話データの形」）。
  * 1話を1つのJSONにし、scenes を順に再生する。ミニワークは miniworks に置いて id で呼ぶ。
  */
-import type { RepoState } from '../simulator';
+import type { RepoState, ReviewResult } from '../simulator';
 
 export const SPEAKERS = ['野間', '土井', '茂木', '上司', '地の文'] as const;
 export type Speaker = (typeof SPEAKERS)[number];
@@ -31,9 +31,9 @@ export type MiniworkScene = { type: 'miniwork'; id: string };
  * 右側に出すパネル。
  * graph：コミットグラフ（コミットがあるときだけ出る）／terminal：ターミナル／files：作業フォルダのファイルと中身
  * history：グラフとログを並べた履歴（見るだけ。1-6）／folders：フォルダの一覧（1-1、1-2）
- * issues：Issueのカード（2-3）
+ * issues：Issueのカード（2-3）／pullRequest：プルリクエスト（3-4〜。作る前は、作成画面）
  */
-export const PANELS = ['graph', 'terminal', 'files', 'history', 'folders', 'issues'] as const;
+export const PANELS = ['graph', 'terminal', 'files', 'history', 'folders', 'issues', 'pullRequest'] as const;
 export type Panel = (typeof PANELS)[number];
 
 /** フォルダの一覧に出す1行 */
@@ -72,6 +72,21 @@ export type ShowScene = {
   compare?: boolean;
 };
 
+/** プルリクエストの作成画面に出す、入れ先・入れる道・レビューする人 */
+export type PullRequestDraft = { into: string; from: string; reviewer: string };
+
+/**
+ * GitHubの画面でする操作。git のコマンドではないので、run ではなくここに書く。
+ * 対象は、いま開いているプルリクエスト。
+ * openPullRequest の written は、タイトルと説明を書いた自由入力のミニワークの id
+ */
+export type GithubAction =
+  | ({ do: 'openPullRequest'; written: string } & PullRequestDraft)
+  | { do: 'comment'; author: string; text: string }
+  | { do: 'review'; author: string; result: ReviewResult }
+  /** Merge pull request。commitId は、GitHub側の入れ先に足すコミットのID */
+  | { do: 'merge'; commitId: string };
+
 /**
  * シミュレーターにコマンドを直接実行させる（台本で「野間がやったことにする」部分）。
  * edit があれば、run より先に作業フォルダのファイルをその中身に書き換える。
@@ -90,7 +105,11 @@ export type EventScene = {
   folders?: Folder[];
   /** issues パネルの中身を、ここから変える */
   issues?: Issue[];
+  /** プルリクエストの作成画面を出す */
+  draft?: PullRequestDraft;
   edit?: Record<string, string>;
+  /** run のあとに、GitHub側の状態を変える */
+  github?: GithubAction[];
   run: string[];
 };
 
@@ -102,6 +121,8 @@ export type Scene = DialogueScene | MiniworkScene | ShowScene | EventScene | Com
 export type WrongHint = {
   /** この並びを組み立てたときに出すヒント */
   match: string[];
+  /** true なら、match で始まる並びすべてに出す（「git pull ～」など）。上から順に見て、最初に合ったものを使う */
+  prefix?: boolean;
   message: string;
 };
 
@@ -148,9 +169,38 @@ export type SortMiniwork = {
   bins: string[];
   /** 画面に並べる順に書く（正解ごとに固まらないように混ぜておく） */
   cards: SortCard[];
+  /** true なら、カードを始めるたびにばらばらに並べる */
+  shuffle?: boolean;
+  /** 全部正解したときに出す一言（カードごとの解説とは別） */
+  explanation?: string;
 };
 
-export type Miniwork = CommandMiniwork | ChoiceMiniwork | SortMiniwork;
+export type FreeTextField = { label: string; sample: string; multiline?: boolean };
+
+/** 自由入力：採点はしない。書いたあとに、見本と並べて、checks を自分で見比べる。1つ目の欄がタイトル、残りが説明 */
+export type FreeTextMiniwork = {
+  id: string;
+  type: 'freeText';
+  prompt: string;
+  pullRequest: PullRequestDraft;
+  fields: FreeTextField[];
+  checks: { label: string; text: string }[];
+};
+
+/** グラフ操作：宙に浮いたコミットを、道の先にドラッグして置く。正解なら、いまいる道（answer と同じ）に載る */
+export type PlaceCommitMiniwork = {
+  id: string;
+  type: 'placeCommit';
+  prompt: string;
+  commit: { message: string; edit: Record<string, string> };
+  /** 置き場所の候補（ブランチ名） */
+  targets: string[];
+  answer: string;
+  onWrong: { target: string; message: string }[];
+  explanation: string;
+};
+
+export type Miniwork = CommandMiniwork | ChoiceMiniwork | SortMiniwork | FreeTextMiniwork | PlaceCommitMiniwork;
 
 export type Episode = {
   id: string;

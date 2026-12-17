@@ -10,6 +10,16 @@ type Props = {
   onSubmit: (placements: (string | null)[]) => void;
 };
 
+/** 並びをばらばらにした、新しい配列（Fisher–Yates） */
+function shuffled<T>(items: T[]): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
 /**
  * 仕分け。カードをドラッグして枠に入れ、全部入れ終えたら「確認」で答え合わせをする。
  * 確認すると、カードごとに正解かどうかと解説が出る。正解のカードは動かせなくなり、違ったカードだけを入れ直す。
@@ -18,6 +28,11 @@ type Props = {
 export function SortWork({ work, feedback, onSubmit }: Props) {
   // カードごとの、いま入れている枠（まだなら null）
   const [placements, setPlacements] = useState<(string | null)[]>(() => work.cards.map(() => null));
+  // カードを見せる順（cards の何番目か）。shuffle なら、始めるたびにばらばらにする
+  const [order] = useState(() => {
+    const indexes = work.cards.map((_, i) => i);
+    return work.shuffle ? shuffled(indexes) : indexes;
+  });
   const [dragging, setDragging] = useState<number | null>(null);
   const [over, setOver] = useState<string | null>(null);
 
@@ -46,7 +61,8 @@ export function SortWork({ work, feedback, onSubmit }: Props) {
   });
 
   const cardsIn = (bin: string | null) =>
-    work.cards.map((card, i) => {
+    order.map((i) => {
+      const card = work.cards[i];
       if (placements[i] !== bin) return null;
       const result = resultOf(i);
       const locked = result?.correct === true;

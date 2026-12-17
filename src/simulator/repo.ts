@@ -109,6 +109,40 @@ export function mergeBase(repo: RepoState, a: string, b: string): string | null 
   return best ?? null;
 }
 
+export type CommitRefs = {
+  /** このコミットを先頭に持つ、手元のブランチ（名前順。main を先に） */
+  branches: string[];
+  /** このコミットにある、リモート追跡の印（origin/main など。並びは branches と同じ決まり） */
+  remoteBranches: string[];
+  /** いまいるブランチの先頭か */
+  isHead: boolean;
+};
+
+const mainFirst = (names: string[], main: (name: string) => boolean) => {
+  const sorted = sortPaths(names);
+  return [...sorted.filter(main), ...sorted.filter((n) => !main(n))];
+};
+
+/** 手元のブランチの名前を、グラフに出す順に並べる（名前順。main を先に） */
+export const orderedBranches = (repo: RepoState) => mainFirst(Object.keys(repo.branches), (n) => n === 'main');
+
+/** リモート追跡の印を、グラフに出す順に並べる（名前順。〇〇/main を先に） */
+export const orderedRemoteBranches = (repo: RepoState) =>
+  mainFirst(Object.keys(repo.remoteTracking), (n) => /^[^/]+\/main$/.test(n));
+
+/** グラフの表示用に、コミットごとの印（手元のブランチ・リモート追跡の印・HEAD）を取り出す。印のないコミットは含めない */
+export function refsByCommit(repo: RepoState): Map<string, CommitRefs> {
+  const refs = new Map<string, CommitRefs>();
+  const at = (id: string) => {
+    const known = refs.get(id) ?? { branches: [], remoteBranches: [], isHead: id === headCommitId(repo) };
+    refs.set(id, known);
+    return known;
+  };
+  for (const name of orderedBranches(repo)) at(repo.branches[name]).branches.push(name);
+  for (const name of orderedRemoteBranches(repo)) at(repo.remoteTracking[name]).remoteBranches.push(name);
+  return refs;
+}
+
 /** 記録（reflog）の先頭に1行足す */
 export function addReflog(repo: RepoState, commitId: string, message: string): RepoState {
   return { ...repo, reflog: [{ commitId, message }, ...repo.reflog] };
@@ -119,7 +153,7 @@ export function completeRepo(initial: InitialRepo): RepoState {
   const commits = Object.fromEntries(
     Object.entries(initial.commits).map(([id, c]): [string, Commit] => [id, { author: DEFAULT_AUTHOR, date: '', ...c }]),
   );
-  return { remotes: {}, remoteTracking: {}, merge: null, reflog: [], pullRequests: [], ...initial, commits };
+  return { remoteUrls: {}, remotes: {}, remoteTracking: {}, merge: null, reflog: [], pullRequests: [], ...initial, commits };
 }
 
 /**

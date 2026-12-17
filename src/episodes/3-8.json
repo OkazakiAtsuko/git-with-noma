@@ -1,0 +1,252 @@
+{
+  "id": "3-8",
+  "title": "mainへ直接pushしちゃった！？",
+  "initialRepo": {
+    "workingTree": {
+      "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+      "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+      "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+      "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+    },
+    "staged": {},
+    "commits": {
+      "a21c5f9": {
+        "id": "a21c5f9",
+        "message": "ボタンを大きくした",
+        "author": "野間",
+        "date": "12月10日 15:10",
+        "parents": [],
+        "files": {
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤</button>\n</div>"
+        }
+      },
+      "4b7d8e0": {
+        "id": "4b7d8e0",
+        "message": "退勤ボタンの文言を変更",
+        "author": "野間",
+        "date": "12月10日 15:20",
+        "parents": ["a21c5f9"],
+        "files": {
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>"
+        }
+      },
+      "5c8a1d7": {
+        "id": "5c8a1d7",
+        "message": "残りの画面とマニュアルを追加",
+        "parents": ["4b7d8e0"],
+        "files": {
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button>月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押しす。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "c4f7b29": {
+        "id": "c4f7b29",
+        "message": "ボタンの色を統一",
+        "parents": ["5c8a1d7"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押しす。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "1d9e6a3": {
+        "id": "1d9e6a3",
+        "message": "休暇申請に理由の入力欄を追加",
+        "parents": ["c4f7b29"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押しす。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "f60b8e5": {
+        "id": "f60b8e5",
+        "message": "マニュアルの誤字を修正",
+        "parents": ["1d9e6a3"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "d1e2f3a": {
+        "id": "d1e2f3a",
+        "message": "休暇申請画面に日付の入力欄を追加",
+        "parents": ["f60b8e5"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input type=\"date\">\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "e5a9c41": {
+        "id": "e5a9c41",
+        "message": "日付の入力欄にラベルを追加する",
+        "parents": ["d1e2f3a"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "9b2d7f6": {
+        "id": "9b2d7f6",
+        "message": "Merge pull request from feature/1-leave-request",
+        "parents": ["f60b8e5", "e5a9c41"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      }
+    },
+    "branches": { "main": "9b2d7f6", "feature/1-leave-request": "e5a9c41", "feature/2-smartphone-layout": "f60b8e5" },
+    "head": "main",
+    "stash": [{ "休暇申請画面": "<form style=\"width: 100%\">\n  <h1>休暇申請</h1>\n  <input name=\"reason\" required>\n</form>" }],
+    "remoteUrls": { "origin": "https://github.com/nomad-inc/attendance-system.git" },
+    "remotes": { "origin": { "main": "9b2d7f6", "feature/1-leave-request": "e5a9c41" } },
+    "remoteTracking": { "origin/main": "9b2d7f6", "origin/feature/1-leave-request": "e5a9c41" },
+    "pullRequests": [
+      {
+        "number": 1,
+        "title": "休暇申請画面を追加する",
+        "from": "feature/1-leave-request",
+        "into": "main",
+        "description": "【何をしたか】\n休暇申請画面を作り、日付の入力欄を追加した\n\n【なぜしたか】\nIssue #1「休暇申請画面を作る」に対応するため\n\n【確認してほしいところ】\n日付の入力欄が、画面の見た目として自然な位置にあるか",
+        "reviewer": "茂木",
+        "conversation": [
+          { "type": "commit", "commitId": "d1e2f3a" },
+          { "type": "review", "author": "茂木", "result": "changes_requested" },
+          { "type": "comment", "author": "茂木", "text": "日付の入力欄に、ラベルがないね。何を入れる欄か分からないから、ラベルを付けてほしいな" },
+          { "type": "comment", "author": "茂木", "text": "休暇の種類（有給、特別休暇とか）は、今回は含めない予定かな？" },
+          { "type": "comment", "author": "茂木", "text": "画面がシンプルで、項目の並びが見やすいね。いい感じ" },
+          { "type": "commit", "commitId": "e5a9c41" },
+          { "type": "comment", "author": "野間", "text": "ラベルを付けました" },
+          { "type": "comment", "author": "野間", "text": "休暇の種類は、別のIssueにします" },
+          { "type": "review", "author": "茂木", "result": "approved" },
+          { "type": "comment", "author": "茂木", "text": "ラベル、付いてるね。ありがとう。これでOKだよ" },
+          { "type": "merged", "author": "野間" }
+        ],
+        "state": "merged"
+      }
+    ]
+  },
+  "commitIds": ["c7e3a58"],
+  "panels": [],
+  "scenes": [
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "地の文", "text": "しばらくして、土井が席に戻ってくる" }
+      ]
+    },
+    {
+      "type": "event",
+      "edit": {
+        "休暇申請画面": "<form style=\"max-width: 480px\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>"
+      },
+      "run": ["git add 休暇申請画面", "git commit -m \"幅を調整する\"", "git push origin main"]
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "先輩、戻ったっすね！ スマホ対応、さっさと進めておいたっす！ 画面の幅を直して、コミットして、pushしたっす！" },
+        { "speaker": "土井", "text": "はやいね。でも、ちょっと確かめさせてね。pushしたのは、どの道に？" },
+        { "speaker": "野間", "text": "どの道……っすか？ ターミナルに、こう出ているっす" }
+      ]
+    },
+    { "type": "event", "panels": ["terminal"], "run": [] },
+    { "type": "show", "what": "terminal" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "土井", "text": "……mainを、そのままpushしているね" },
+        { "speaker": "野間", "text": "えっ。あっ。mainにいたっす。このあと、スマホ対応の道に切り替えるつもりだったのに、忘れていたっす……" },
+        { "speaker": "土井", "text": "落ち着こう。まず、何が起きたかを、見てみよう。グラフを開いて、確かめるよ" }
+      ]
+    },
+    { "type": "event", "panels": ["graph", "terminal"], "run": [] },
+    { "type": "show", "what": "graph" },
+    { "type": "miniwork", "id": "3-8-a" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "確かに、mainの先に、コミットが一つ、足されているっす。しかも、GitHubのラベルも、同じ位置っす" },
+        { "speaker": "土井", "text": "うん。つまり、プルリクエストを通さずに、確認もされずに、GitHubのmainに変更が入ってしまった。これが、起きたことだね" },
+        { "speaker": "野間", "text": "関所を、通らずに、抜けてきた、な感じっすね……" },
+        { "speaker": "土井", "text": "そう。でも前に、mainを直接pushしたよね" },
+        { "speaker": "野間", "text": "あっ。したっす。あれは、いいんすか？" },
+        { "speaker": "土井", "text": "あれは、最初に土台を置くためだったからね。それ以降の変更は、道を切って、プルリクエストを通す。今回は、それを飛ばしてしまったんだ" },
+        { "speaker": "地の文", "text": "このとき、上司が、勢いよく現れた" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "cast": ["上司", "野間", "土井", null],
+      "lines": [
+        { "speaker": "上司", "text": "よし、ちょうどいい。mainの最新を、現場に見せるぞ！ 休暇申請が入ったと聞いている！ 今すぐだ！" },
+        { "speaker": "野間", "text": "あっ、上司。実は、ちょっと、やってしまって、ポンで、直接で、ヤバい感じっす" },
+        { "speaker": "上司", "text": "むっ。何を言っているのか、さっぱり分からん！ 結論を言え、結論を！" },
+        { "speaker": "野間", "text": "えっと、えっと……" },
+        { "speaker": "土井", "text": "上司、少しだけ、時間をいただけますか。野間、先に、何を伝えるべきかを、一緒に考えよう" },
+        { "speaker": "野間", "text": "伝える、っすか。……ごまかしたくはないっすけど、どう言えばいいか、分からないっす" },
+        { "speaker": "土井", "text": "ごまかさない。それは、とても大事なことだよ。では、何を伝えればいいか、選んでみよう" }
+      ]
+    },
+    { "type": "miniwork", "id": "3-8-b" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "……これで、伝えてみるっす" },
+        { "speaker": "土井", "text": "うん。起きたこと、影響、今の状態。そして、どうしたいか。この四つがあると、聞く側も、動きやすいんだよ" },
+        { "speaker": "地の文", "text": "野間は、上司に報告した。上司は、しばらく黙っていたが、やがて、うなずいた" },
+        { "speaker": "上司", "text": "……分かった。今回の変更は幅の調整だけで、休暇申請は動くのだな。現場へのデモは、確認が終わるまで、少し待つ。野間、この報告の仕方は、悪くない" },
+        { "speaker": "野間", "text": "ありがとうございますっす……" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "野間", "text": "先輩、でも、mainに入った変更は、どうやって直すんすか？" },
+        { "speaker": "土井", "text": "戻す方法は、ちゃんとあるよ。それは、この後でゆっくり見よう。今は、『早いうちに、正直に、伝える』ことが、一番の対応だよ。あとは、こういうことが起きないように、GitHubの設定で、mainへの直接pushを止めておくこともできるんだ" },
+        { "speaker": "野間", "text": "止めてくれるんすね。でも、設定があるから安心ではなくて、自分でも気をつける、っすね" },
+        { "speaker": "土井", "text": "うん。pushする前に、今どの道にいるか、確かめる。これを、習慣にしよう" },
+        { "speaker": "野間", "text": "今の道を確かめて、push、っすね。確かめて、送って、安心な感じっす！" },
+        { "speaker": "土井", "text": "いい感じだね。じゃあ、次は、野間の次に入ってくる人の話をしよう" },
+        { "speaker": "地の文", "text": "【お作法】pushする前に、今いる道を確かめる。mainに直接pushしてしまったときは、ごまかさずに、早めに、起きたこと・影響・今の状態・どうしたいかを伝える。" }
+      ]
+    }
+  ],
+  "miniworks": [
+    {
+      "id": "3-8-a",
+      "type": "choice",
+      "prompt": "グラフを見て、起きたことを選ぼう",
+      "options": ["プルリクエストを通さずに、確認されていない変更が、GitHubのmainに入った", "スマホ対応の道のコミットが、消えてしまった", "休暇申請の道が、GitHubから消えた"],
+      "answer": "プルリクエストを通さずに、確認されていない変更が、GitHubのmainに入った",
+      "explanation": "mainの先にコミットがあり、origin/mainの印も同じ位置にある。他の道は、変わっていない"
+    },
+    {
+      "id": "3-8-b",
+      "type": "choice",
+      "prompt": "上司に伝える報告文を、一つ選ぼう",
+      "options": [
+        "「mainに直接pushしてしまいました。確認を通っていない幅の調整が、mainに入っています。休暇申請は動くはずですが、確認はこれからです。戻すか直すか、相談させてください」",
+        "「ちょっとミスしました。たぶん大丈夫です」",
+        "「問題はありません。気づかれる前に、こっそり直しておきます」"
+      ],
+      "answer": "「mainに直接pushしてしまいました。確認を通っていない幅の調整が、mainに入っています。休暇申請は動くはずですが、確認はこれからです。戻すか直すか、相談させてください」",
+      "explanation": "1つ目は、起きたこと・影響・今の状態・どうしたいかが、そろっている。2つ目は、何が起きたかも、影響も分からない。3つ目は、隠している。直す最中にも、また違う変更が入るかもしれないし、見つかったときに、信頼を失う"
+    }
+  ]
+}

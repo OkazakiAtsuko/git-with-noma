@@ -90,6 +90,7 @@ describe('completeRepo', () => {
   it('省略した項目は「空」になる', () => {
     expect(completeRepo(initial)).toEqual({
       ...initial,
+      remoteUrls: {},
       remotes: {},
       remoteTracking: {},
       merge: null,

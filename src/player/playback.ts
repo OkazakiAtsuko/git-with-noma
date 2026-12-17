@@ -1,9 +1,29 @@
 /**
  * 話データの scenes を順に再生する。画面（React）に依存しない純粋な関数。
- * 画面は PlayerState を表示し、操作に応じて advance / answerChoice / submitCommand / submitSort を呼ぶ。
+ * 画面は PlayerState を表示し、操作に応じて advance / answerChoice / submitCommand / submitSort / submitFreeText / placeCommit を呼ぶ。
  */
-import type { ChoiceMiniwork, CommandMiniwork, Episode, Folder, Issue, Miniwork, Panel, Scene } from '../episodes';
-import { UNSUPPORTED_MESSAGE, createSession, execute, writeFile } from '../simulator';
+import type {
+  ChoiceMiniwork,
+  CommandMiniwork,
+  Episode,
+  Folder,
+  GithubAction,
+  Issue,
+  Miniwork,
+  Panel,
+  PullRequestDraft,
+  Scene,
+} from '../episodes';
+import {
+  UNSUPPORTED_MESSAGE,
+  addComment,
+  addReview,
+  createSession,
+  execute,
+  mergePullRequest,
+  openPullRequest,
+  writeFile,
+} from '../simulator';
 import type { ExecStatus, RepoState, Session } from '../simulator';
 import { sortPaths } from '../simulator/repo';
 
@@ -19,9 +39,12 @@ export type TerminalEntry =
 /** 仕分けのカード1枚の答え合わせ。bin は、確認したときに入れていた枠 */
 export type SortResult = { bin: string; correct: boolean };
 
-/** sort は仕分けのときだけある（cards と同じ順）。解説はカードごとに出すので、全体の explanation はない */
+/**
+ * sort は仕分けのときだけある（cards と同じ順）。解説はカードごとに出し、全体の explanation は書いてあるときだけ出す。
+ * sent は自由入力のときだけ true（採点しないので「正解」とは言わない）
+ */
 export type Feedback =
-  | { correct: true; explanation?: string; errorExpected?: boolean; sort?: SortResult[] }
+  | { correct: true; explanation?: string; errorExpected?: boolean; sent?: boolean; sort?: SortResult[] }
   | { correct: false; message: string; sort?: SortResult[] };
 
 const DEFAULT_PANELS: Panel[] = ['graph', 'terminal', 'files'];
@@ -41,6 +64,10 @@ export type PlayerState = {
   folders: Folder[];
   /** issues パネルに出すカード */
   issues: Issue[];
+  /** 作成中のプルリクエスト。作り終えたら null */
+  draft: PullRequestDraft | null;
+  /** 自由入力で書いた文章（ミニワークの id → 欄ごとの文章） */
+  written: Record<string, string[]>;
   /** 直前にコマンドを実行する前の作業フォルダと、そのコマンド（show files の compare で使う） */
   previous: { workingTree: Record<string, string>; command: string } | null;
   /** いまのミニワークの結果（正解するまで、最後に答えたものの結果） */
@@ -74,6 +101,28 @@ function runCommand(state: PlayerState, command: string, tokens: string[] | stri
     terminal: [...state.terminal, { kind: 'command', command, output: result.output, status: result.status }],
     previous: { workingTree: state.session.repo.workingTree, command },
   };
+}
+
+/** GitHubの画面でする操作（プルリクエスト）を、1つ反映する */
+function applyGithub(state: PlayerState, action: GithubAction): PlayerState {
+  const { repo } = state.session;
+  const withRepo = (next: RepoState): PlayerState => ({ ...state, session: { ...state.session, repo: next } });
+  switch (action.do) {
+    case 'openPullRequest': {
+      const { into, from, reviewer, written } = action;
+      const work = findMiniwork(state.episode, written);
+      const values = state.written[written];
+      if (work.type !== 'freeText' || !values) throw new Error(`${written} で、まだ何も書いていません`);
+      const description = work.fields.slice(1).map((f, i) => `【${f.label}】\n${values[i + 1]}`).join('\n\n');
+      return { ...withRepo(openPullRequest(repo, { title: values[0], description, into, from, reviewer })), draft: null };
+    }
+    case 'comment':
+      return withRepo(addComment(repo, action.author, action.text));
+    case 'review':
+      return withRepo(addReview(repo, action.author, action.result));
+    case 'merge':
+      return withRepo(mergePullRequest(repo, action.commitId));
+  }
 }
 
 /**
@@ -113,6 +162,7 @@ function enter(state: PlayerState, index: number): PlayerState {
       panels: scene.panels ?? s.panels,
       folders: scene.folders ?? s.folders,
       issues: scene.issues ?? s.issues,
+      draft: scene.draft ?? s.draft,
     };
     let repo = s.session.repo;
     for (const [path, content] of Object.entries(scene.edit ?? {})) {
@@ -120,6 +170,7 @@ function enter(state: PlayerState, index: number): PlayerState {
     }
     s = { ...s, session: { ...s.session, repo } };
     for (const command of scene.run) s = runCommand(s, command, command);
+    for (const action of scene.github ?? []) s = applyGithub(s, action);
     s = { ...s, sceneIndex: s.sceneIndex + 1 };
   }
   return { ...s, done: true };
@@ -137,6 +188,8 @@ export function startEpisode(episode: Episode): PlayerState {
       panels: episode.panels ?? DEFAULT_PANELS,
       folders: [],
       issues: [],
+      draft: null,
+      written: {},
       previous: null,
       feedback: null,
       done: false,
@@ -184,9 +237,45 @@ export function submitSort(state: PlayerState, placements: (string | null)[]): P
   });
   if (sort.length < work.cards.length) return state;
   const feedback: Feedback = sort.every((r) => r.correct)
-    ? { correct: true, sort }
+    ? { correct: true, explanation: work.explanation, sort }
     : { correct: false, message: TRY_AGAIN_MESSAGE, sort };
   return { ...state, feedback };
+}
+
+/** 自由入力の送信。採点はしない。全部の欄に何か書くまでは送れない */
+export function submitFreeText(state: PlayerState, values: string[]): PlayerState {
+  const work = currentMiniwork(state);
+  if (work?.type !== 'freeText' || state.feedback?.correct) return state;
+  if (!work.fields.every((_, i) => values[i]?.trim())) return state;
+  return {
+    ...state,
+    written: { ...state.written, [work.id]: values.map((v) => v.trim()) },
+    feedback: { correct: true, sent: true },
+  };
+}
+
+/**
+ * グラフ操作：宙に浮いたコミットを、道（target）の先に置く。
+ * 正解なら、いまいる道に本当にコミットする（add と commit は、台本では済んだことなので、ターミナルには出さない）
+ */
+export function placeCommit(state: PlayerState, target: string): PlayerState {
+  const work = currentMiniwork(state);
+  if (work?.type !== 'placeCommit' || state.feedback?.correct) return state;
+  if (target !== work.answer) {
+    const hint = work.onWrong.find((h) => h.target === target);
+    return { ...state, feedback: { correct: false, message: hint?.message ?? TRY_AGAIN_MESSAGE } };
+  }
+  let { session } = state;
+  if (session.repo.head !== target) throw new Error(`${work.id}: いまいる道が ${target} ではありません`);
+  for (const [path, content] of Object.entries(work.commit.edit)) {
+    session = { ...session, repo: writeFile(session.repo, path, content) };
+  }
+  for (const tokens of [['git', 'add', ...Object.keys(work.commit.edit)], ['git', 'commit', '-m', work.commit.message]]) {
+    const result = execute(session, tokens);
+    if (result.status !== 'ok') throw new Error(`${work.id}: ${result.output}`);
+    session = result.session;
+  }
+  return { ...state, session, feedback: { correct: true, explanation: work.explanation } };
 }
 
 const sameTokens = (a: string[], b: string[]) => a.length === b.length && a.every((t, i) => t === b[i]);
@@ -220,7 +309,7 @@ export function submitCommand(state: PlayerState, tokens: string[]): PlayerState
     };
   }
 
-  const hint = cmd.onWrong?.find((h) => sameTokens(h.match, tokens));
+  const hint = cmd.onWrong?.find((h) => sameTokens(h.match, h.prefix ? tokens.slice(0, h.match.length) : tokens));
   if (hint) return { ...state, feedback: { correct: false, message: hint.message } };
   // 対応していないコマンドかどうかだけを確かめる（結果の状態は使わない）
   if (execute(state.session, tokens).status === 'unsupported') {

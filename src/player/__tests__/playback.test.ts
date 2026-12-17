@@ -11,10 +11,13 @@ import {
   currentMiniwork,
   currentScene,
   formatCommand,
+  placeCommit,
   startEpisode,
   submitCommand,
+  submitFreeText,
   submitSort,
 } from '../playback';
+import { layoutGraph } from '../graphLayout';
 import type { PlayerState } from '../playback';
 
 const byId = (id: string): Episode => episodes.find((e) => e.id === id)!;
@@ -28,6 +31,8 @@ function playUntil(episode: Episode, miniworkId: string | null): PlayerState {
     if (work && !s.feedback?.correct) {
       if (work.type === 'choice') s = answerChoice(s, work.answer);
       else if (work.type === 'sort') s = submitSort(s, work.cards.map((c) => c.answer));
+      else if (work.type === 'freeText') s = submitFreeText(s, work.fields.map((f) => f.sample));
+      else if (work.type === 'placeCommit') s = placeCommit(s, work.answer);
       else s = submitCommand(s, work.answer);
     }
     s = advance(s);
@@ -185,6 +190,83 @@ describe('2章で足したもの', () => {
     expect(currentScene(s)).toEqual({ type: 'show', what: 'terminal' });
     s = advance(s);
     expect(currentScene(s)).toEqual({ type: 'show', what: 'files', compare: true });
+  });
+});
+
+describe('3章', () => {
+  const F1 = 'feature/1-leave-request';
+  const chapter = episodes.filter((e) => e.id.startsWith('3-'));
+  const repoAt = (id: string, work: string | null) => playUntil(byId(id), work).session.repo;
+
+  it('前の話の終わりの状態から、次の話が始まる（3-4で書いた文章は、3-5では見本にする）', () => {
+    chapter.slice(1).forEach((next, i) => {
+      const end = playUntil(chapter[i], null).session.repo;
+      const strip = (r: typeof end) => ({ ...r, reflog: [] });
+      expect(strip(end), `${chapter[i].id} → ${next.id}`).toEqual(strip(next.initialRepo));
+    });
+  });
+
+  it('2-6の終わりから3-1へ：コミットと道は同じ。途中だった幅の変更は、預けてある', () => {
+    const end = playUntil(byId('2-6'), null).session.repo;
+    const start = byId('3-1').initialRepo;
+    expect(start.commits).toEqual(end.commits);
+    expect(start.branches).toEqual(end.branches);
+    expect(start.stash).toEqual([{ 休暇申請画面: end.workingTree.休暇申請画面 }]);
+  });
+
+  it('ヒントの前方一致：git pull で始まる並びなら、どれにも同じヒントを出す', () => {
+    const s = playUntil(byId('3-3'), '3-3-a');
+    for (const rest of [[], ['origin'], ['origin', 'main']]) {
+      expect(submitCommand(s, ['git', 'pull', ...rest]).feedback).toMatchObject({ message: expect.stringContaining('受け取るコマンド') });
+    }
+    expect(submitCommand(s, ['git', 'push']).feedback).toMatchObject({ message: expect.stringContaining('行き先まで書こう') });
+    expect(submitCommand(s, ['git', 'push', 'origin']).feedback).toMatchObject({ message: TRY_AGAIN_MESSAGE });
+  });
+
+  it('3-4：全部の欄を書くまで送れない。書いた文章でプルリクエストができる', () => {
+    const s = playUntil(byId('3-4'), '3-4-b');
+    expect(submitFreeText(s, ['題', '何', ' ', '所'])).toBe(s);
+    let t = submitFreeText(s, ['題', '何', '理由', '所']);
+    expect(t.feedback).toEqual({ correct: true, sent: true });
+    while (!t.done) t = advance(t);
+    expect(t.session.repo.pullRequests).toMatchObject([
+      { title: '題', description: '【何をしたか】\n何\n\n【なぜしたか】\n理由\n\n【確認してほしいところ】\n所', state: 'open' },
+    ]);
+    expect(t.draft).toBeNull();
+  });
+
+  it('3-6①：違う道に置くとヒントが出て状態は変わらない。正解なら道だけが進み、origin/ の印は残る', () => {
+    const s = playUntil(byId('3-6'), '3-6-a');
+    for (const [target, message] of [['main', '確認を通る前に'], ['feature/2-smartphone-layout', '別の道だよ']]) {
+      const wrong = placeCommit(s, target);
+      expect(wrong.feedback).toMatchObject({ correct: false, message: expect.stringContaining(message) });
+      expect(wrong.session).toBe(s.session);
+    }
+    const { repo } = placeCommit(s, F1).session;
+    expect(repo.branches[F1]).toBe('e5a9c41');
+    expect(repo.remoteTracking[`origin/${F1}`]).toBe('d1e2f3a');
+  });
+
+  it('3-7：手元の main が古いあいだも、GitHubの合体のコミットがグラフに出る。pull で main が追いつく', () => {
+    const before = layoutGraph(repoAt('3-7', '3-7-a'));
+    expect(before.nodes.find((n) => n.id === '9b2d7f6')).toMatchObject({ x: 8, lane: 0 });
+    expect(before.edges).toContainEqual({ from: 'f60b8e5', to: '9b2d7f6' });
+    expect(before.edges).toContainEqual({ from: 'e5a9c41', to: '9b2d7f6' });
+    expect(before.remoteLabels).toContainEqual({ commitId: '9b2d7f6', names: ['origin/main'] });
+    expect(before.labels).toContainEqual({ commitId: 'f60b8e5', names: ['main', 'feature/2-smartphone-layout'] });
+
+    const on = repoAt('3-7', '3-7-b');
+    expect(on.workingTree.休暇申請画面).not.toContain('type="date"');
+    const after = repoAt('3-7', null);
+    expect(after.workingTree.休暇申請画面).toContain('type="date"');
+    expect(layoutGraph(after).labels).toContainEqual({ commitId: '9b2d7f6', names: ['main'] });
+  });
+
+  it('3-8：push の出力は、動いたコミットのIDも出す', () => {
+    expect(playUntil(byId('3-8'), '3-8-a').terminal.at(-1)).toMatchObject({
+      command: 'git push origin main',
+      output: 'To https://github.com/nomad-inc/attendance-system.git\n   9b2d7f6..c7e3a58  main -> main',
+    });
   });
 });
 

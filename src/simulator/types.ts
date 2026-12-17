@@ -6,6 +6,7 @@ export type RepoState = {
   branches: Record<string, string>; // ブランチ名 → 先頭のコミットID
   head: string; // いまいるブランチ名
   stash: Record<string, string>[]; // 預けた変更（新しい順）
+  remoteUrls: Record<string, string>; // 登録したリモートの住所：リモート名 → URL
   remotes: Record<string, Record<string, string>>; // GitHub側の状態：リモート名 → ブランチ名 → 先頭のコミットID
   remoteTracking: Record<string, string>; // 手元が記憶しているリモートの位置：origin/main など → コミットID
   merge: MergeState | null; // merge中の状態。merge中でなければ null
@@ -17,7 +18,7 @@ export type RepoState = {
  * 話データの initialRepo に書く形。あとから足した項目は省略でき、省略すると「空」になる
  * （補うのは completeRepo）
  */
-type OptionalInInitialRepo = 'remotes' | 'remoteTracking' | 'merge' | 'reflog' | 'pullRequests';
+type OptionalInInitialRepo = 'remoteUrls' | 'remotes' | 'remoteTracking' | 'merge' | 'reflog' | 'pullRequests';
 export type InitialRepo = Omit<RepoState, OptionalInInitialRepo | 'commits'> &
   Partial<Pick<RepoState, OptionalInInitialRepo>> & { commits: Record<string, InitialCommit> };
 
@@ -54,14 +55,20 @@ export type PullRequest = {
   from: string; // 入れる道
   into: string; // 入れ先
   description: string; // 説明欄。チェック欄（- [ ] …）も含むテキスト
-  reviewComments: ReviewComment[];
+  reviewer: string; // レビューする人
+  conversation: ConversationItem[]; // 会話欄（古い順）
   state: 'open' | 'merged';
 };
 
-export type ReviewComment = {
-  author: string;
-  text: string;
-};
+/** レビューの結果。変更をリクエスト／承認 */
+export type ReviewResult = 'changes_requested' | 'approved';
+
+export type ConversationItem =
+  | { type: 'comment'; author: string; text: string }
+  /** 入れる道に載ったコミット。push すると自動で増える */
+  | { type: 'commit'; commitId: string }
+  | { type: 'review'; author: string; result: ReviewResult }
+  | { type: 'merged'; author: string };
 
 /**
  * シミュレーターに渡す単位。RepoState は仕様の形のまま保ち、

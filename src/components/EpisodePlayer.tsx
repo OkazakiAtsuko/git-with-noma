@@ -6,8 +6,10 @@ import {
   commandParts,
   currentMiniwork,
   currentScene,
+  placeCommit,
   startEpisode,
   submitCommand,
+  submitFreeText,
   submitSort,
 } from '../player/playback';
 import { castAt, speakerSlot } from '../player/cast';
@@ -18,8 +20,11 @@ import { CommitGraph } from './CommitGraph';
 import { DialogueWindow } from './DialogueWindow';
 import { FileView } from './FileView';
 import { FolderView } from './FolderView';
+import { FreeTextWork } from './FreeTextWork';
 import { HistoryView } from './HistoryView';
 import { IssueView } from './IssueView';
+import { PlaceCommitWork } from './PlaceCommitWork';
+import { PullRequestView } from './PullRequestView';
 import { SortWork } from './SortWork';
 import { TerminalView } from './TerminalView';
 
@@ -39,6 +44,7 @@ const PANEL_LABEL: Record<Panel, string> = {
   history: '履歴',
   folders: 'フォルダ',
   issues: 'Issue',
+  pullRequest: 'プルリクエスト',
 };
 
 /** 話データの scenes を順に再生する画面 */
@@ -50,14 +56,16 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
   const compare = scene?.type === 'show' && scene.compare ? state.previous : null;
   const repo = state.session.repo;
   const commitCount = Object.keys(repo.commits).length;
+  const pullRequest = repo.pullRequests.at(-1) ?? null;
   const shows = (panel: Panel) => state.panels.includes(panel);
   const panelClass = (panel: Panel) => `panel${focus === panel ? ' is-focused' : ''}`;
 
-  // コミットが増えたら、グラフの新しい点（右端）が見えるようにする
+  // コミットが増えたとき・グラフが途中から出たときは、新しい点（右端）が見えるようにする
+  const graphShown = shows('graph');
   const graphScroll = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (graphScroll.current) graphScroll.current.scrollLeft = graphScroll.current.scrollWidth;
-  }, [commitCount]);
+  }, [commitCount, graphShown]);
 
   // show で注目させるパネルが画面の外にあれば、見える位置まで動かす。ミニワークに入ったら上に戻す
   const panels = useRef<HTMLElement>(null);
@@ -134,6 +142,21 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
             feedback={state.feedback}
             onSubmit={(placements) => setState((s) => submitSort(s, placements))}
           />
+        ) : work.type === 'freeText' ? (
+          <FreeTextWork
+            key={work.id}
+            work={work}
+            feedback={state.feedback}
+            onSubmit={(values) => setState((s) => submitFreeText(s, values))}
+          />
+        ) : work.type === 'placeCommit' ? (
+          <PlaceCommitWork
+            key={work.id}
+            work={work}
+            repo={repo}
+            feedback={state.feedback}
+            onPlace={(target) => setState((s) => placeCommit(s, target))}
+          />
         ) : (
           <CommandBuilder
             key={work.id}
@@ -193,6 +216,15 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
             <div className="graph-scroll" ref={graphScroll}>
               <CommitGraph repo={repo} hideBranchNames={episode.hideBranchNames === true} />
             </div>
+            {Object.keys(repo.remoteTracking).length > 0 && (
+              <div className="graph-legend">☁ が付いた名前は、GitHubにある道の位置を示す印</div>
+            )}
+          </section>
+        )}
+        {shows('pullRequest') && (state.draft || pullRequest) && (
+          <section className={panelClass('pullRequest')}>
+            <h3>GitHub：プルリクエスト</h3>
+            <PullRequestView repo={repo} pullRequest={pullRequest} draft={state.draft} />
           </section>
         )}
         {shows('terminal') && (

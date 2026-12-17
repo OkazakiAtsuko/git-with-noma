@@ -11,11 +11,13 @@ import {
 } from './commands';
 import { diff, log, status } from './inspect';
 import { tokenize } from './parse';
+import { addRemote, listRemotes, pull, push, pushWithoutDestination } from './remote';
 import type { ExecResult, RepoState, Session } from './types';
 
 export type {
   Commit,
   Conflict,
+  ConversationItem,
   ExecResult,
   ExecStatus,
   InitialCommit,
@@ -24,14 +26,16 @@ export type {
   PullRequest,
   ReflogEntry,
   RepoState,
-  ReviewComment,
+  ReviewResult,
   Session,
 } from './types';
 export { diffLines } from './diff';
 export { log, logOrder } from './inspect';
 export type { DiffLine } from './diff';
 export { tokenize } from './parse';
-export { completeRepo, isAncestor, mergeBase, writeFile } from './repo';
+export { addComment, addReview, mergePullRequest, openPullRequest } from './github';
+export { completeRepo, isAncestor, mergeBase, refsByCommit, writeFile } from './repo';
+export type { CommitRefs } from './repo';
 export { WORKTREE_PATH } from './commands';
 
 export const UNSUPPORTED_MESSAGE = 'このコマンドはまだ使えません';
@@ -78,6 +82,18 @@ export function execute(session: Session, command: string[] | string): ExecResul
       if (args.length === 0) return stash(session);
       if (args.length === 1 && args[0] === 'pop') return stashPop(session);
       return unsupported;
+    case 'remote':
+      if (args.length === 3 && args[0] === 'add' && !args[1].startsWith('-')) return addRemote(session, args[1], args[2]);
+      if (args.length === 1 && args[0] === '-v') return listRemotes(session);
+      return unsupported;
+    case 'push':
+      // -u と --force はまだ対応しない
+      if (args.some((arg) => arg.startsWith('-')) || args.length > 2) return unsupported;
+      if (args.length < 2) return pushWithoutDestination(session);
+      return push(session, args[0], args[1]);
+    case 'pull':
+      if (args.length !== 2 || args.some((arg) => arg.startsWith('-'))) return unsupported;
+      return pull(session, args[0], args[1]);
     default:
       return unsupported;
   }

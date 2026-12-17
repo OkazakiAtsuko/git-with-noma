@@ -37,6 +37,7 @@ type RepoState = {
   branches: Record<string, string>;    // ブランチ名 → 先頭のコミットID
   head: string;                        // いまいるブランチ名
   stash: Record<string, string>[];     // 預けた変更（新しい順）
+  remoteUrls: Record<string, string>;  // 登録したリモートの住所：リモート名 → URL
   remotes: Record<string, Record<string, string>>; // GitHub側の状態：リモート名 → ブランチ名 → 先頭のコミットID
   remoteTracking: Record<string, string>; // 手元が記憶しているリモートの位置：origin/main など → コミットID
   merge: MergeState | null;            // merge中の状態。merge中でなければ null
@@ -69,16 +70,22 @@ type PullRequest = {
   from: string;                        // 入れる道
   into: string;                        // 入れ先
   description: string;                 // 説明欄。チェック欄（- [ ] …）も含むテキスト
-  reviewComments: { author: string; text: string }[];
+  reviewer: string;                    // レビューする人
+  conversation: (                      // 会話欄（古い順）
+    | { type: 'comment'; author: string; text: string }
+    | { type: 'commit'; commitId: string }   // 入れる道に載ったコミット。push すると自動で増える
+    | { type: 'review'; author: string; result: 'changes_requested' | 'approved' }
+    | { type: 'merged'; author: string }
+  )[];
   state: 'open' | 'merged';
 };
 ```
 
-remotes・remoteTracking・merge・reflog・pullRequests は、話データの initialRepo では省略できる。省略すると「空」（merge は null）になる。
+remoteUrls・remotes・remoteTracking・merge・reflog・pullRequests は、話データの initialRepo では省略できる。省略すると「空」（merge は null）になる。
 
 reflog には、成功した commit と switch が記録を足す（これから作る merge と reset も足す）。文言は本物の git に合わせる（例：`commit: メモ`、最初のコミットは `commit (initial): メモ`、switch は `checkout: moving from main to leave-request`）。git stash は記録しない（本物は記録するが、reflog を使う5-7では不要なため）。
 
-対応するコマンドは、1章と2章に出るものだけ。
+対応するコマンドは、1章〜3章に出るものだけ。
 
 | コマンド | 動き | 出力 |
 | --- | --- | --- |
@@ -94,8 +101,15 @@ reflog には、成功した commit と switch が記録を足す（これから
 | git branch -d 名前 | そのブランチの先頭がいまの head の先祖に含まれるなら削除。含まれないならエラー（「not fully merged」。-D を勧める hint の行は、台本に合わせて省く） | Deleted branch ... / エラー文 |
 | git stash | 未コミットの変更を stash に積み、作業フォルダを head の先頭コミットの中身に戻す | Saved working directory and index state WIP on ... |
 | git stash pop | 一番新しい stash を作業フォルダに戻して、stash から消す | 戻したファイルの一覧 |
+| git remote add 名前 住所 | 住所を登録する。同じ名前があるときはエラー。GitHub側は空のまま | なし（本物どおり） / エラー文 |
+| git remote -v | 登録したリモートの住所を出す | リモートごとに (fetch) と (push) の2行。なければ何も出さない |
+| git push 名前 ブランチ | リモートのそのブランチを、手元の先頭まで進め、origin/… の印も進める。開いているプルリクエストの会話欄に、新しいコミットを足す。リモートが先に進んでいるときはエラー（rejected）。-u と --force はない | To 住所 と、新しいブランチなら `* [new branch]`、進めたときは `古いID..新しいID`。同じなら Everything up-to-date |
+| git push（行き先なし） | エラー。本物の文は出さず、「どこへ、何を送るのか、決まらないよ。行き先まで書こう」とする | 左の文 |
+| git pull 名前 ブランチ | いまいるブランチがリモートのブランチの先祖なら、Fast-forward で進める。origin/… の印も最新にする。道が分かれているときは「4章で扱います」のエラー | From … / Updating ブランチ名 / Fast-forward（台本の簡略版）。最新なら Already up to date. |
 
 エラー文は本物の git の英語の出力に合わせる。対応していないコマンドを組み立ててしまったときは、「このコマンドはまだ使えません」と表示する。
+
+GitHubの画面でする操作（プルリクエストの作成、コメント、レビュー、Merge pull request）は、コマンドではなく、話データの event の github に書く。Merge pull request は、GitHub側の入れ先に親が2つのコミットを足し、origin/… の印も一緒に進める（本物は fetch か pull まで動かないが、台本に合わせる）。
 
 ## 話データの形
 
@@ -123,8 +137,8 @@ reflog には、成功した commit と switch が記録を足す（これから
 | --- | --- |
 | dialogue | 台詞の並び。speaker は 野間／土井／茂木／上司／地の文。キャラ画像は試作では使わない（名前だけ表示） |
 | miniwork | ミニワークを開始する。終わると次の場面へ進む |
-| show | グラフ（graph）、ターミナル出力（terminal）、ファイルの中身（files）、グラフとログを並べた履歴（history）、フォルダの一覧（folders）、Issueのカード（issues）のどれかを、いまの状態から表示する |
-| event | シミュレーターにコマンドを直接実行させる。台本で「野間がやったことにする」部分に使う。画面に止まらずに次へ進む。ほかに、edit（ファイルの書き換え）、repo（repos にある別のリポジトリへの切り替え。1-6、2-4、2-5。null なら、切り替える前の自分のリポジトリに戻る）、panels（右側に出すパネルの変更）、folders（フォルダの一覧の変更）、issues（Issueのカードの変更）を書ける |
+| show | グラフ（graph）、ターミナル出力（terminal）、ファイルの中身（files）、グラフとログを並べた履歴（history）、フォルダの一覧（folders）、Issueのカード（issues）、プルリクエスト（pullRequest）のどれかを、いまの状態から表示する |
+| event | シミュレーターにコマンドを直接実行させる。台本で「野間がやったことにする」部分に使う。画面に止まらずに次へ進む。ほかに、edit（ファイルの書き換え）、repo（repos にある別のリポジトリへの切り替え。1-6、2-4、2-5。null なら、切り替える前の自分のリポジトリに戻る）、panels（右側に出すパネルの変更）、folders（フォルダの一覧の変更）、issues（Issueのカードの変更）、draft（プルリクエストの作成画面を出す）、github（GitHub側の操作。run のあとに反映する）を書ける |
 
 話全体の設定には、次のものもある（どれも省略できる）。
 
@@ -166,8 +180,10 @@ Issueのカード（issues）は `{ "number": 1, "title": "…", "todo": "やる
 - branchParts が true の問題は、始めるときにあるブランチの名前を、parts の後ろにカードとして足す（名前順。parts にあるものは重ねない）。
 - resetRepo が true の問題は、開始時に状態をその話の初期状態（または指定した状態）に戻す。false の問題は、前の問題の結果を引き継ぐ。
 - alsoCorrect は、answer のほかに正解とする並び（1-8の `git add 勤務表画面 打刻画面` など）。
-- 仕分け（type が sort）は、bins（枠の名前）と cards（text・answer・explanation）を持つ。カードをドラッグして枠に入れ、全部入れ終えたら「確認」で答え合わせをする。違ったカードだけを入れ直し、全部正解すると次へ進む。cards は画面に並べる順に書くので、混ぜておく。
-- onWrong は、よくある間違いに個別のヒントを出す。一致しない間違いは、共通の「もう一度考えてみよう」を出す。
+- 仕分け（type が sort）は、bins（枠の名前）と cards（text・answer・explanation）を持つ。カードをドラッグして枠に入れ、全部入れ終えたら「確認」で答え合わせをする。違ったカードだけを入れ直し、全部正解すると次へ進む。cards は画面に並べる順に書くので、混ぜておく。shuffle が true なら、始めるたびにばらばらに並べる。explanation（省略できる）は、全部正解したときに出す一言。
+- 自由入力（type が freeText）は、fields（label・sample・multiline）と checks（見比べる項目）を持つ。採点はしない。全部の欄に書くと送れて、自分の文章と見本を並べて見せる。書いた文章は、event の github の openPullRequest で、プルリクエストのタイトルと説明になる。
+- グラフ操作（type が placeCommit）は、commit（宙に浮いたコミットのメモとファイルの変更）と targets（置き場所の候補の道）を持つ。道の先にドラッグして置く。正解すると、いまいる道にコミットする。違う道なら onWrong のヒントを出し、置き直せる。
+- onWrong は、よくある間違いに個別のヒントを出す。prefix が true なら、match で始まる並びすべてに出す（「git pull ～」など）。一致しない間違いは、共通の「もう一度考えてみよう」を出す。
 
 ## 4話の仕様
 
@@ -248,6 +264,18 @@ Issueのカード（issues）は `{ "number": 1, "title": "…", "todo": "やる
 - 2-3：Issueのカードだけを出す。
 - 2-4・2-5の「もしも」の話：別のリポジトリ（repos の「もしも」）に切り替えて、グラフだけを見せる。終わったら自分のリポジトリに戻る。共通の3件は `3c1d2e4`、`7f8a9b0`、`b5c6d7e`。2-4は test の `6b3e8d1`、tmp の `a05f2c7`、new の `b81c4e9`、2-5は `e4a7c12`、`92d0b6f`（どれも仮の値）。
 - グラフのブランチ名は点の右上に置き、同じ点に複数あるときは上へ積む（分かれる線と重ねないため）。
+
+### 3章（3-1〜3-9）
+
+問題と正解は台本のミニワーク詳細のとおり。リポジトリの状態は、3-1から3-9まで続いている。3-9は読むだけ。台本だけでは決まらず、ここで決めたことは次のとおり。
+
+- はじまりの状態：休暇申請の道にいて、2-6で途中だった幅の変更は stash に預けてある（残したままだと、3-7の switch がエラーになるため）。
+- 仮のコミットID：3-6のラベルは `e5a9c41`、Merge pull request は `9b2d7f6`、3-8の幅の調整は `c7e3a58`。
+- 3-7の台詞：休暇申請画面は1-8で main に入っているので、「まだ無い」「出た」のは、日付の入力欄に変えた（台本から2行を変更）。
+- 3-8の push の出力は、台本にない `古いID..新しいID` も出す。幅の調整は『休暇申請画面』に `max-width: 480px` を入れる（4-2は src/App.css なので、4章で合わせる）。
+- プルリクエストの番号は、台本にないので画面に出さない。3-5からの本文は、3-4の見本にする（自由入力の文章は、話をまたいで保存しない）。
+- 茂木は画像がないので、立たせずに名前と台詞だけを出す。
+- グラフの origin/… の印は、☁ と紫色で手元の名前と区別する。右隣の名前と重なるときは上へ上げ、点と細い線でつなぐ。
 
 ## 試作で確かめること、未決の点
 

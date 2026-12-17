@@ -2,7 +2,7 @@
 /**
  * 画面をクリックで操作して、全話を最後まで遊べることを確かめる。
  * 話の一覧から始め、台詞は「次へ」、選択は正解のボタン、コマンド組み立ては正解のカードを順にクリックして「実行」、
- * 仕分けはカードを正解の枠にドラッグして「確認」する。
+ * 仕分けはカードを正解の枠にドラッグして「確認」、自由入力は見本を書いて「書けた」、グラフ操作は正解の道の先にドラッグする。
  * 途中で、各話の山場（間違いのヒント、グラフ、ファイルの前後、エラーが正解の問題）の表示も確かめる。
  */
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -40,6 +40,16 @@ function dragCard(miniwork: HTMLElement, text: string, bin: string) {
   fireEvent.drop(target);
 }
 
+const SOLVED = /^(正解！|書けた！)/;
+
+/** 宙に浮いたコミットを、道の先にドラッグする */
+function placeOn(miniwork: HTMLElement, branch: string) {
+  const zone = within(miniwork).getByRole('group', { name: `${branch}の先` });
+  fireEvent.dragStart(within(miniwork).getByTestId('floating-commit'));
+  fireEvent.dragOver(zone);
+  fireEvent.drop(zone);
+}
+
 type Hooks = {
   /** ミニワークを解く前に呼ぶ（間違いを試すなど） */
   beforeSolve?: (id: string, miniwork: HTMLElement) => void;
@@ -55,7 +65,7 @@ function playToEnd(episode: Episode, hooks: Hooks = {}) {
     if (screen.queryByText('この話はおしまい。おつかれさまでした！')) return;
 
     const miniwork = screen.queryByTestId('miniwork');
-    if (miniwork && !within(miniwork).queryByText(/^正解！/)) {
+    if (miniwork && !within(miniwork).queryByText(SOLVED)) {
       const id = miniwork.dataset.id!;
       const work = episode.miniworks.find((m) => m.id === id)!;
       hooks.beforeSolve?.(id, miniwork);
@@ -69,11 +79,16 @@ function playToEnd(episode: Episode, hooks: Hooks = {}) {
           fireEvent.drop(within(miniwork).getByRole('group', { name: card.answer }));
         }
         click(within(miniwork).getByRole('button', { name: '確認' }));
+      } else if (work.type === 'freeText') {
+        for (const f of work.fields) fireEvent.change(within(miniwork).getByLabelText(f.label), { target: { value: f.sample } });
+        click(within(miniwork).getByRole('button', { name: '書けた' }));
+      } else if (work.type === 'placeCommit') {
+        placeOn(miniwork, work.answer);
       } else {
         for (const token of work.answer) clickCard(miniwork, token);
         click(within(miniwork).getByRole('button', { name: '実行' }));
       }
-      expect(within(miniwork).getByText(/^正解！/)).toBeTruthy();
+      expect(within(miniwork).getByText(SOLVED)).toBeTruthy();
       hooks.afterSolve?.(id, miniwork);
       continue;
     }
@@ -91,7 +106,7 @@ function playToEnd(episode: Episode, hooks: Hooks = {}) {
 
 /**
  * 立ち絵：野間は枠2、土井は枠3に立つ（1-1で上司が来ているあいだは、上司が枠1）。台詞の話し手だけが上がって明るく、
- * 地の文・ミニワーク・show などでは誰も話していない
+ * 地の文・ミニワーク・show などでは誰も話していない。茂木は画像がないので、名前と台詞だけが出る
  */
 function checkCast() {
   const figures = screen.getAllByRole('img').filter((el) => el.closest('.cast-figure'));
@@ -103,13 +118,17 @@ function checkCast() {
   ]);
   const speaker = document.querySelector('.dialogue-speaker')?.textContent ?? null;
   const speaking = [...document.querySelectorAll('.cast-figure[data-speaking="true"]')].map((f) => f.getAttribute('data-name'));
-  expect(speaking).toEqual(speaker === null ? [] : [speaker]);
+  expect(speaking).toEqual(speaker === null || speaker === '茂木' ? [] : [speaker]);
   castChecks++;
 }
 let castChecks = 0;
 
 const terminalText = () => screen.getByTestId('terminal').textContent ?? '';
 const graphLabels = () => screen.queryAllByTestId('graph-label').map((l) => l.textContent);
+/** GitHub側の印 → 付いているコミット */
+const remoteLabels = () =>
+  Object.fromEntries(screen.queryAllByTestId('graph-remote-label').map((l) => [l.textContent, l.getAttribute('data-commit')]));
+const pullRequest = () => screen.getByTestId('pull-request').textContent!;
 
 it('話の一覧から全話を順に最後まで遊べて、進み具合が保存される', () => {
   render(<App />);
@@ -135,6 +154,15 @@ it('話の一覧から全話を順に最後まで遊べて、進み具合が保�
     '2-4ブランチ命名の使命',
     '2-5mainブランチはどうして汚さないのか',
     '2-6ブランチのあれこれ',
+    '3-1GitHubの登場！gitとの違いは？',
+    '3-2リポジトリを繋いでみよう！',
+    '3-3pushしてみよう！',
+    '3-4プルリクエストを送ろう！',
+    '3-5レビュー',
+    '3-6レビューを直したらどうなるの？',
+    '3-7pullでソースコードを手元に',
+    '3-8mainへ直接pushしちゃった！？',
+    '3-9すでにあるプロジェクトに参加する場合はどうすればいいの？',
   ]);
 
   // ── 1-1 ──
@@ -346,12 +374,108 @@ it('話の一覧から全話を順に最後まで遊べて、進み具合が保�
       if (id === '2-6-g') expect(screen.getByTestId('terminal').textContent).toContain('modified:   休暇申請画面');
     },
   });
+
+  // ── 3-1 ──
+  nextEpisode('3-1');
+  playToEnd(ep('3-1'));
+
+  // ── 3-2 ──
+  nextEpisode('3-2');
+  playToEnd(ep('3-2'), {
+    afterSolve: (id) => {
+      if (id === '3-2-a') expect(terminalText()).toContain('実行しました（表示はありません）');
+      if (id === '3-2-b') expect(terminalText()).toContain('attendance-system.git (fetch)');
+    },
+  });
+
+  // ── 3-3 ──
+  nextEpisode('3-3');
+  expect(remoteLabels()).toEqual({});
+  playToEnd(ep('3-3'), {
+    afterSolve: (id) => {
+      if (id === '3-3-a') expect(remoteLabels()).toEqual({ '☁ origin/main': 'f60b8e5' });
+      if (id === '3-3-b') {
+        expect(remoteLabels()).toEqual({ '☁ origin/main': 'f60b8e5', '☁ origin/feature/1-leave-request': 'd1e2f3a' });
+      }
+    },
+  });
+
+  // ── 3-4 ──
+  nextEpisode('3-4');
+  expect(screen.queryByTestId('pull-request')).toBeNull();
+  playToEnd(ep('3-4'), {
+    beforeSolve: (id, miniwork) => {
+      expect(screen.getByTestId('pr-direction').textContent).toBe('main ← feature/1-leave-request');
+      if (id === '3-4-b') expect((within(miniwork).getByRole('button', { name: '書けた' }) as HTMLButtonElement).disabled).toBe(true);
+    },
+    afterSolve: (id, miniwork) => {
+      if (id !== '3-4-b') return;
+      // 自分の文章と見本が並び、3つの項目を自分で見比べる
+      expect(within(miniwork).getAllByText('休暇申請画面を追加する')).toHaveLength(2);
+      expect(within(miniwork).getAllByRole('checkbox')).toHaveLength(3);
+    },
+  });
+  expect(pullRequest()).toContain('Open 休暇申請画面を追加する');
+
+  // ── 3-5 ──
+  nextEpisode('3-5');
+  playToEnd(ep('3-5'), {
+    beforeSolve: () => {
+      expect(pullRequest()).toContain('茂木のレビュー：変更をリクエスト');
+      expect(document.querySelectorAll('.pr-comment')).toHaveLength(3);
+    },
+    afterSolve: () => expect(screen.getByText('野間「コメントの種類で、やることが違うっす」')).toBeTruthy(),
+  });
+
+  // ── 3-6 ──
+  nextEpisode('3-6');
+  const F1 = '☁ origin/feature/1-leave-request';
+  playToEnd(ep('3-6'), {
+    beforeSolve: (id, miniwork) => {
+      if (id !== '3-6-a') return;
+      placeOn(miniwork, 'main');
+      expect(within(miniwork).getByText('確認を通る前に、mainに変更が入ってしまうよ')).toBeTruthy();
+      expect(within(miniwork).getByTestId('floating-commit')).toBeTruthy(); // 置き直せる
+    },
+    afterSolve: (id) => {
+      const commits = () => document.querySelectorAll('.pr-conversation code').length;
+      if (id === '3-6-a') expect([remoteLabels()[F1], commits()]).toEqual(['d1e2f3a', 1]); // 印は一つ手前に残る
+      if (id === '3-6-b') expect([remoteLabels()[F1], commits()]).toEqual(['e5a9c41', 2]); // 追いつく
+    },
+  });
+  expect(pullRequest()).toContain('Merged');
+  expect(remoteLabels()['☁ origin/main']).toBe('9b2d7f6');
+
+  // ── 3-7 ──
+  nextEpisode('3-7');
+  playToEnd(ep('3-7'), {
+    afterSolve: (id) => {
+      const main = screen.getAllByTestId('graph-label').find((l) => l.textContent!.startsWith('main'))!;
+      expect(main.getAttribute('data-commit')).toBe(id === '3-7-a' ? 'f60b8e5' : '9b2d7f6');
+      expect(screen.getByText(/勤務表画面/).closest('.panel')!.textContent!.includes('type="date"')).toBe(id === '3-7-b');
+    },
+  });
+
+  // ── 3-8 ──
+  nextEpisode('3-8');
+  playToEnd(ep('3-8'), {
+    beforeSolve: (id) => {
+      if (id !== '3-8-a') return;
+      expect(terminalText()).toContain('9b2d7f6..c7e3a58  main -> main');
+      expect(remoteLabels()['☁ origin/main']).toBe('c7e3a58');
+      expect(graphLabels()).toContain('main ← いまここ');
+    },
+  });
+
+  // ── 3-9（読むだけ） ──
+  nextEpisode('3-9');
+  playToEnd(ep('3-9'));
   expect(screen.queryByRole('button', { name: /次の話へ/ })).toBeNull(); // 最後の話
 
   // 一覧に戻ると、全部に「済」
   click(screen.getByRole('button', { name: '話の一覧へ' }));
   expect(screen.getAllByText('済')).toHaveLength(episodes.length);
-  expect(JSON.parse(localStorage.getItem('git-with-noma:progress')!)).toEqual({ lastCleared: '2-6' });
+  expect(JSON.parse(localStorage.getItem('git-with-noma:progress')!)).toEqual({ lastCleared: '3-9' });
   // 台詞・show などの場面ごとに、立ち絵を確かめた
   expect(castChecks).toBeGreaterThan(100);
 });
@@ -381,6 +505,7 @@ it('保存された進み具合を読み込み、途中の話から選んで遊�
   click(screen.getByRole('button', { name: /2-6/ }));
   playToEnd(episodes.find((e) => e.id === '2-6')!);
   click(screen.getByRole('button', { name: '話の一覧へ' }));
-  // 2-6 をクリアしたので、そこまで進んだことになる
-  expect(screen.getAllByText('済')).toHaveLength(episodes.length);
+  // 2-6 をクリアしたので、そこまで進んだことになる。つづきは 3-1
+  expect(screen.getAllByText('済')).toHaveLength(14);
+  expect(screen.getByRole('button', { name: /3-1/ }).textContent).toContain('つづき');
 });

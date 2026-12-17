@@ -1,0 +1,216 @@
+{
+  "id": "3-4",
+  "title": "プルリクエストを送ろう！",
+  "initialRepo": {
+    "workingTree": {
+      "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+      "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+      "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input type=\"date\">\n  <input name=\"reason\" required>\n</form>",
+      "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+    },
+    "staged": {},
+    "commits": {
+      "a21c5f9": {
+        "id": "a21c5f9",
+        "message": "ボタンを大きくした",
+        "author": "野間",
+        "date": "12月10日 15:10",
+        "parents": [],
+        "files": {
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤</button>\n</div>"
+        }
+      },
+      "4b7d8e0": {
+        "id": "4b7d8e0",
+        "message": "退勤ボタンの文言を変更",
+        "author": "野間",
+        "date": "12月10日 15:20",
+        "parents": ["a21c5f9"],
+        "files": {
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>"
+        }
+      },
+      "5c8a1d7": {
+        "id": "5c8a1d7",
+        "message": "残りの画面とマニュアルを追加",
+        "parents": ["4b7d8e0"],
+        "files": {
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button>月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押しす。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "c4f7b29": {
+        "id": "c4f7b29",
+        "message": "ボタンの色を統一",
+        "parents": ["5c8a1d7"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押しす。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "1d9e6a3": {
+        "id": "1d9e6a3",
+        "message": "休暇申請に理由の入力欄を追加",
+        "parents": ["c4f7b29"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押しす。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "f60b8e5": {
+        "id": "f60b8e5",
+        "message": "マニュアルの誤字を修正",
+        "parents": ["1d9e6a3"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "d1e2f3a": {
+        "id": "d1e2f3a",
+        "message": "休暇申請画面に日付の入力欄を追加",
+        "parents": ["f60b8e5"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input type=\"date\">\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      }
+    },
+    "branches": { "main": "f60b8e5", "feature/1-leave-request": "d1e2f3a", "feature/2-smartphone-layout": "f60b8e5" },
+    "head": "feature/1-leave-request",
+    "stash": [{ "休暇申請画面": "<form style=\"width: 100%\">\n  <h1>休暇申請</h1>\n  <input name=\"reason\" required>\n</form>" }],
+    "remoteUrls": { "origin": "https://github.com/nomad-inc/attendance-system.git" },
+    "remotes": { "origin": { "main": "f60b8e5", "feature/1-leave-request": "d1e2f3a" } },
+    "remoteTracking": { "origin/main": "f60b8e5", "origin/feature/1-leave-request": "d1e2f3a" }
+  },
+  "commitIds": [],
+  "panels": ["pullRequest"],
+  "scenes": [
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "野間", "text": "先輩、さっき言っていたプルリクエストって、どうやって送るんすか？" },
+        { "speaker": "土井", "text": "GitHubのサイトを開くと、さっき送った道について、お知らせが出ているはずだよ" },
+        { "speaker": "地の文", "text": "GitHubの画面に、黄色い帯が出ている。『feature/1-leave-request が、少し前にpushされました』という文と、緑のボタンがある" },
+        { "speaker": "野間", "text": "出てるっす！ このボタンを押せばいいんすか？" },
+        { "speaker": "土井", "text": "そう。押すと、プルリクエストを作る画面になる" },
+        { "speaker": "土井", "text": "プルリクエストは、『この道を、mainに入れてもいいか、確認してください』という依頼だよ。英語だとPull Request、略してPRと呼ぶことが多いね" },
+        { "speaker": "野間", "text": "mainに入れて、って、お願いするんすね" },
+        { "speaker": "土井", "text": "そう。mainは、完成したものだけを置く場所だったよね。だから、道の作業が終わっても、勝手には入れない。確認してもらってから入れるんだ" },
+        { "speaker": "野間", "text": "mainの前で、確認して、通す、関所な感じっす！" },
+        { "speaker": "土井", "text": "いい例えだね" }
+      ]
+    },
+    {
+      "type": "event",
+      "draft": { "into": "main", "from": "feature/1-leave-request", "reviewer": "茂木" },
+      "run": []
+    },
+    { "type": "show", "what": "pullRequest" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "土井", "text": "画面の上のほうを見て。入れ先と、入れるものが、書いてあるよね" },
+        { "speaker": "野間", "text": "『main ← feature/1-leave-request』って出てるっす" },
+        { "speaker": "土井", "text": "向きが大事だよ。矢印の先が入れ先で、矢印の元が、入れる道だ。逆にしてしまうと、困ったことになる。ここは必ず、確かめるようにしよう" }
+      ]
+    },
+    { "type": "miniwork", "id": "3-4-a" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "分かったっす！ 次は、下の欄っすね。タイトルと、説明の欄が、空っぽっす" },
+        { "speaker": "土井", "text": "レビューする人は、野間の作業を、全部知っているわけじゃない。だから、読むだけで分かるように書くんだ。書くことは、三つだね" },
+        { "speaker": "土井", "text": "一つ目は、何をしたか。二つ目は、なぜしたか。ここで、Issueの番号を書いておくと、あとで辿れるよ。三つ目は、確認してほしいところ。特に見てほしい場所を、先に伝えておくんだ" },
+        { "speaker": "野間", "text": "何をして、なぜして、どこを見てほしいか、っすね！" },
+        { "speaker": "土井", "text": "タイトルも大事だよ。一覧に並んだときに、一目で何の変更か分かるようにしよう" },
+        { "speaker": "野間", "text": "じゃあ、『休暇申請を作りました』って、書けばいいっすか？" },
+        { "speaker": "土井", "text": "それだけだと、レビューする人は、どこを見ればいいか分からないよね。見る側の立場で、考えてみて" },
+        { "speaker": "野間", "text": "見る側……確かに、何を見ればいいか、迷うっす" },
+        { "speaker": "土井", "text": "じゃあ、野間の言葉で、書いてみよう" }
+      ]
+    },
+    { "type": "event", "panels": [], "run": [] },
+    { "type": "miniwork", "id": "3-4-b" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "書けたっす！" },
+        { "speaker": "土井", "text": "いいね。見本と、見比べてみよう。言葉が同じでなくても、三つが入っていれば、大丈夫だよ" },
+        { "speaker": "野間", "text": "確認してほしいところ、って書き方が、むずかしかったっす" },
+        { "speaker": "土井", "text": "そうだね。自分では分かっているつもりでも、人に伝えるのは、むずかしい。でも、ここを書いておくと、レビューする人が、すごく助かるんだよ" },
+        { "speaker": "土井", "text": "あと、レビューしてくれる人も、指定しておこう。今回は、茂木にお願いしてあるよ。指定すると、茂木に、お知らせが届くんだ" },
+        { "speaker": "野間", "text": "茂木先輩に、お知らせが届くんすね！" },
+        { "speaker": "土井", "text": "うん。じゃあ、ボタンを押して、プルリクエストを送ろう" },
+        { "speaker": "地の文", "text": "野間は、緑のボタンを押した。画面が切り替わり、野間のプルリクエストが、ページになって表示された" }
+      ]
+    },
+    {
+      "type": "event",
+      "panels": ["pullRequest"],
+      "github": [
+        {
+          "do": "openPullRequest",
+          "written": "3-4-b",
+          "into": "main",
+          "from": "feature/1-leave-request",
+          "reviewer": "茂木"
+        }
+      ],
+      "run": []
+    },
+    { "type": "show", "what": "pullRequest" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "送ったっす！ これで、休暇申請が、mainに入るっすね！" },
+        { "speaker": "土井", "text": "まだだよ。まず、レビューしてもらう。そして、OKが出てから、mainに入るんだ" },
+        { "speaker": "野間", "text": "あっ、そうっす。関所は、通ってからっす" },
+        { "speaker": "土井", "text": "次は、レビューをする側と、される側の話をしよう" },
+        { "speaker": "地の文", "text": "【お作法】プルリクエストでは、入れ先と入れる道の向きを確かめる。説明には、「何をしたか」「なぜしたか」「確認してほしいところ」を書く。" }
+      ]
+    }
+  ],
+  "miniworks": [
+    {
+      "id": "3-4-a",
+      "type": "choice",
+      "prompt": "このプルリクエストは、何の依頼かな？",
+      "options": [
+        "feature/1-leave-request を main に入れてよいか、確認してほしい",
+        "main を feature/1-leave-request に入れてよいか、確認してほしい",
+        "feature/1-leave-request を GitHub に送ってほしい"
+      ],
+      "answer": "feature/1-leave-request を main に入れてよいか、確認してほしい",
+      "explanation": "矢印の先が入れ先、矢印の元が入れる道。送るだけなら、pushで済んでいる。プルリクエストは、入れてよいかの確認の依頼"
+    },
+    {
+      "id": "3-4-b",
+      "type": "freeText",
+      "prompt": "レビューする人に伝わるように、プルリクエストを書こう",
+      "pullRequest": { "into": "main", "from": "feature/1-leave-request", "reviewer": "茂木" },
+      "fields": [
+        { "label": "タイトル", "sample": "休暇申請画面を追加する" },
+        { "label": "何をしたか", "sample": "休暇申請画面を作り、日付の入力欄を追加した", "multiline": true },
+        { "label": "なぜしたか", "sample": "Issue #1「休暇申請画面を作る」に対応するため", "multiline": true },
+        { "label": "確認してほしいところ", "sample": "日付の入力欄が、画面の見た目として自然な位置にあるか", "multiline": true }
+      ],
+      "checks": [
+        { "label": "何をしたか", "text": "「何を」変えたかが、具体的に書けているか（「直しました」だけではない）" },
+        { "label": "なぜしたか", "text": "どのIssueに対応するか、番号で分かるか" },
+        { "label": "確認してほしいところ", "text": "特に見てほしい場所が、書いてあるか" }
+      ]
+    }
+  ]
+}

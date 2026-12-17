@@ -19,9 +19,9 @@ import type { ExecResult, RepoState, Session } from './types';
  */
 export const WORKTREE_PATH = '/home/noma/kintai';
 
-const ok = (session: Session, output = ''): ExecResult => ({ session, output, status: 'ok' });
-const fail = (session: Session, output: string): ExecResult => ({ session, output, status: 'error' });
-const withRepo = (session: Session, repo: RepoState): Session => ({ ...session, repo });
+export const ok = (session: Session, output = ''): ExecResult => ({ session, output, status: 'ok' });
+export const fail = (session: Session, output: string): ExecResult => ({ session, output, status: 'error' });
+export const withRepo = (session: Session, repo: RepoState): Session => ({ ...session, repo });
 
 /**
  * 箱が空で commit できなかったときに出る要約。
@@ -119,6 +119,57 @@ export function commit(session: Session, message: string): ExecResult {
   return ok({ repo: addReflog(nextRepo, id, reflogMessage), commitIds: restIds }, `[${repo.head}${root} ${id}] ${message}`);
 }
 
+/**
+ * 作業フォルダを、移り先のコミットの中身（target）に置き換える。未コミットの変更と未追跡のファイルは引き継ぐ。
+ * 上書きされてしまうときは、本物の git と同じエラー文を返す（switch は checkout、pull は merge の文になる）
+ */
+export function moveWorkingTree(
+  repo: RepoState,
+  target: Record<string, string>,
+  by: 'checkout' | 'merge',
+): { workingTree: Record<string, string> } | { error: string } {
+  const before = by === 'checkout' ? 'switch branches' : 'merge';
+  const current = headFiles(repo);
+  const changed = localChanges(repo);
+
+  // 未コミットの変更があり、そのファイルの中身が移り先と今とで違うときはエラー
+  const overwritten = changed.filter((path) => target[path] !== current[path]);
+  if (overwritten.length > 0) {
+    return {
+      error: [
+        `error: Your local changes to the following files would be overwritten by ${by}:`,
+        ...overwritten.map((path) => `\t${path}`),
+        `Please commit your changes or stash them before you ${before}.`,
+        'Aborting',
+      ].join('\n'),
+    };
+  }
+
+  // 未追跡のファイルと同じ名前のファイルが移り先にあるときも、本物の git は止まる
+  const untracked = untrackedFiles(repo);
+  const untrackedOverwritten = untracked.filter((path) => path in target);
+  if (untrackedOverwritten.length > 0) {
+    return {
+      error: [
+        `error: The following untracked working tree files would be overwritten by ${by}:`,
+        ...untrackedOverwritten.map((path) => `\t${path}`),
+        `Please move or remove them before you ${before}.`,
+        'Aborting',
+      ].join('\n'),
+    };
+  }
+
+  const workingTree = { ...target };
+  for (const path of [...changed, ...untracked]) {
+    if (path in repo.workingTree) {
+      workingTree[path] = repo.workingTree[path];
+    } else {
+      delete workingTree[path];
+    }
+  }
+  return { workingTree };
+}
+
 // git switch ブランチ名
 export function switchBranch(session: Session, name: string): ExecResult {
   const { repo } = session;
@@ -135,47 +186,9 @@ export function switchBranch(session: Session, name: string): ExecResult {
     return ok(withRepo(session, withReflog(repo)), [...modifiedLines, `Already on '${name}'`].join('\n'));
   }
 
-  const current = headFiles(repo);
-  const target = filesAt(repo, repo.branches[name]);
-
-  // 未コミットの変更があり、そのファイルの中身が移り先と今とで違うときはエラー
-  const overwritten = changed.filter((path) => target[path] !== current[path]);
-  if (overwritten.length > 0) {
-    return fail(
-      session,
-      [
-        'error: Your local changes to the following files would be overwritten by checkout:',
-        ...overwritten.map((path) => `\t${path}`),
-        'Please commit your changes or stash them before you switch branches.',
-        'Aborting',
-      ].join('\n'),
-    );
-  }
-
-  // 未追跡のファイルと同じ名前のファイルが移り先にあるときも、本物の git は止まる
-  const untracked = untrackedFiles(repo);
-  const untrackedOverwritten = untracked.filter((path) => path in target);
-  if (untrackedOverwritten.length > 0) {
-    return fail(
-      session,
-      [
-        'error: The following untracked working tree files would be overwritten by checkout:',
-        ...untrackedOverwritten.map((path) => `\t${path}`),
-        'Please move or remove them before you switch branches.',
-        'Aborting',
-      ].join('\n'),
-    );
-  }
-
-  // 作業フォルダを移り先の中身に置き換え、未コミットの変更と未追跡のファイルは引き継ぐ
-  const workingTree = { ...target };
-  for (const path of [...changed, ...untracked]) {
-    if (path in repo.workingTree) {
-      workingTree[path] = repo.workingTree[path];
-    } else {
-      delete workingTree[path];
-    }
-  }
+  const moved = moveWorkingTree(repo, filesAt(repo, repo.branches[name]), 'checkout');
+  if ('error' in moved) return fail(session, moved.error);
+  const { workingTree } = moved;
   return ok(
     withRepo(session, withReflog({ ...repo, head: name, workingTree })),
     [...modifiedLines, `Switched to branch '${name}'`].join('\n'),

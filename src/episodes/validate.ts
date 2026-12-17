@@ -38,6 +38,7 @@ function checkRepo(v: unknown, at: string, errors: Errors) {
       'branches',
       'head',
       'stash',
+      'remoteUrls',
       'remotes',
       'remoteTracking',
       'merge',
@@ -97,6 +98,9 @@ function checkAddedState(
   at: string,
   errors: Errors,
 ) {
+  if (v.remoteUrls !== undefined && !isStringRecord(v.remoteUrls)) {
+    errors.push(`${at}.remoteUrls: リモート名 → 住所 ではありません`);
+  }
   if (v.remotes !== undefined) {
     if (!isObject(v.remotes)) errors.push(`${at}.remotes: オブジェクトではありません`);
     else {
@@ -129,7 +133,7 @@ function checkAddedState(
   }
   if (v.pullRequests !== undefined) {
     if (!Array.isArray(v.pullRequests)) errors.push(`${at}.pullRequests: 配列ではありません`);
-    else v.pullRequests.forEach((pr, i) => checkPullRequest(pr, `${at}.pullRequests[${i}]`, errors));
+    else v.pullRequests.forEach((pr, i) => checkPullRequest(pr, commits, `${at}.pullRequests[${i}]`, errors));
   }
 }
 
@@ -150,21 +154,73 @@ function checkMerge(v: unknown, at: string, errors: Errors) {
   }
 }
 
-function checkPullRequest(v: unknown, at: string, errors: Errors) {
+function checkPullRequest(v: unknown, commits: Record<string, unknown>, at: string, errors: Errors) {
   if (!isObject(v)) return void errors.push(`${at}: オブジェクトではありません`);
-  checkKeys(v, ['number', 'title', 'from', 'into', 'description', 'reviewComments', 'state'], at, errors);
+  checkKeys(v, ['number', 'title', 'from', 'into', 'description', 'reviewer', 'conversation', 'state'], at, errors);
   if (!Number.isInteger(v.number)) errors.push(`${at}.number: 整数ではありません`);
-  for (const key of ['title', 'from', 'into', 'description']) {
+  for (const key of ['title', 'from', 'into', 'description', 'reviewer']) {
     if (!isString(v[key])) errors.push(`${at}.${key}: 文字列ではありません`);
   }
   if (v.state !== 'open' && v.state !== 'merged') errors.push(`${at}.state: open / merged のどちらでもありません`);
-  if (!Array.isArray(v.reviewComments)) return void errors.push(`${at}.reviewComments: 配列ではありません`);
-  v.reviewComments.forEach((c, i) => {
-    const cat = `${at}.reviewComments[${i}]`;
+  if (!Array.isArray(v.conversation)) return void errors.push(`${at}.conversation: 配列ではありません`);
+  v.conversation.forEach((c, i) => {
+    const cat = `${at}.conversation[${i}]`;
     if (!isObject(c)) return void errors.push(`${cat}: オブジェクトではありません`);
-    checkKeys(c, ['author', 'text'], cat, errors);
-    if (!isString(c.author)) errors.push(`${cat}.author: 文字列ではありません`);
-    if (!isString(c.text)) errors.push(`${cat}.text: 文字列ではありません`);
+    if (c.type === 'commit') {
+      checkKeys(c, ['type', 'commitId'], cat, errors);
+      if (!isString(c.commitId) || !(c.commitId in commits)) errors.push(`${cat}.commitId: あるコミットのIDではありません`);
+      return;
+    }
+    if (c.type === 'comment') {
+      checkKeys(c, ['type', 'author', 'text'], cat, errors);
+      checkStrings(c, ['author', 'text'], cat, errors);
+    } else if (c.type === 'review') {
+      checkKeys(c, ['type', 'author', 'result'], cat, errors);
+      checkStrings(c, ['author'], cat, errors);
+      checkReviewResult(c.result, `${cat}.result`, errors);
+    } else if (c.type === 'merged') {
+      checkKeys(c, ['type', 'author'], cat, errors);
+      checkStrings(c, ['author'], cat, errors);
+    } else errors.push(`${cat}.type: "${String(c.type)}" は使えません`);
+  });
+}
+
+function checkStrings(v: Record<string, unknown>, keys: string[], at: string, errors: Errors) {
+  for (const key of keys) {
+    if (!isString(v[key]) || v[key] === '') errors.push(`${at}.${key}: 空でない文字列ではありません`);
+  }
+}
+
+function checkReviewResult(v: unknown, at: string, errors: Errors) {
+  if (v !== 'changes_requested' && v !== 'approved') {
+    errors.push(`${at}: changes_requested / approved のどちらでもありません`);
+  }
+}
+
+const DRAFT_KEYS = ['into', 'from', 'reviewer'];
+
+function checkDraft(v: unknown, at: string, errors: Errors) {
+  if (!isObject(v)) return void errors.push(`${at}: オブジェクトではありません`);
+  checkKeys(v, DRAFT_KEYS, at, errors);
+  checkStrings(v, DRAFT_KEYS, at, errors);
+}
+
+function checkGithub(v: unknown, at: string, errors: Errors) {
+  if (!Array.isArray(v)) return void errors.push(`${at}: 配列ではありません`);
+  v.forEach((action, i) => {
+    const gat = `${at}[${i}]`;
+    if (!isObject(action)) return void errors.push(`${gat}: オブジェクトではありません`);
+    const keys: Record<string, string[]> = {
+      openPullRequest: ['written', ...DRAFT_KEYS],
+      comment: ['author', 'text'],
+      review: ['author', 'result'],
+      merge: ['commitId'],
+    };
+    const known = keys[String(action.do)];
+    if (!known) return void errors.push(`${gat}.do: "${String(action.do)}" は使えません`);
+    checkKeys(action, ['do', ...known], gat, errors);
+    checkStrings(action, known, gat, errors);
+    if (action.do === 'review') checkReviewResult(action.result, `${gat}.result`, errors);
   });
 }
 
@@ -262,13 +318,15 @@ function checkScene(v: unknown, at: string, repoNames: string[], errors: Errors)
       }
       return;
     case 'event':
-      checkKeys(v, ['type', 'repo', 'panels', 'folders', 'issues', 'edit', 'run'], at, errors);
+      checkKeys(v, ['type', 'repo', 'panels', 'folders', 'issues', 'draft', 'edit', 'github', 'run'], at, errors);
       if (v.repo !== undefined && v.repo !== null && !repoNames.includes(v.repo as string)) {
         errors.push(`${at}.repo: repos に "${String(v.repo)}" がありません`);
       }
       if (v.panels !== undefined) checkPanels(v.panels, `${at}.panels`, errors);
       if (v.folders !== undefined) checkFolders(v.folders, `${at}.folders`, errors);
       if (v.issues !== undefined) checkIssues(v.issues, `${at}.issues`, errors);
+      if (v.draft !== undefined) checkDraft(v.draft, `${at}.draft`, errors);
+      if (v.github !== undefined) checkGithub(v.github, `${at}.github`, errors);
       if (v.edit !== undefined && !isStringRecord(v.edit)) {
         errors.push(`${at}.edit: ファイル名 → 中身 ではありません`);
       }
@@ -283,12 +341,25 @@ function checkScene(v: unknown, at: string, repoNames: string[], errors: Errors)
   }
 }
 
+/** 空でない文字列の項目（strings）と、省略できる true / false の項目（booleans）だけを持つものの配列 */
+function checkList(v: unknown, strings: string[], booleans: string[], at: string, errors: Errors) {
+  if (!Array.isArray(v) || v.length === 0) return void errors.push(`${at}: 空でない配列ではありません`);
+  v.forEach((item, i) => {
+    const iat = `${at}[${i}]`;
+    if (!isObject(item)) return void errors.push(`${iat}: オブジェクトではありません`);
+    checkKeys(item, [...strings, ...booleans], iat, errors);
+    checkStrings(item, strings, iat, errors);
+    for (const key of booleans) checkOptionalBoolean(item[key], `${iat}.${key}`, errors);
+  });
+}
+
 function checkMiniwork(v: unknown, at: string, errors: Errors) {
   if (!isObject(v)) return void errors.push(`${at}: オブジェクトではありません`);
   if (!isString(v.id)) errors.push(`${at}.id: 文字列ではありません`);
   if (!isString(v.prompt) || v.prompt === '') errors.push(`${at}.prompt: 空でない文字列ではありません`);
-  // 仕分けの解説は、カードごとに書く
-  if (v.type !== 'sort' && (!isString(v.explanation) || v.explanation === '')) {
+  // 仕分けの解説は、カードごとに書く（全体の一言は省略できる）。自由入力には解説がない
+  const explanationOptional = v.type === 'freeText' || (v.type === 'sort' && v.explanation === undefined);
+  if (!explanationOptional && (!isString(v.explanation) || v.explanation === '')) {
     errors.push(`${at}.explanation: 空でない文字列ではありません`);
   }
 
@@ -326,7 +397,8 @@ function checkMiniwork(v: unknown, at: string, errors: Errors) {
       v.onWrong.forEach((hint, i) => {
         const hat = `${at}.onWrong[${i}]`;
         if (!isObject(hint)) return void errors.push(`${hat}: オブジェクトではありません`);
-        checkKeys(hint, ['match', 'message'], hat, errors);
+        checkKeys(hint, ['match', 'prefix', 'message'], hat, errors);
+        checkOptionalBoolean(hint.prefix, `${hat}.prefix`, errors);
         if (!isStringArray(hint.match)) errors.push(`${hat}.match: 文字列の配列ではありません`);
         if (!isString(hint.message)) errors.push(`${hat}.message: 文字列ではありません`);
       });
@@ -338,7 +410,8 @@ function checkMiniwork(v: unknown, at: string, errors: Errors) {
     }
     if (!isString(v.answer)) errors.push(`${at}.answer: 文字列ではありません`);
   } else if (v.type === 'sort') {
-    checkKeys(v, ['id', 'type', 'prompt', 'bins', 'cards'], at, errors);
+    checkKeys(v, ['id', 'type', 'prompt', 'bins', 'cards', 'shuffle', 'explanation'], at, errors);
+    checkOptionalBoolean(v.shuffle, `${at}.shuffle`, errors);
     const bins = isStringArray(v.bins) ? v.bins : [];
     if (bins.length < 2) errors.push(`${at}.bins: 2つ以上の文字列の配列ではありません`);
     if (!Array.isArray(v.cards) || v.cards.length === 0) {
@@ -354,6 +427,20 @@ function checkMiniwork(v: unknown, at: string, errors: Errors) {
         errors.push(`${cat}.explanation: 空でない文字列ではありません`);
       }
     });
+  } else if (v.type === 'freeText') {
+    checkKeys(v, ['id', 'type', 'prompt', 'pullRequest', 'fields', 'checks'], at, errors);
+    checkDraft(v.pullRequest, `${at}.pullRequest`, errors);
+    checkList(v.fields, ['label', 'sample'], ['multiline'], `${at}.fields`, errors);
+    checkList(v.checks, ['label', 'text'], [], `${at}.checks`, errors);
+  } else if (v.type === 'placeCommit') {
+    checkKeys(v, ['id', 'type', 'prompt', 'commit', 'targets', 'answer', 'onWrong', 'explanation'], at, errors);
+    if (!isObject(v.commit) || !isString(v.commit.message) || !isStringRecord(v.commit.edit)) {
+      errors.push(`${at}.commit: message と edit がありません`);
+    } else checkKeys(v.commit, ['message', 'edit'], `${at}.commit`, errors);
+    const targets = isStringArray(v.targets) ? v.targets : [];
+    if (targets.length < 2) errors.push(`${at}.targets: 2つ以上の文字列の配列ではありません`);
+    if (!targets.includes(v.answer as string)) errors.push(`${at}.answer: targets のどれでもありません`);
+    checkList(v.onWrong, ['target', 'message'], [], `${at}.onWrong`, errors);
   } else {
     errors.push(`${at}.type: ミニワークの形式 "${String(v.type)}" は使えません`);
   }

@@ -10,10 +10,13 @@ import type { Conflict, PullRequest } from '../../simulator';
 
 const scenario = readFileSync(new URL('../../../docs/scenario.md', import.meta.url), 'utf8');
 
-/** 台本の、その話の本文（「## 1-3.」から、ミニワーク詳細の「### 」の手前まで）。Markdown の \ を外す */
+/**
+ * 台本の、その話の本文（「## 1-3.」から、ミニワーク詳細の「### 」の手前まで）。Markdown の \ を外す。
+ * ミニワークのない話（3-9）は、次の話の「## 」の手前まで
+ */
 function scriptSection(id: string): string[] {
   const start = scenario.indexOf(`\n## ${id}.`);
-  const end = scenario.indexOf('\n### ', start);
+  const end = Math.min(...['\n### ', '\n## '].map((mark) => scenario.indexOf(mark, start + 1)).filter((i) => i >= 0));
   expect(start).toBeGreaterThanOrEqual(0);
   return scenario
     .slice(start, end)
@@ -21,7 +24,19 @@ function scriptSection(id: string): string[] {
     .map((line) => line.replace(/\\$/, '').replace(/\\([*_])/g, '$1'));
 }
 
-const CHARACTER_LINE = /^(野間|土井|茂木|上司)「(.*)」$/;
+/** 電話の声とプルリクエストのコメントは、台本では『』で書かれている */
+const CHARACTER_LINE = /^(野間|土井|茂木|上司)(?:「(.*)」|『(.*)』)$/;
+
+/**
+ * 台本から変えた台詞（台本 → 話データ）。休暇申請画面は 1-8 で main に入っているので、
+ * 3-7で「まだ無い」「出た」のは日付の入力欄にした
+ */
+const CHANGED_LINES: Record<string, string> = {
+  'mainにいるっす。ファイルを見ても、休暇申請の画面は、まだ無いっすね':
+    'mainにいるっす。ファイルを見ても、日付の入力欄は、まだ無いっすね',
+  'あっ、グラフの印が、追いついたっす！ ファイルの一覧にも、休暇申請の画面が出たっす！':
+    'あっ、グラフの印が、追いついたっす！ ファイルにも、日付の入力欄が出たっす！',
+};
 
 describe.each(episodes.map((e) => [e.id, e] as const))('%s', (id, episode: Episode) => {
   it('型に合う', () => {
@@ -47,6 +62,12 @@ describe.each(episodes.map((e) => [e.id, e] as const))('%s', (id, episode: Episo
         expect(new Set(m.cards.map((c) => c.answer))).toEqual(new Set(m.bins));
         continue;
       }
+      if (m.type === 'freeText') continue;
+      if (m.type === 'placeCommit') {
+        // 正解のほかの置き場所には、どれもヒントがある
+        expect([m.answer, ...m.onWrong.map((h) => h.target)].sort()).toEqual([...m.targets].sort());
+        continue;
+      }
       const cmd: CommandMiniwork = m;
       // branchParts の問題は、カードが状態で決まるので replay.test.ts で確かめる
       if (!cmd.branchParts) for (const token of [cmd.answer, ...(cmd.alsoCorrect ?? [])].flat()) expect(cmd.parts, `${m.id}: ${token}`).toContain(token);
@@ -57,7 +78,9 @@ describe.each(episodes.map((e) => [e.id, e] as const))('%s', (id, episode: Episo
   it('キャラクターの台詞は、台本と同じ文で、同じ順に、すべてある', () => {
     const fromScript = scriptSection(id).flatMap((line) => {
       const m = CHARACTER_LINE.exec(line);
-      return m ? [{ speaker: m[1], text: m[2] }] : [];
+      if (!m) return [];
+      const text = m[2] ?? m[3];
+      return [{ speaker: m[1], text: CHANGED_LINES[text] ?? text }];
     });
     const fromData = episode.scenes
       .flatMap((s) => (s.type === 'dialogue' ? s.lines : []))
@@ -79,9 +102,9 @@ describe.each(episodes.map((e) => [e.id, e] as const))('%s', (id, episode: Episo
     }
   });
 
-  it('コマンドの表示は、台本で `…` の行になっているものと同じ', () => {
+  it('コマンドの表示は、台本で `…` の行（3-9の clone は ``` の塊）になっているものと同じ', () => {
     const fromScript = scriptSection(id).flatMap((line) => {
-      const m = /^`([^`]+)`$/.exec(line);
+      const m = /^`([^`]+)`$/.exec(line) ?? /^(git clone .+)$/.exec(line);
       return m ? [m[1]] : [];
     });
     const fromData = episode.scenes.flatMap((s) => (s.type === 'command' ? [s.text] : []));
@@ -122,6 +145,7 @@ describe('型に合わないデータは読み込まない', () => {
 describe('initialRepo の、省略できる項目', () => {
   const json = () => JSON.parse(JSON.stringify(episodes.find((e) => e.id === '2-6'))) as Episode;
   const added = {
+    remoteUrls: { origin: 'https://example.com/x.git' },
     remotes: { origin: { main: 'f60b8e5' } },
     remoteTracking: { 'origin/main': '5c8a1d7' },
     merge: { branch: 'feature/1-leave-request', conflicts: { 休暇申請画面: { ours: 'a', theirs: 'b' } } },
@@ -133,7 +157,8 @@ describe('initialRepo の、省略できる項目', () => {
         from: 'feature/1-leave-request',
         into: 'main',
         description: '- [ ] 表示を確かめた',
-        reviewComments: [{ author: '茂木', text: 'いいですね' }],
+        reviewer: '茂木',
+        conversation: [{ type: 'comment', author: '茂木', text: 'いいですね' }],
         state: 'open' as const,
       },
     ],
@@ -149,6 +174,7 @@ describe('initialRepo の、省略できる項目', () => {
     const e = json();
     for (const key of Object.keys(added)) delete (e.initialRepo as Record<string, unknown>)[key];
     expect(parseEpisode(e).initialRepo).toMatchObject({
+      remoteUrls: {},
       remotes: {},
       remoteTracking: {},
       merge: null,

@@ -13,7 +13,11 @@ export function FeedbackBox({ feedback }: { feedback: Feedback | null }) {
   return (
     <div className="feedback feedback-correct" role="status">
       <div className="feedback-title">
-        {feedback.errorExpected ? '正解！ エラーが出ることを確かめられた' : '正解！'}
+        {feedback.sent
+          ? '書けた！ 見本と見比べてみよう'
+          : feedback.errorExpected
+            ? '正解！ エラーが出ることを確かめられた'
+            : '正解！'}
       </div>
       {feedback.explanation && <div>{feedback.explanation}</div>}
     </div>

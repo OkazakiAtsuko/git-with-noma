@@ -24,6 +24,7 @@ const emptyRepo = (): RepoState => ({
   branches: {},
   head: 'main',
   stash: [],
+  remoteUrls: {},
   remotes: {},
   remoteTracking: {},
   merge: null,
