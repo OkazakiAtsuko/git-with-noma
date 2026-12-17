@@ -31,8 +31,9 @@ export type MiniworkScene = { type: 'miniwork'; id: string };
  * 右側に出すパネル。
  * graph：コミットグラフ（コミットがあるときだけ出る）／terminal：ターミナル／files：作業フォルダのファイルと中身
  * history：グラフとログを並べた履歴（見るだけ。1-6）／folders：フォルダの一覧（1-1、1-2）
+ * issues：Issueのカード（2-3）
  */
-export const PANELS = ['graph', 'terminal', 'files', 'history', 'folders'] as const;
+export const PANELS = ['graph', 'terminal', 'files', 'history', 'folders', 'issues'] as const;
 export type Panel = (typeof PANELS)[number];
 
 /** フォルダの一覧に出す1行 */
@@ -46,6 +47,18 @@ export type FolderItem = {
 
 /** folders パネルに並べるフォルダ。シミュレーターの状態とは関係のない、見せるだけのもの */
 export type Folder = { name: string; showMemo?: boolean; items: FolderItem[] };
+
+/** issues パネルに出す、やることを書いたカード */
+export type Issue = {
+  number: number;
+  title: string;
+  /** やること */
+  todo: string;
+  /** 理由 */
+  reason: string;
+  /** 終わりの条件 */
+  done: string;
+};
 
 /**
  * パネルのどれかに注目させて止まる。グラフ・ターミナル・ファイルなどは、いまの状態から表示する。
@@ -66,12 +79,17 @@ export type ShowScene = {
  */
 export type EventScene = {
   type: 'event';
-  /** 見ているリポジトリを、Episode の repos にある名前のものに切り替える（edit と run より先） */
-  repo?: string;
+  /**
+   * 見ているリポジトリを、Episode の repos にある名前のものに切り替える（edit と run より先）。
+   * null なら、切り替える前の自分のリポジトリに、そのときの状態のまま戻る
+   */
+  repo?: string | null;
   /** 右側に出すパネルを、ここから変える */
   panels?: Panel[];
   /** folders パネルの中身を、ここから変える */
   folders?: Folder[];
+  /** issues パネルの中身を、ここから変える */
+  issues?: Issue[];
   edit?: Record<string, string>;
   run: string[];
 };
@@ -93,6 +111,8 @@ export type CommandMiniwork = {
   prompt: string;
   /** カードとして並べる部品。落とし穴やダミーの部品も混ぜる */
   parts: string[];
+  /** true なら、問題を始めるときにある道（ブランチ）の名前を、parts のあとにカードとして足す */
+  branchParts?: boolean;
   answer: string[];
   /** answer のほかに正解とする並び（ファイル名の順が違うだけのものなど）。組み立てたとおりに実行する */
   alsoCorrect?: string[][];
@@ -136,7 +156,7 @@ export type Episode = {
   id: string;
   title: string;
   initialRepo: RepoState;
-  /** 話の途中で event の repo で切り替える、ほかのリポジトリ（1-6のチームのリポジトリ）。名前 → 状態 */
+  /** 話の途中で event の repo で切り替える、ほかのリポジトリ（1-6のチームのリポジトリ、2-4と2-5の「もしも」）。名前 → 状態 */
   repos?: Record<string, RepoState>;
   /** 右側に出すパネル。省略すると graph・terminal・files */
   panels?: Panel[];

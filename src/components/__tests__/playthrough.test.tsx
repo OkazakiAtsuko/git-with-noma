@@ -129,7 +129,11 @@ it('話の一覧から全話を順に最後まで遊べて、進み具合が保�
     '1-6履歴を見てみよう！',
     '1-7コミットメッセージ',
     '1-8コミットするタイミングっていつよ？',
+    '2-1ブランチを切ってみよう！',
     '2-2ブランチを切り替えよう！',
+    '2-3Issueってなんだい？',
+    '2-4ブランチ命名の使命',
+    '2-5mainブランチはどうして汚さないのか',
     '2-6ブランチのあれこれ',
   ]);
 
@@ -261,10 +265,20 @@ it('話の一覧から全話を順に最後まで遊べて、進み具合が保�
   });
   expect(points).toEqual([3, 3, 4, 4, 5, 5, 6]); // コミットのたびに点が1つずつ増える
 
+  // ── 2-1 ──
+  nextEpisode('2-1');
+  expect(screen.queryByLabelText('コミットグラフ')).toBeNull(); // 土井が見せるまでは出さない
+  playToEnd(ep('2-1'), {
+    onShow: () => expect(graphLabels()).toEqual(['main ← いまここ']), // ラベルが初めて出る
+    afterSolve: (id) => {
+      if (id === '2-1-a') expect(graphLabels()).toEqual(['main ← いまここ', 'leave-request']);
+    },
+  });
+
   // ── 2-2 ──
   nextEpisode('2-2');
   expect(graphLabels()).toEqual(['main ← いまここ', 'leave-request']);
-  let sawCompare = false;
+  const compared: string[] = [];
   playToEnd(ep('2-2'), {
     afterSolve: (id) => {
       if (id === '2-2-a') expect(graphLabels()).toEqual(['main', 'leave-request ← いまここ']);
@@ -273,20 +287,58 @@ it('話の一覧から全話を順に最後まで遊べて、進み具合が保�
       if (!hint.includes('ファイル')) return;
       // 切り替えの前後のファイルを並べて見せる
       const compare = screen.getByTestId('files-compare');
-      expect(compare.textContent).toContain('git switch main の前');
+      expect(compare.textContent).toMatch(/git switch (main|leave-request) の前/);
       const [before, after] = compare.querySelectorAll('.file-list');
-      expect(before.textContent).toContain('type="date"');
-      expect(after.textContent).not.toContain('type="date"');
-      sawCompare = true;
+      const toMain = compare.textContent!.includes('git switch main');
+      expect((toMain ? before : after).textContent).toContain('type="date"');
+      expect((toMain ? after : before).textContent).not.toContain('type="date"');
+      compared.push(toMain ? 'main' : 'leave-request');
     },
   });
-  expect(sawCompare).toBe(true);
+  expect(compared).toEqual(['main', 'leave-request']);
+
+  // ── 2-3 ──
+  nextEpisode('2-3');
+  const issues: string[] = [];
+  playToEnd(ep('2-3'), {
+    onShow: () => issues.push(screen.getByTestId('issue-card').textContent!), // 1枚ずつ出る
+    beforeSolve: () => expect(screen.getByTestId('issue-card').textContent).toContain('#3'),
+  });
+  expect(issues.map((t) => t.slice(0, 2))).toEqual(['#1', '#3']);
+  for (const text of issues) expect(text).toMatch(/やること.+理由.+終わりの条件.+/);
+
+  // ── 2-4 ──
+  nextEpisode('2-4');
+  playToEnd(ep('2-4'), {
+    beforeSolve: (id) => {
+      if (id === '2-4-a') expect(graphLabels()).toEqual(['main ← いまここ', 'new', 'test', 'tmp']);
+      if (id === '2-4-b') expect(graphLabels()).toEqual(['main', 'leave-request ← いまここ']);
+    },
+    afterSolve: (id, miniwork) => {
+      if (id !== '2-4-b') return;
+      expect(graphLabels()).toEqual(['main', 'feature/1-leave-request ← いまここ']);
+      // 名前が変わっても、並べたカードはそのまま
+      expect(within(miniwork).getByLabelText('組み立てたコマンド').textContent).toBe(
+        '$gitbranch-mleave-requestfeature/1-leave-request',
+      );
+    },
+  });
+
+  // ── 2-5 ──
+  nextEpisode('2-5');
+  playToEnd(ep('2-5'), {
+    afterSolve: (id) => {
+      if (id !== '2-5-e') return;
+      expect(graphLabels()).toEqual(['main ← いまここ', 'feature/2-smartphone-layout', 'feature/1-leave-request']);
+    },
+  });
 
   // ── 2-6 ──
   nextEpisode('2-6');
   playToEnd(ep('2-6'), {
     afterSolve: (id) => {
       if (id === '2-6-a') expect(terminalText()).toContain('* main');
+      if (id === '2-6-c') expect(graphLabels()).not.toContain('feature/1-leave-reqeust');
       if (id === '2-6-e') {
         expect(screen.getByText('正解！ エラーが出ることを確かめられた')).toBeTruthy();
         expect(terminalText()).toContain('would be overwritten by checkout');

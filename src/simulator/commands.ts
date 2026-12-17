@@ -191,6 +191,35 @@ export function listBranches(session: Session): ExecResult {
   return ok(session, lines.join('\n'));
 }
 
+// git branch 名前：いまのコミットに新しい名前を付ける。いまいるブランチは変わらない
+export function createBranch(session: Session, name: string): ExecResult {
+  const { repo } = session;
+  const headId = headCommitId(repo);
+  if (headId === null) {
+    return fail(session, `fatal: not a valid object name: '${repo.head}'`);
+  }
+  if (name in repo.branches) {
+    return fail(session, `fatal: a branch named '${name}' already exists`);
+  }
+  return ok(withRepo(session, { ...repo, branches: { ...repo.branches, [name]: headId } }));
+}
+
+// git branch -m 古い名前 新しい名前：いまいるブランチの名前を変えたら、head も新しい名前になる
+export function renameBranch(session: Session, oldName: string, newName: string): ExecResult {
+  const { repo } = session;
+  if (!(oldName in repo.branches)) {
+    return fail(session, `fatal: no branch named '${oldName}'`);
+  }
+  if (oldName !== newName && newName in repo.branches) {
+    return fail(session, `fatal: a branch named '${newName}' already exists`);
+  }
+  const branches = Object.fromEntries(
+    Object.entries(repo.branches).map(([name, id]) => [name === oldName ? newName : name, id]),
+  );
+  const head = repo.head === oldName ? newName : repo.head;
+  return ok(withRepo(session, { ...repo, branches, head }));
+}
+
 // git branch -d 名前
 export function deleteBranch(session: Session, name: string): ExecResult {
   const { repo } = session;
@@ -201,14 +230,8 @@ export function deleteBranch(session: Session, name: string): ExecResult {
     return fail(session, `error: cannot delete branch '${name}' used by worktree at '${WORKTREE_PATH}'`);
   }
   if (!isAncestor(repo, repo.branches[name], headCommitId(repo))) {
-    return fail(
-      session,
-      [
-        `error: the branch '${name}' is not fully merged`,
-        `hint: If you are sure you want to delete it, run 'git branch -D ${name}'`,
-        'hint: Disable this message with "git config set advice.forceDeleteBranch false"',
-      ].join('\n'),
-    );
+    // 本物の git は、このあとに -D を勧めるヒントを出すが、台本の出力に合わせて省く
+    return fail(session, `error: the branch '${name}' is not fully merged`);
   }
   const branches = { ...repo.branches };
   delete branches[name];

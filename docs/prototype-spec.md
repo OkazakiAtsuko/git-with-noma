@@ -78,7 +78,7 @@ remotes・remoteTracking・merge・reflog・pullRequests は、話データの i
 
 reflog には、成功した commit と switch が記録を足す（これから作る merge と reset も足す）。文言は本物の git に合わせる（例：`commit: メモ`、最初のコミットは `commit (initial): メモ`、switch は `checkout: moving from main to leave-request`）。git stash は記録しない（本物は記録するが、reflog を使う5-7では不要なため）。
 
-対応するコマンドは、試作の4話と1章に出るものだけ。
+対応するコマンドは、1章と2章に出るものだけ。
 
 | コマンド | 動き | 出力 |
 | --- | --- | --- |
@@ -89,7 +89,9 @@ reflog には、成功した commit と switch が記録を足す（これから
 | git log | いまのブランチの先頭から親をたどり、新しい順に出す。合体のコミットの次には、取り込んだ側を先に出す。（HEAD -> main）と Merge: の行は省く。--oneline はない | commit 名札 / Author: / Date: / メモ。コミットがなければエラー文 |
 | git switch ブランチ名 | head を変え、作業フォルダを移り先の先頭コミットの中身に置き換える。未コミットの変更があり、そのファイルの中身が移り先と今とで違うときはエラー（状態は変えない）。違わないときは変更を引き継ぐ | Switched to branch '...' / エラー文 |
 | git branch | ブランチ名を名前順に一覧で出す。head に \* をつける | 一覧 |
-| git branch -d 名前 | そのブランチの先頭がいまの head の先祖に含まれるなら削除。含まれないならエラー（「not fully merged」） | Deleted branch ... / エラー文 |
+| git branch 名前 | いまのコミットに、新しいブランチを作る。head は動かさない。同じ名前があるとき、コミットがないときはエラー | なし（本物どおり） / エラー文 |
+| git branch -m 古い名前 新しい名前 | ブランチの名前を変える。いまいるブランチなら head も新しい名前にする。古い名前がないとき、新しい名前がもうあるときはエラー。reflog には記録しない（本物は記録する） | なし（本物どおり） / エラー文 |
+| git branch -d 名前 | そのブランチの先頭がいまの head の先祖に含まれるなら削除。含まれないならエラー（「not fully merged」。-D を勧める hint の行は、台本に合わせて省く） | Deleted branch ... / エラー文 |
 | git stash | 未コミットの変更を stash に積み、作業フォルダを head の先頭コミットの中身に戻す | Saved working directory and index state WIP on ... |
 | git stash pop | 一番新しい stash を作業フォルダに戻して、stash から消す | 戻したファイルの一覧 |
 
@@ -121,8 +123,8 @@ reflog には、成功した commit と switch が記録を足す（これから
 | --- | --- |
 | dialogue | 台詞の並び。speaker は 野間／土井／茂木／上司／地の文。キャラ画像は試作では使わない（名前だけ表示） |
 | miniwork | ミニワークを開始する。終わると次の場面へ進む |
-| show | グラフ（graph）、ターミナル出力（terminal）、ファイルの中身（files）、グラフとログを並べた履歴（history）、フォルダの一覧（folders）のどれかを、いまの状態から表示する |
-| event | シミュレーターにコマンドを直接実行させる。台本で「野間がやったことにする」部分に使う。画面に止まらずに次へ進む。ほかに、edit（ファイルの書き換え）、repo（repos にある別のリポジトリへの切り替え。1-6）、panels（右側に出すパネルの変更）、folders（フォルダの一覧の変更）を書ける |
+| show | グラフ（graph）、ターミナル出力（terminal）、ファイルの中身（files）、グラフとログを並べた履歴（history）、フォルダの一覧（folders）、Issueのカード（issues）のどれかを、いまの状態から表示する |
+| event | シミュレーターにコマンドを直接実行させる。台本で「野間がやったことにする」部分に使う。画面に止まらずに次へ進む。ほかに、edit（ファイルの書き換え）、repo（repos にある別のリポジトリへの切り替え。1-6、2-4、2-5。null なら、切り替える前の自分のリポジトリに戻る）、panels（右側に出すパネルの変更）、folders（フォルダの一覧の変更）、issues（Issueのカードの変更）を書ける |
 
 話全体の設定には、次のものもある（どれも省略できる）。
 
@@ -131,6 +133,8 @@ reflog には、成功した commit と switch が記録を足す（これから
 - repos：話の途中で event の repo で切り替える、ほかのリポジトリ（名前 → 状態）。
 
 フォルダの一覧（folders）は `{ "name": "共有フォルダ", "showMemo": false, "items": [{ "name": "打刻画面", "memo": "元のファイル" }] }` の並び。memo は作者メモで、showMemo が true のときだけ画面に出す。フォルダの中のフォルダ（.git など）は `"folder": true` を付ける。
+
+Issueのカード（issues）は `{ "number": 1, "title": "…", "todo": "やること", "reason": "理由", "done": "終わりの条件" }` の並び。GitHubの画面には似せない。
 
 ミニワークは次の形。
 
@@ -159,6 +163,7 @@ reflog には、成功した commit と switch が記録を足す（これから
 ```
 
 - parts はカードとして並べる。不正解の置き場所（『.』などの落とし穴）もここに混ぜる。
+- branchParts が true の問題は、始めるときにあるブランチの名前を、parts の後ろにカードとして足す（名前順。parts にあるものは重ねない）。
 - resetRepo が true の問題は、開始時に状態をその話の初期状態（または指定した状態）に戻す。false の問題は、前の問題の結果を引き継ぐ。
 - alsoCorrect は、answer のほかに正解とする並び（1-8の `git add 勤務表画面 打刻画面` など）。
 - 仕分け（type が sort）は、bins（枠の名前）と cards（text・answer・explanation）を持つ。カードをドラッグして枠に入れ、全部入れ終えたら「確認」で答え合わせをする。違ったカードだけを入れ直し、全部正解すると次へ進む。cards は画面に並べる順に書くので、混ぜておく。
@@ -193,33 +198,34 @@ reflog には、成功した commit と switch が記録を足す（これから
 
 ### 2-2 ブランチを切り替えよう！
 
-初期状態：コミットが3つ（打刻画面・勤務表画面・休暇申請画面を作った記録）。main と leave-request が同じ先頭。head は main。作業フォルダは変更なし。
+初期状態：2-1の終わりと同じ。コミットは6つ（1-8の終わりまでの記録）。main と leave-request が同じ先頭（f60b8e5）。head は main。作業フォルダは変更なし。
 
 | 問題 | 形式 | 状態 | 正解 | 実行後 |
 | --- | --- | --- | --- | --- |
 | a. 休暇申請の道に移ろう | コマンド組み立て | 初期状態 | git switch leave-request | head = leave-request。グラフの「いまここ」が動く。出力 `Switched to branch 'leave-request'` |
-| b. status の1行目に出る名前は？ | 選択 | 引き継ぐ | leave-request | ターミナルに `On branch leave-request` を表示 |
-| （間にイベント） | event | — | — | 休暇申請画面に日付の入力欄を足し、add と commit（メモ「休暇申請画面に日付の入力欄を追加」）。leave-request だけが1つ先に進む |
+| b. status の1行目に出る名前は？ | 選択 | 引き継ぐ | leave-request | 答えたあとに git status を自動実行し、ターミナルに `On branch leave-request` を表示 |
+| （間にイベント） | event | — | — | 休暇申請画面に日付の入力欄を足し、add と commit（メモ「休暇申請画面に日付の入力欄を追加」、ID は `d1e2f3a`（仮））。leave-request だけが1つ先に進む |
 | c. main に戻ろう | コマンド組み立て | 引き継ぐ | git switch main | head = main。作業フォルダの『休暇申請画面』から日付の入力欄が消える |
 | d. main に戻ったとき、日付の入力欄は？ | 選択 | 引き継ぐ | ない | ファイル表示で、切り替え前後の中身を並べて見せる |
+| （終わりのイベント） | event | — | — | git switch leave-request を自動実行し、日付の入力欄が戻ることを見せる。2-4へは、この状態でつながる |
 
 ・『ファイル表示』部品がこの話の山場。『休暇申請画面』の中身を数行の簡単な表示にして、切り替えの前後で、日付の入力欄がある・ないが変わる。
 
 ### 2-6 ブランチのあれこれ
 
-初期状態：ブランチは feature/1-leave-reqeust（打ち間違い、main と同じ先頭）、feature/1-leave-request（main より1つ先）、feature/2-smartphone-layout（main と同じ先頭）、main。head は main、作業フォルダは変更なし。
+初期状態：2-5の終わりに、打ち間違えた道を足したもの。ブランチは feature/1-leave-reqeust（打ち間違い、main と同じ先頭）、feature/1-leave-request（main より1つ先）、feature/2-smartphone-layout（main と同じ先頭）、main。head は main、作業フォルダは変更なし。
 
 | 問題 | 形式 | 状態 | 正解 | 実行後 |
 | --- | --- | --- | --- | --- |
 | ①a. 今ある道を一覧で見よう | コマンド組み立て | 初期状態 | git branch | ブランチ名4つを名前順に表示。main に \* |
 | ①b. \* がついているのは？ | 選択 | 引き継ぐ | main | 状態は変えない |
 | ②（解説用）-d で本物の道を消そうとする場面 | show（固定のターミナル表示） | — | — | `error: the branch 'feature/1-leave-request' is not fully merged` を表示。状態は変えない |
-| ②c. 打ち間違えた道を消そう | コマンド組み立て | 初期状態に戻す | git branch -d feature/1-leave-reqeust | そのブランチを削除。出力 `Deleted branch feature/1-leave-reqeust` |
+| ②c. 打ち間違えた道を消そう | コマンド組み立て | 引き継ぐ | git branch -d feature/1-leave-reqeust | そのブランチを削除。出力 `Deleted branch feature/1-leave-reqeust` |
 | ②d. -d で本物の道が消せなかった理由は？ | 選択 | 引き継ぐ | まだmainに合流していない変更がある | 状態は変えない |
 | （間にイベント） | event | — | — | head を feature/2-smartphone-layout にし、作業フォルダの『休暇申請画面』に未コミットの変更（幅を直した）を入れる |
 | ③e. 休暇申請の道に切り替えよう | コマンド組み立て | 引き継ぐ | git switch feature/1-leave-request | エラー（状態は変えない）。『エラーが出ることが正解』の問題として扱う |
 | ④f. 途中の変更を一時的に預けよう | コマンド組み立て | 引き継ぐ | git stash | stash に1件積まれ、作業フォルダがきれいになる。出力 `Saved working directory and index state WIP on feature/2-smartphone-layout: ...` |
-| （間にイベント） | event | — | — | git switch feature/1-leave-request → git switch feature/2-smartphone-layout を自動実行（エラーなしで切り替えられることを見せる） |
+| （間にイベント） | event | — | — | git switch feature/1-leave-request を自動実行し、出力とファイルを見せる（エラーなしで切り替えられる）。地の文のあと、git switch feature/2-smartphone-layout で戻る |
 | ⑤g. 預けた変更を取り出そう | コマンド組み立て | 引き継ぐ | git stash pop | stash が空になり、作業フォルダの『休暇申請画面』に幅の変更が戻る |
 
 ・ブランチ名の一覧は名前順。打ち間違いの名前が先頭に来る。\
@@ -233,6 +239,15 @@ reflog には、成功した commit と switch が記録を足す（これから
 - 1-4：台本の出力例にはないが、statusのはじめに On branch main と No commits yet を出す。ミニワークの前半は問題1だけ、後半は問題2〜4（問題2は、土井が三つのかたまりを説明したあとに出す）。
 - 1-6：前半は野間のリポジトリ（1-5で作った2件と同じID）、後半はチームのリポジトリ（5件）。後半は履歴を見るだけ。
 - 1-8：4ファイルとも「変更済み」にするため、野間の2件のあとに、仮のコミット `5c8a1d7`『残りの画面とマニュアルを追加』を足した。新しくできる3件は `c4f7b29`、`1d9e6a3`、`f60b8e5`（どれも仮の値）。問題はすべて引き継ぐ。
+
+### 2章の残りの話（2-1、2-3、2-4、2-5）
+
+問題と正解は台本のミニワーク詳細のとおり。リポジトリの状態は、1-8の終わりから2-6まで続いている（2-3はリポジトリを使わない）。台本だけでは決まらず、ここで決めたことは次のとおり。
+
+- 2-1：グラフに初めてブランチ名（main）を出す。点は1-8までの6つ。
+- 2-3：Issueのカードだけを出す。
+- 2-4・2-5の「もしも」の話：別のリポジトリ（repos の「もしも」）に切り替えて、グラフだけを見せる。終わったら自分のリポジトリに戻る。共通の3件は `3c1d2e4`、`7f8a9b0`、`b5c6d7e`。2-4は test の `6b3e8d1`、tmp の `a05f2c7`、new の `b81c4e9`、2-5は `e4a7c12`、`92d0b6f`（どれも仮の値）。
+- グラフのブランチ名は点の右上に置き、同じ点に複数あるときは上へ積む（分かれる線と重ねないため）。
 
 ## 試作で確かめること、未決の点
 

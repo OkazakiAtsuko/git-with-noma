@@ -209,6 +209,19 @@ function checkFolders(v: unknown, at: string, errors: Errors) {
   });
 }
 
+function checkIssues(v: unknown, at: string, errors: Errors) {
+  if (!Array.isArray(v)) return void errors.push(`${at}: 配列ではありません`);
+  v.forEach((issue, i) => {
+    const iat = `${at}[${i}]`;
+    if (!isObject(issue)) return void errors.push(`${iat}: オブジェクトではありません`);
+    checkKeys(issue, ['number', 'title', 'todo', 'reason', 'done'], iat, errors);
+    if (!Number.isInteger(issue.number)) errors.push(`${iat}.number: 整数ではありません`);
+    for (const key of ['title', 'todo', 'reason', 'done']) {
+      if (!isString(issue[key]) || issue[key] === '') errors.push(`${iat}.${key}: 空でない文字列ではありません`);
+    }
+  });
+}
+
 function checkOptionalBoolean(v: unknown, at: string, errors: Errors) {
   if (v !== undefined && typeof v !== 'boolean') errors.push(`${at}: true / false ではありません`);
 }
@@ -249,12 +262,13 @@ function checkScene(v: unknown, at: string, repoNames: string[], errors: Errors)
       }
       return;
     case 'event':
-      checkKeys(v, ['type', 'repo', 'panels', 'folders', 'edit', 'run'], at, errors);
-      if (v.repo !== undefined && !repoNames.includes(v.repo as string)) {
+      checkKeys(v, ['type', 'repo', 'panels', 'folders', 'issues', 'edit', 'run'], at, errors);
+      if (v.repo !== undefined && v.repo !== null && !repoNames.includes(v.repo as string)) {
         errors.push(`${at}.repo: repos に "${String(v.repo)}" がありません`);
       }
       if (v.panels !== undefined) checkPanels(v.panels, `${at}.panels`, errors);
       if (v.folders !== undefined) checkFolders(v.folders, `${at}.folders`, errors);
+      if (v.issues !== undefined) checkIssues(v.issues, `${at}.issues`, errors);
       if (v.edit !== undefined && !isStringRecord(v.edit)) {
         errors.push(`${at}.edit: ファイル名 → 中身 ではありません`);
       }
@@ -281,7 +295,19 @@ function checkMiniwork(v: unknown, at: string, errors: Errors) {
   if (v.type === 'command') {
     checkKeys(
       v,
-      ['id', 'type', 'prompt', 'parts', 'answer', 'alsoCorrect', 'resetRepo', 'onWrong', 'explanation', 'expectError'],
+      [
+        'id',
+        'type',
+        'prompt',
+        'parts',
+        'branchParts',
+        'answer',
+        'alsoCorrect',
+        'resetRepo',
+        'onWrong',
+        'explanation',
+        'expectError',
+      ],
       at,
       errors,
     );
@@ -293,6 +319,7 @@ function checkMiniwork(v: unknown, at: string, errors: Errors) {
       errors.push(`${at}.alsoCorrect: 文字列の配列の配列ではありません`);
     }
     if (typeof v.resetRepo !== 'boolean') errors.push(`${at}.resetRepo: true / false ではありません`);
+    checkOptionalBoolean(v.branchParts, `${at}.branchParts`, errors);
     checkOptionalBoolean(v.expectError, `${at}.expectError`, errors);
     if (v.onWrong !== undefined) {
       if (!Array.isArray(v.onWrong)) return void errors.push(`${at}.onWrong: 配列ではありません`);

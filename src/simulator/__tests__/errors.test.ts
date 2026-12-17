@@ -102,11 +102,7 @@ describe('git branch -d', () => {
     expectError(
       createSession(repo2_6()),
       ['git', 'branch', '-d', 'feature/1-leave-request'],
-      [
-        "error: the branch 'feature/1-leave-request' is not fully merged",
-        "hint: If you are sure you want to delete it, run 'git branch -D feature/1-leave-request'",
-        'hint: Disable this message with "git config set advice.forceDeleteBranch false"',
-      ].join('\n'),
+      "error: the branch 'feature/1-leave-request' is not fully merged",
     );
   });
 
@@ -222,8 +218,8 @@ describe('対応していないコマンド', () => {
     [['git', 'init']],
     [['git', 'log', '--oneline']],
     [['git', 'diff', '--staged']],
-    [['git', 'branch', 'leave-request']],
-    [['git', 'branch', '-m', 'a', 'b']],
+    [['git', 'branch', '-a']],
+    [['git', 'branch', '-m', 'a']],
     [['git', 'branch', '-D', 'feature/1-leave-request']],
     [['git', 'switch', '-c', 'x']],
     [['git', 'commit']],

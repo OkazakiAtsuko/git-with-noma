@@ -1,0 +1,183 @@
+{
+  "id": "2-1",
+  "title": "ブランチを切ってみよう！",
+  "initialRepo": {
+    "workingTree": {
+      "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+      "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+      "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input name=\"reason\" required>\n</form>",
+      "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+    },
+    "staged": {},
+    "commits": {
+      "a21c5f9": {
+        "id": "a21c5f9",
+        "message": "ボタンを大きくした",
+        "author": "野間",
+        "date": "12月10日 15:10",
+        "parents": [],
+        "files": {
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤</button>\n</div>"
+        }
+      },
+      "4b7d8e0": {
+        "id": "4b7d8e0",
+        "message": "退勤ボタンの文言を変更",
+        "author": "野間",
+        "date": "12月10日 15:20",
+        "parents": ["a21c5f9"],
+        "files": {
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>"
+        }
+      },
+      "5c8a1d7": {
+        "id": "5c8a1d7",
+        "message": "残りの画面とマニュアルを追加",
+        "parents": ["4b7d8e0"],
+        "files": {
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button>月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押しす。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "c4f7b29": {
+        "id": "c4f7b29",
+        "message": "ボタンの色を統一",
+        "parents": ["5c8a1d7"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押しす。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "1d9e6a3": {
+        "id": "1d9e6a3",
+        "message": "休暇申請に理由の入力欄を追加",
+        "parents": ["c4f7b29"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押しす。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "f60b8e5": {
+        "id": "f60b8e5",
+        "message": "マニュアルの誤字を修正",
+        "parents": ["1d9e6a3"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      }
+    },
+    "branches": {
+      "main": "f60b8e5"
+    },
+    "head": "main",
+    "stash": []
+  },
+  "commitIds": [],
+  "panels": ["terminal", "files"],
+  "scenes": [
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "地の文", "text": "そこへ、上司がやってきました。" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "cast": ["上司", "野間", "土井", null],
+      "lines": [
+        { "speaker": "上司", "text": "野間くん、ちょうどいいところに！ 休暇申請画面、来週までに完成させてくれるかい？" },
+        { "speaker": "上司", "text": "あ、あと、打刻画面をスマホでも押しやすくしてほしいんだよね！ お客さんから要望があって！" },
+        { "speaker": "野間", "text": "えっと、休暇申請と、スマホ対応っすね……" },
+        { "speaker": "上司", "text": "じゃ、どっちもよろしく～！" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "地の文", "text": "上司はあっという間に去っていきました。" },
+        { "speaker": "野間", "text": "先輩……。同時に二つ、頭んなかでごちゃごちゃで、困った感じっす" },
+        { "speaker": "土井", "text": "さっきの、『同時に二つの仕事を頼まれたら』という話だね" },
+        { "speaker": "野間", "text": "そうっす！ でも、どうしたらいいんすか？" },
+        { "speaker": "土井", "text": "今までの野間の履歴は、一本道だったね。ここで見てみよう" }
+      ]
+    },
+    { "type": "event", "panels": ["graph", "terminal", "files"], "run": [] },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "地の文", "text": "画面に、コミットグラフが表示されました。いくつもの点が、一本の線でつながっています。一番右の点の横に「main」という文字があります。" }
+      ]
+    },
+    { "type": "show", "what": "graph" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "あれ？ この『main』って何っすか？" },
+        { "speaker": "土井", "text": "いいところに気づいたね。この一本道の名前だよ。野間は、これまでずっとこの道を進んできた" },
+        { "speaker": "野間", "text": "道にも、名前があるんすね！" },
+        { "speaker": "土井", "text": "この道のことを、ブランチという。『枝』という意味だよ" },
+        { "speaker": "土井", "text": "今あるのは、mainという名前のブランチ。チームの基本の道だと思えばいい" },
+        { "speaker": "土井", "text": "この道は、枝分かれさせることができる" },
+        { "speaker": "野間", "text": "枝分かれっすか？" },
+        { "speaker": "土井", "text": "ゲームで言えば、セーブポイントから、別のルートに進むようなものだ" },
+        { "speaker": "野間", "text": "ルート分岐っすね！ こっちのルートと、あっちのルートで、どちらも進められる感じっすね！" },
+        { "speaker": "土井", "text": "そうだね。この二つの仕事を、別々の道で進めることにしよう。これは、前にやった『目的ごとに分ける』と同じ考え方だよ" },
+        { "speaker": "野間", "text": "目的ごとに分けるのは、記録だけじゃなくて、道もなんすね！" },
+        { "speaker": "土井", "text": "まず、休暇申請画面の道を作ろう。ブランチを作ることを、『ブランチを切る』というんだ" }
+      ]
+    },
+    { "type": "command", "text": "git branch ブランチ名" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "ブランチ名って、どんな名前をつければいいんすか？" },
+        { "speaker": "土井", "text": "名前のつけ方にはコツがある。これはあとの話で教えるよ。今は、leave-requestという名前にしておこう" },
+        { "speaker": "野間", "text": "了解っす！" }
+      ]
+    },
+    { "type": "miniwork", "id": "2-1-a" },
+    { "type": "miniwork", "id": "2-1-b" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "できたっす！ あ、グラフに、『leave-request』っていう文字が増えたっすよ！" },
+        { "speaker": "土井", "text": "うん。同じ点の横に、mainと並んでいるね。ここから、二つの道に分かれる準備ができたということだ" },
+        { "speaker": "野間", "text": "二つの道ができて、準備ができて、わくわくする感じっすね！" },
+        { "speaker": "野間", "text": "……あれ？ でも先輩、自分の『いまここ』マークは、まだmainの方にあるっすよ？" },
+        { "speaker": "土井", "text": "よく見ているね。ブランチを切るだけでは、まだその道には入っていないんだ" },
+        { "speaker": "野間", "text": "道を作っただけで、まだ立ってなくて、一歩目はこれから、って感じっすね！" },
+        { "speaker": "土井", "text": "そういうことだよ。この道に入る方法は、次の話で教えるね" }
+      ]
+    }
+  ],
+  "miniworks": [
+    {
+      "id": "2-1-a",
+      "type": "command",
+      "prompt": "休暇申請画面の道（ブランチ）を作ろう",
+      "parts": ["git", "branch", "leave-request", "switch", "commit"],
+      "answer": ["git", "branch", "leave-request"],
+      "resetRepo": false,
+      "explanation": "branchの後ろに名前を書くと、新しい道ができる。グラフにラベルが増える"
+    },
+    {
+      "id": "2-1-b",
+      "type": "choice",
+      "prompt": "ブランチを切った直後、「いまここ」はどちら？",
+      "options": ["main", "leave-request"],
+      "answer": "main",
+      "explanation": "ブランチを切るだけでは、まだその道には入っていない。入るには切り替える（2-2）"
+    }
+  ]
+}

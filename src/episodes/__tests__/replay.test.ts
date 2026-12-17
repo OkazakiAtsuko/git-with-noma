@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { episodes } from '..';
 import type { Episode } from '..';
 import { createSession, execute, executeAll, logOrder, writeFile } from '../../simulator';
-import type { ExecResult, Session } from '../../simulator';
+import type { ExecResult, RepoState, Session } from '../../simulator';
+import { commandParts } from '../../player/playback';
 
 const scenario = readFileSync(new URL('../../../docs/scenario.md', import.meta.url), 'utf8');
 
@@ -22,12 +23,17 @@ type Step = {
 function replay(episode: Episode) {
   const initial = () => createSession(episode.initialRepo, episode.commitIds);
   let session = initial();
+  let own = session; // ほかのリポジトリを見ているあいだ、取っておく自分のリポジトリ
   const steps: Record<string, Step> = {};
   const events: ExecResult[][] = [];
 
   for (const scene of episode.scenes) {
     if (scene.type === 'event') {
-      if (scene.repo !== undefined) session = createSession(episode.repos![scene.repo]);
+      if (scene.repo === null) session = own;
+      else if (scene.repo !== undefined) {
+        own = session;
+        session = createSession(episode.repos![scene.repo]);
+      }
       let repo = session.repo;
       for (const [path, content] of Object.entries(scene.edit ?? {})) {
         repo = writeFile(repo, path, content);
@@ -45,6 +51,8 @@ function replay(episode: Episode) {
       }
       if (work.resetRepo) session = initial();
       const before = session;
+      const parts = commandParts(work, session.repo);
+      for (const token of work.answer) expect(parts, `${work.id}: ${token}`).toContain(token);
       const result = execute(session, work.answer);
       expect(result.status, `${work.id}: ${result.output}`).toBe(work.expectError ? 'error' : 'ok');
       steps[work.id] = { before, result };
@@ -154,7 +162,7 @@ describe('1-8 コミットするタイミングっていつよ？', () => {
     });
     expect(changed).toEqual([
       ['ボタンの色を統一', ['打刻画面', '勤務表画面']],
-      ['休暇申請に日付の入力欄を追加', ['休暇申請画面']],
+      ['休暇申請に理由の入力欄を追加', ['休暇申請画面']],
       ['マニュアルの誤字を修正', ['操作マニュアル']],
     ]);
     expect(steps['1-8-d2'].result!.session.commitIds).toEqual([]);
@@ -228,7 +236,63 @@ describe('2-2 ブランチを切り替えよう！', () => {
   });
 
   it('d. main に戻ったとき、日付の入力欄はない（状態は変えない）', () => {
-    expect(final.repo.workingTree.休暇申請画面).toBe(ep.initialRepo.workingTree.休暇申請画面);
+    expect(steps['2-2-d'].before.repo.workingTree).toEqual(ep.initialRepo.workingTree);
+  });
+
+  it('event. 台詞のとおり leave-request に戻ると、入力欄が戻ってくる', () => {
+    expect(final.repo.head).toBe('leave-request');
+    expect(final.repo.workingTree.休暇申請画面).toContain('type="date"');
+  });
+});
+
+describe('2-1 ブランチを切ってみよう！', () => {
+  it('a. 最新の点に leave-request の名前が増える。いまここは main のまま', () => {
+    const r = replay(byId('2-1')).steps['2-1-a'].result!;
+    expect(r.output).toBe('');
+    expect(r.session.repo.branches).toEqual({ main: 'f60b8e5', 'leave-request': 'f60b8e5' });
+    expect(r.session.repo.head).toBe('main');
+  });
+});
+
+describe('2-4 ブランチ命名の使命', () => {
+  it('b. 今いる道の名前が変わり、いまここも新しい名前になる', () => {
+    const r = replay(byId('2-4')).steps['2-4-b'].result!;
+    expect(r.session.repo.branches).toEqual({ main: 'f60b8e5', 'feature/1-leave-request': 'd1e2f3a' });
+    expect(r.session.repo.head).toBe('feature/1-leave-request');
+  });
+});
+
+describe('2-5 mainブランチはどうして汚さないのか', () => {
+  it('d → e. main に戻って切るので、スマホ対応の道は main と同じ点にある', () => {
+    const { final } = replay(byId('2-5'));
+    expect(final.repo.branches).toEqual({
+      main: 'f60b8e5',
+      'feature/1-leave-request': 'd1e2f3a',
+      'feature/2-smartphone-layout': 'f60b8e5',
+    });
+    expect(final.repo.head).toBe('main');
+    expect(final.repo.workingTree.休暇申請画面).not.toContain('type="date"');
+  });
+});
+
+describe('話から話への、状態のつながり', () => {
+  /** 記録（reflog）は、話ごとに空から始める */
+  const state = (repo: RepoState) => ({ ...repo, reflog: [] });
+
+  // 2-3 は git を使わないので、2-4 は 2-2 の終わりから続く
+  it.each([
+    ['1-8', '2-1'],
+    ['2-1', '2-2'],
+    ['2-2', '2-4'],
+    ['2-4', '2-5'],
+  ])('%s の終わりは、%s の初期状態と同じ', (from, to) => {
+    expect(state(byId(to).initialRepo)).toEqual(state(replay(byId(from)).final.repo));
+  });
+
+  it('2-6 の初期状態は、2-5 の終わりに、打ち間違えた道を main と同じ位置に足したもの', () => {
+    const end = replay(byId('2-5')).final.repo;
+    const branches = { ...end.branches, 'feature/1-leave-reqeust': end.branches.main };
+    expect(state(byId('2-6').initialRepo)).toEqual(state({ ...end, branches }));
   });
 });
 
@@ -287,7 +351,7 @@ describe('2-6 ブランチのあれこれ', () => {
   it('④f. stash に1件積まれ、作業フォルダがきれいになる', () => {
     const r = steps['2-6-f'].result!;
     expect(r.output).toBe(
-      'Saved working directory and index state WIP on feature/2-smartphone-layout: b5c6d7e 休暇申請画面を作成',
+      'Saved working directory and index state WIP on feature/2-smartphone-layout: f60b8e5 マニュアルの誤字を修正',
     );
     expect(r.session.repo.stash).toHaveLength(1);
     expect(execute(r.session, 'git status').output).toBe(
@@ -296,7 +360,7 @@ describe('2-6 ブランチのあれこれ', () => {
   });
 
   it('event. 2つの switch がエラーなしで実行される', () => {
-    expect(events[1].map((r) => r.output)).toEqual([
+    expect([...events[2], ...events[3]].map((r) => r.output)).toEqual([
       "Switched to branch 'feature/1-leave-request'",
       "Switched to branch 'feature/2-smartphone-layout'",
     ]);
@@ -305,7 +369,7 @@ describe('2-6 ブランチのあれこれ', () => {
   it('⑤g. stash が空になり、『休暇申請画面』に幅の変更が戻る', () => {
     expect(final.repo.stash).toEqual([]);
     expect(final.repo.head).toBe('feature/2-smartphone-layout');
-    expect(final.repo.workingTree.休暇申請画面).toBe(events[0][0].session.repo.workingTree.休暇申請画面);
+    expect(final.repo.workingTree.休暇申請画面).toBe(steps['2-6-e'].before.repo.workingTree.休暇申請画面);
     expect(final.repo.workingTree.休暇申請画面).toContain('width');
   });
 });

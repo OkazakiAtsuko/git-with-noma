@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { episodes } from '../../episodes';
-import type { Episode } from '../../episodes';
+import type { CommandMiniwork, Episode } from '../../episodes';
 import { UNSUPPORTED_MESSAGE } from '../../simulator';
 import {
   TRY_AGAIN_MESSAGE,
   advance,
   answerChoice,
   canAdvance,
+  commandParts,
   currentMiniwork,
   currentScene,
   formatCommand,
@@ -155,6 +156,35 @@ describe('1章で足したもの', () => {
     const s = playUntil(byId('1-6'), '1-6-b');
     expect(s.session.repo).toBe(byId('1-6').repos!['チーム']);
     expect(s.panels).toEqual(['history']);
+  });
+});
+
+describe('2章で足したもの', () => {
+  it('event の repo が null なら、自分のリポジトリに、そのときの状態のまま戻る', () => {
+    const during = playUntil(byId('2-4'), '2-4-a');
+    expect(Object.keys(during.session.repo.branches)).toEqual(['main', 'test', 'tmp', 'new']);
+    const after = playUntil(byId('2-4'), '2-4-b');
+    expect(after.session.repo).toEqual(byId('2-4').initialRepo);
+    expect(after.ownSession).toBeNull();
+  });
+
+  it('branchParts：いまある道の名前がカードになる。消した道は、次の問題のカードに出ない', () => {
+    const partsAt = (id: string) => {
+      const s = playUntil(byId('2-6'), id);
+      return commandParts(currentMiniwork(s) as CommandMiniwork, s.session.repo);
+    };
+    expect(partsAt('2-6-c')).toContain('feature/1-leave-reqeust');
+    expect(partsAt('2-6-e')).not.toContain('feature/1-leave-reqeust');
+    expect(partsAt('2-6-e')).toContain('feature/1-leave-request');
+  });
+
+  it('2-6：stash が成功したあと、続けて切り替えが実行され、そこで止まって見せる', () => {
+    let s = advance(submitCommand(playUntil(byId('2-6'), '2-6-f'), ['git', 'stash']));
+    expect(s.terminal.at(-1)).toMatchObject({ command: 'git switch feature/1-leave-request', status: 'ok' });
+    expect(s.session.repo.head).toBe('feature/1-leave-request');
+    expect(currentScene(s)).toEqual({ type: 'show', what: 'terminal' });
+    s = advance(s);
+    expect(currentScene(s)).toEqual({ type: 'show', what: 'files', compare: true });
   });
 });
 

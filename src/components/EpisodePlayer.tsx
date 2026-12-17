@@ -3,6 +3,7 @@ import type { Episode, Panel } from '../episodes';
 import {
   advance,
   answerChoice,
+  commandParts,
   currentMiniwork,
   currentScene,
   startEpisode,
@@ -18,6 +19,7 @@ import { DialogueWindow } from './DialogueWindow';
 import { FileView } from './FileView';
 import { FolderView } from './FolderView';
 import { HistoryView } from './HistoryView';
+import { IssueView } from './IssueView';
 import { SortWork } from './SortWork';
 import { TerminalView } from './TerminalView';
 
@@ -36,6 +38,7 @@ const PANEL_LABEL: Record<Panel, string> = {
   files: 'ファイル',
   history: '履歴',
   folders: 'フォルダ',
+  issues: 'Issue',
 };
 
 /** 話データの scenes を順に再生する画面 */
@@ -55,6 +58,14 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
   useEffect(() => {
     if (graphScroll.current) graphScroll.current.scrollLeft = graphScroll.current.scrollWidth;
   }, [commitCount]);
+
+  // show で注目させるパネルが画面の外にあれば、見える位置まで動かす。ミニワークに入ったら上に戻す
+  const panels = useRef<HTMLElement>(null);
+  const sceneType = scene?.type;
+  useEffect(() => {
+    if (sceneType === 'show') panels.current?.querySelector('.is-focused')?.scrollIntoView?.({ block: 'nearest' });
+    if (sceneType === 'miniwork' && panels.current) panels.current.scrollTop = 0;
+  }, [sceneType, state.sceneIndex]);
 
   // 立ち絵：話し手がいるのは台詞の場面だけ。それ以外（地の文・コマンド表示・show・ミニワーク）は全員を暗くする
   const cast = castAt(episode, state.sceneIndex);
@@ -127,6 +138,7 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
           <CommandBuilder
             key={work.id}
             work={work}
+            parts={commandParts(work, repo)}
             feedback={state.feedback}
             onSubmit={(tokens) => setState((s) => submitCommand(s, tokens))}
           />
@@ -156,11 +168,17 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
         {stage}
       </main>
 
-      <aside className="panels">
+      <aside className="panels" ref={panels}>
         {shows('folders') && state.folders.length > 0 && (
           <section className={panelClass('folders')}>
             <h3>フォルダ</h3>
             <FolderView folders={state.folders} />
+          </section>
+        )}
+        {shows('issues') && state.issues.length > 0 && (
+          <section className={panelClass('issues')}>
+            <h3>Issue</h3>
+            <IssueView issues={state.issues} />
           </section>
         )}
         {shows('history') && (

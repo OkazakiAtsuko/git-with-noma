@@ -20,7 +20,7 @@ function wrap(text: string): string[] {
   return lines;
 }
 
-/** コミットグラフ。点＝コミット、点の下にメモ、先頭の点の横にブランチ名と「いまここ」 */
+/** コミットグラフ。点＝コミット、点の下にメモ、先頭の点の右上にブランチ名と「いまここ」 */
 export function CommitGraph({ repo, hideBranchNames }: Props) {
   const layout = layoutGraph(repo);
   const maxNames = hideBranchNames ? 1 : Math.max(1, ...layout.labels.map((l) => l.names.length));
@@ -70,7 +70,7 @@ export function CommitGraph({ repo, hideBranchNames }: Props) {
               <text
                 key={name}
                 x={p.x + 14}
-                y={p.y + 5 - i * LABEL_H}
+                y={p.y - 10 - i * LABEL_H} // 点の右上から上へ積む（右下へ分かれる線と重ねない）
                 className={`graph-label${isHead ? ' is-head' : ''}`}
                 data-testid="graph-label"
               >

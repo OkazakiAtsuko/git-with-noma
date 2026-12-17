@@ -307,6 +307,13 @@ code {
   font-size: 11px;
   fill: var(--muted);
 }
+/* 線と重なっても読めるように、文字を背景色で縁取る */
+.graph-message,
+.graph-label {
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+}
 .graph-label {
   font-size: 13px;
   font-family: ui-monospace, Consolas, monospace;
@@ -477,6 +484,32 @@ code {
 }
 .folder-memo {
   color: var(--muted);
+}
+
+/* Issue のカード */
+.issue-card {
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-left: 6px solid var(--accent);
+  border-radius: 6px;
+}
+.issue-card h4 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+.issue-number {
+  color: var(--accent);
+}
+.issue-card dl {
+  margin: 0;
+}
+.issue-card dt {
+  font-size: 13px;
+  font-weight: bold;
+  color: var(--muted);
+}
+.issue-card dd {
+  margin: 0 0 8px;
 }
 
 /* 履歴（グラフとログを並べる） */

@@ -1,8 +1,10 @@
 import {
   add,
   commit,
+  createBranch,
   deleteBranch,
   listBranches,
+  renameBranch,
   stash,
   stashPop,
   switchBranch,
@@ -68,6 +70,8 @@ export function execute(session: Session, command: string[] | string): ExecResul
       return unsupported;
     case 'branch':
       if (args.length === 0) return listBranches(session);
+      if (args.length === 1 && !args[0].startsWith('-')) return createBranch(session, args[0]);
+      if (args.length === 3 && args[0] === '-m') return renameBranch(session, args[1], args[2]);
       if (args.length === 2 && args[0] === '-d') return deleteBranch(session, args[1]);
       return unsupported;
     case 'stash':

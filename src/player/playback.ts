@@ -2,9 +2,10 @@
  * 話データの scenes を順に再生する。画面（React）に依存しない純粋な関数。
  * 画面は PlayerState を表示し、操作に応じて advance / answerChoice / submitCommand / submitSort を呼ぶ。
  */
-import type { ChoiceMiniwork, CommandMiniwork, Episode, Folder, Miniwork, Panel, Scene } from '../episodes';
+import type { ChoiceMiniwork, CommandMiniwork, Episode, Folder, Issue, Miniwork, Panel, Scene } from '../episodes';
 import { UNSUPPORTED_MESSAGE, createSession, execute, writeFile } from '../simulator';
-import type { ExecStatus, Session } from '../simulator';
+import type { ExecStatus, RepoState, Session } from '../simulator';
+import { sortPaths } from '../simulator/repo';
 
 export const TRY_AGAIN_MESSAGE = 'もう一度考えてみよう';
 
@@ -31,11 +32,15 @@ export type PlayerState = {
   /** dialogue の何行目を表示しているか */
   lineIndex: number;
   session: Session;
+  /** event の repo でほかのリポジトリを見ているあいだ、取っておく自分のリポジトリ */
+  ownSession: Session | null;
   terminal: TerminalEntry[];
   /** 右側に出すパネル */
   panels: Panel[];
   /** folders パネルに並べるフォルダ */
   folders: Folder[];
+  /** issues パネルに出すカード */
+  issues: Issue[];
   /** 直前にコマンドを実行する前の作業フォルダと、そのコマンド（show files の compare で使う） */
   previous: { workingTree: Record<string, string>; command: string } | null;
   /** いまのミニワークの結果（正解するまで、最後に答えたものの結果） */
@@ -88,6 +93,7 @@ function enter(state: PlayerState, index: number): PlayerState {
           s = {
             ...s,
             session: initialSession(s.episode),
+            ownSession: null,
             previous: null,
             terminal: [...s.terminal, { kind: 'note', text: 'この問題は、話のはじめの状態から始めます' }],
           };
@@ -95,12 +101,19 @@ function enter(state: PlayerState, index: number): PlayerState {
       }
       return s;
     }
-    if (scene.repo !== undefined) {
+    if (scene.repo === null) {
+      s = { ...s, session: s.ownSession ?? s.session, ownSession: null, previous: null };
+    } else if (scene.repo !== undefined) {
       const other = s.episode.repos?.[scene.repo];
       if (!other) throw new Error(`リポジトリ ${scene.repo} がありません`);
-      s = { ...s, session: createSession(other), previous: null };
+      s = { ...s, session: createSession(other), ownSession: s.ownSession ?? s.session, previous: null };
     }
-    s = { ...s, panels: scene.panels ?? s.panels, folders: scene.folders ?? s.folders };
+    s = {
+      ...s,
+      panels: scene.panels ?? s.panels,
+      folders: scene.folders ?? s.folders,
+      issues: scene.issues ?? s.issues,
+    };
     let repo = s.session.repo;
     for (const [path, content] of Object.entries(scene.edit ?? {})) {
       repo = writeFile(repo, path, content);
@@ -119,9 +132,11 @@ export function startEpisode(episode: Episode): PlayerState {
       sceneIndex: 0,
       lineIndex: 0,
       session: initialSession(episode),
+      ownSession: null,
       terminal: [],
       panels: episode.panels ?? DEFAULT_PANELS,
       folders: [],
+      issues: [],
       previous: null,
       feedback: null,
       done: false,
@@ -175,6 +190,12 @@ export function submitSort(state: PlayerState, placements: (string | null)[]): P
 }
 
 const sameTokens = (a: string[], b: string[]) => a.length === b.length && a.every((t, i) => t === b[i]);
+
+/** 問題で並べるカード。branchParts なら、いまある道の名前を後ろに足す（parts にあるものは重ねない） */
+export function commandParts(work: CommandMiniwork, repo: RepoState): string[] {
+  if (!work.branchParts) return work.parts;
+  return [...work.parts, ...sortPaths(Object.keys(repo.branches)).filter((name) => !work.parts.includes(name))];
+}
 
 /** 画面に出すコマンドの文字列。-m の次のカード（コミットのメモ）はダブルクォートで囲む */
 export function formatCommand(tokens: string[]): string {

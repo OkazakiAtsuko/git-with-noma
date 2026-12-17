@@ -5,6 +5,8 @@ import { FeedbackBox } from './FeedbackBox';
 
 type Props = {
   work: CommandMiniwork;
+  /** カード置き場に並べるカード */
+  parts: string[];
   feedback: Feedback | null;
   onSubmit: (tokens: string[]) => void;
 };
@@ -14,7 +16,9 @@ type Props = {
  * 並べたカードをクリックすると外れる。「実行」で確定する。
  * 問題が変わったら、親が key を変えて作り直す（並べたカードを消すため）。
  */
-export function CommandBuilder({ work, feedback, onSubmit }: Props) {
+export function CommandBuilder({ work, parts: initialParts, feedback, onSubmit }: Props) {
+  // 問題を始めたときのカード。正解して道の名前が変わっても、並べたカードはそのまま見せる
+  const [parts] = useState(initialParts);
   // 並べたカード（parts の何番目か）
   const [chosen, setChosen] = useState<number[]>([]);
   const solved = feedback?.correct === true;
@@ -35,13 +39,13 @@ export function CommandBuilder({ work, feedback, onSubmit }: Props) {
             title="クリックで外す"
             onClick={() => setChosen(chosen.filter((_, j) => j !== i))}
           >
-            {work.parts[partIndex]}
+            {parts[partIndex]}
           </button>
         ))}
       </div>
 
       <div className="card-pool" aria-label="カード置き場">
-        {work.parts.map((part, partIndex) => (
+        {parts.map((part, partIndex) => (
           <button
             key={partIndex}
             type="button"
@@ -62,7 +66,7 @@ export function CommandBuilder({ work, feedback, onSubmit }: Props) {
           type="button"
           className="run-button"
           disabled={solved || chosen.length === 0}
-          onClick={() => onSubmit(chosen.map((i) => work.parts[i]))}
+          onClick={() => onSubmit(chosen.map((i) => parts[i]))}
         >
           実行
         </button>

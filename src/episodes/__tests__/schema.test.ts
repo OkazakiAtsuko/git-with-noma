@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { episodes, parseEpisode } from '..';
-import type { CommandMiniwork, Episode, Panel } from '..';
+import type { CommandMiniwork, Episode, Issue, Panel } from '..';
 import type { Conflict, PullRequest } from '../../simulator';
 
 const scenario = readFileSync(new URL('../../../docs/scenario.md', import.meta.url), 'utf8');
@@ -48,7 +48,8 @@ describe.each(episodes.map((e) => [e.id, e] as const))('%s', (id, episode: Episo
         continue;
       }
       const cmd: CommandMiniwork = m;
-      for (const token of [cmd.answer, ...(cmd.alsoCorrect ?? [])].flat()) expect(cmd.parts, `${m.id}: ${token}`).toContain(token);
+      // branchParts の問題は、カードが状態で決まるので replay.test.ts で確かめる
+      if (!cmd.branchParts) for (const token of [cmd.answer, ...(cmd.alsoCorrect ?? [])].flat()) expect(cmd.parts, `${m.id}: ${token}`).toContain(token);
       for (const hint of cmd.onWrong ?? []) expect(hint.match).not.toEqual(cmd.answer);
     }
   });
@@ -99,6 +100,7 @@ describe('型に合わないデータは読み込まない', () => {
     ['commitIds がない', (e: Episode) => delete (e as Partial<Episode>).commitIds],
     ['ないコミットを指すブランチ', (e: Episode) => (e.initialRepo.branches.main = 'nope')],
     ['ないリポジトリへの切り替え', (e: Episode) => e.scenes.push({ type: 'event', repo: 'nope', run: [] })],
+    ['欄が足りない Issue', (e: Episode) => e.scenes.push({ type: 'event', issues: [{ number: 1 } as Issue], run: [] })],
     ['知らないパネル', (e: Episode) => (e.panels = ['movie' as Panel])],
     ['ない枠が正解の仕分け', (e: Episode) =>
       e.miniworks.push({ id: 'x', type: 'sort', prompt: 'x', bins: ['A', 'B'], cards: [{ text: 'x', answer: 'C', explanation: 'x' }] })],
@@ -120,10 +122,10 @@ describe('型に合わないデータは読み込まない', () => {
 describe('initialRepo の、省略できる項目', () => {
   const json = () => JSON.parse(JSON.stringify(episodes.find((e) => e.id === '2-6'))) as Episode;
   const added = {
-    remotes: { origin: { main: 'b5c6d7e' } },
-    remoteTracking: { 'origin/main': '7f8a9b0' },
+    remotes: { origin: { main: 'f60b8e5' } },
+    remoteTracking: { 'origin/main': '5c8a1d7' },
     merge: { branch: 'feature/1-leave-request', conflicts: { 休暇申請画面: { ours: 'a', theirs: 'b' } } },
-    reflog: [{ commitId: 'b5c6d7e', message: 'commit: 休暇申請画面を作成' }],
+    reflog: [{ commitId: 'f60b8e5', message: 'commit: 休暇申請画面を作成' }],
     pullRequests: [
       {
         number: 1,
