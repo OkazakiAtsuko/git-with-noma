@@ -17,8 +17,8 @@ export type CharacterImage = {
 };
 
 export const CHARACTER_IMAGES = {
-  野間: { file: 'character/noma.png', width: 1200, height: 1200, box: { left: 431, top: 335, right: 865, bottom: 922 } },
-  土井: { file: 'character/doi.png', width: 1200, height: 1200, box: { left: 432, top: 328, right: 879, bottom: 922 } },
+  野間: { file: 'character/noma.png', width: 1200, height: 1200, box: { left: 333, top: 334, right: 770, bottom: 924 } },
+  土井: { file: 'character/doi.png', width: 1200, height: 1200, box: { left: 428, top: 318, right: 883, bottom: 926 } },
   上司: { file: 'character/joshi.png', width: 1200, height: 1200, box: { left: 437, top: 305, right: 877, bottom: 972 } },
   // 以下は、まだ話し手としては使わないキャラ（台本に登場したら話し手の型に足す）
   営業: { file: 'character/eigyo.png', width: 1200, height: 1200, box: { left: 388, top: 148, right: 777, bottom: 1018 } },
