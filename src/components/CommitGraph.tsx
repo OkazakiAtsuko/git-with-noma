@@ -3,11 +3,11 @@ import { layoutGraph } from '../player/graphLayout';
 
 type Props = {
   repo: RepoState;
-  /** true ならブランチ名と「いまここ」を出さない（1-5） */
+  /** true ならブランチ名と「いまここ」を出さない（1章） */
   hideBranchNames: boolean;
 };
 
-const X0 = 24;
+const X0 = 60; // 左端の点のメモが切れない余白
 const DX = 130;
 const LANE_H = 90;
 const LABEL_H = 16;

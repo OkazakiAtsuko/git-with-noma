@@ -3,17 +3,18 @@
   "title": "commitしてみよう！",
   "initialRepo": {
     "workingTree": {
-      "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤する</button>"
+      "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+      "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>"
     },
     "staged": {
-      "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤</button>"
+      "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤</button>\n</div>"
     },
     "commits": {},
     "branches": {},
     "head": "main",
     "stash": []
   },
-  "commitIds": ["4b7d8e0", "a21c5f9"],
+  "commitIds": ["a21c5f9", "4b7d8e0"],
   "hideBranchNames": true,
   "scenes": [
     {

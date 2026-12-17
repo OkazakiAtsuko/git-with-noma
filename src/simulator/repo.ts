@@ -1,4 +1,7 @@
-import type { InitialRepo, RepoState } from './types';
+import type { Commit, InitialRepo, RepoState } from './types';
+
+/** コミットした人を省略したときの名前 */
+export const DEFAULT_AUTHOR = '野間';
 
 /** いまのブランチの先頭コミットID。コミットがまだなければ null */
 export function headCommitId(repo: RepoState): string | null {
@@ -54,8 +57,29 @@ export function untrackedFiles(repo: RepoState): string[] {
   return sortPaths(Object.keys(repo.workingTree).filter((path) => !isTracked(repo, path)));
 }
 
+/** 箱の中身。箱に入れていないファイルは、直前のコミットの中身（本物の git の index に当たる） */
+export function indexFiles(repo: RepoState): Record<string, string> {
+  return { ...headFiles(repo), ...repo.staged };
+}
+
+/** 作業フォルダの中身が、箱の中身（なければ直前のコミット）と違うファイル。作業フォルダから消えたものも含む */
+export function unstagedChanges(repo: RepoState): string[] {
+  const index = indexFiles(repo);
+  return inDataOrder(repo, Object.keys(index).filter((path) => repo.workingTree[path] !== index[path]));
+}
+
+/**
+ * ファイル名を、作業フォルダのデータに書いた順に並べる（status と diff の表示用）。
+ * 本物の git は名前順だが、台本の出力例に合わせている。作業フォルダにないものは最後に置く
+ */
+export function inDataOrder(repo: RepoState, paths: string[]): string[] {
+  const order = Object.keys(repo.workingTree);
+  const rank = (path: string) => (path in repo.workingTree ? order.indexOf(path) : order.length);
+  return [...paths].sort((a, b) => rank(a) - rank(b));
+}
+
 /** そのコミット自身と、parents をたどって届くすべての先祖 */
-function selfAndAncestors(repo: RepoState, commitId: string | null): Set<string> {
+export function selfAndAncestors(repo: RepoState, commitId: string | null): Set<string> {
   const found = new Set<string>();
   const queue = commitId === null ? [] : [commitId];
   for (const id of queue) {
@@ -92,7 +116,10 @@ export function addReflog(repo: RepoState, commitId: string, message: string): R
 
 /** 話データの initialRepo で省略された項目に「空」を補う */
 export function completeRepo(initial: InitialRepo): RepoState {
-  return { remotes: {}, remoteTracking: {}, merge: null, reflog: [], pullRequests: [], ...initial };
+  const commits = Object.fromEntries(
+    Object.entries(initial.commits).map(([id, c]): [string, Commit] => [id, { author: DEFAULT_AUTHOR, date: '', ...c }]),
+  );
+  return { remotes: {}, remoteTracking: {}, merge: null, reflog: [], pullRequests: [], ...initial, commits };
 }
 
 /**

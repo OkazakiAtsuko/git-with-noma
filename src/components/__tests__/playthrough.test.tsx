@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
- * 画面をクリックで操作して、4話を最後まで遊べることを確かめる。
- * 話の一覧から始め、台詞は「次へ」、選択は正解のボタン、コマンド組み立ては正解のカードを順にクリックして「実行」する。
+ * 画面をクリックで操作して、全話を最後まで遊べることを確かめる。
+ * 話の一覧から始め、台詞は「次へ」、選択は正解のボタン、コマンド組み立ては正解のカードを順にクリックして「実行」、
+ * 仕分けはカードを正解の枠にドラッグして「確認」する。
  * 途中で、各話の山場（間違いのヒント、グラフ、ファイルの前後、エラーが正解の問題）の表示も確かめる。
  */
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -30,6 +31,15 @@ function clickCard(miniwork: HTMLElement, text: string) {
   click(card);
 }
 
+/** 仕分けのカードを、枠にドラッグする */
+function dragCard(miniwork: HTMLElement, text: string, bin: string) {
+  const card = within(miniwork).getByText(text, { selector: '.sort-card-text' }).closest('.sort-card')!;
+  const target = within(miniwork).getByRole('group', { name: bin });
+  fireEvent.dragStart(card);
+  fireEvent.dragOver(target);
+  fireEvent.drop(target);
+}
+
 type Hooks = {
   /** ミニワークを解く前に呼ぶ（間違いを試すなど） */
   beforeSolve?: (id: string, miniwork: HTMLElement) => void;
@@ -51,6 +61,14 @@ function playToEnd(episode: Episode, hooks: Hooks = {}) {
       hooks.beforeSolve?.(id, miniwork);
       if (work.type === 'choice') {
         click(within(miniwork).getByRole('button', { name: work.answer }));
+      } else if (work.type === 'sort') {
+        for (const el of within(miniwork).getAllByTestId('sort-card')) {
+          if (el.getAttribute('draggable') === 'false') continue; // 正解して動かせなくなったカード
+          const card = work.cards.find((c) => el.querySelector('.sort-card-text')!.textContent!.replace(/^[○×] /, '') === c.text)!;
+          fireEvent.dragStart(el);
+          fireEvent.drop(within(miniwork).getByRole('group', { name: card.answer }));
+        }
+        click(within(miniwork).getByRole('button', { name: '確認' }));
       } else {
         for (const token of work.answer) clickCard(miniwork, token);
         click(within(miniwork).getByRole('button', { name: '実行' }));
@@ -72,12 +90,14 @@ function playToEnd(episode: Episode, hooks: Hooks = {}) {
 }
 
 /**
- * 立ち絵：野間は枠2、土井は枠3に立つ。台詞の話し手だけが上がって明るく、
+ * 立ち絵：野間は枠2、土井は枠3に立つ（1-1で上司が来ているあいだは、上司が枠1）。台詞の話し手だけが上がって明るく、
  * 地の文・ミニワーク・show などでは誰も話していない
  */
 function checkCast() {
   const figures = screen.getAllByRole('img').filter((el) => el.closest('.cast-figure'));
+  const boss = figures.length === 3 ? [['cast-frame-1', '上司']] : [];
   expect(figures.map((img) => [img.closest('[data-testid^="cast-frame-"]')!.getAttribute('data-testid'), img.getAttribute('alt')])).toEqual([
+    ...boss,
     ['cast-frame-2', '野間'],
     ['cast-frame-3', '土井'],
   ]);
@@ -91,23 +111,55 @@ let castChecks = 0;
 const terminalText = () => screen.getByTestId('terminal').textContent ?? '';
 const graphLabels = () => screen.queryAllByTestId('graph-label').map((l) => l.textContent);
 
-it('話の一覧から4話を順に最後まで遊べて、進み具合が保存される', () => {
+it('話の一覧から全話を順に最後まで遊べて、進み具合が保存される', () => {
   render(<App />);
-  const [ep13, ep15, ep22, ep26] = episodes;
+  const ep = (id: string) => episodes.find((e) => e.id === id)!;
+  const nextEpisode = (id: string) => {
+    click(screen.getByRole('button', { name: /次の話へ/ }));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain(`${id} `);
+  };
 
-  // 話の一覧：まだ何もクリアしていないので、1-3 に「つづき」
+  // 話の一覧：まだ何もクリアしていないので、1-1 に「つづき」
   expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
-    '1-3addしてみよう！つづき',
+    '1-1gitってなあに？つづき',
+    '1-2リポジトリとは？',
+    '1-3addしてみよう！',
+    '1-4状態と差分を確認してみよう！',
     '1-5commitしてみよう！',
+    '1-6履歴を見てみよう！',
+    '1-7コミットメッセージ',
+    '1-8コミットするタイミングっていつよ？',
     '2-2ブランチを切り替えよう！',
     '2-6ブランチのあれこれ',
   ]);
 
+  // ── 1-1 ──
+  click(screen.getByRole('button', { name: /1-1/ }));
+  expect(screen.queryByTestId('terminal')).toBeNull(); // 使わないパネルは出さない
+  expect(screen.queryByTestId('folders')).toBeNull(); // 共有フォルダを開くまでは出さない
+  playToEnd(ep('1-1'), {
+    beforeSolve: () => {
+      const folder = screen.getByRole('group', { name: '共有フォルダ' });
+      expect(within(folder).getAllByRole('listitem')).toHaveLength(6);
+      expect(folder.textContent).not.toContain('ボタンを大きくした'); // 作者メモは出さない
+    },
+  });
+  expect(JSON.parse(localStorage.getItem('git-with-noma:progress')!)).toEqual({ lastCleared: '1-1' });
+
+  // ── 1-2 ──
+  nextEpisode('1-2');
+  playToEnd(ep('1-2'), {
+    beforeSolve: (id) => {
+      if (id === '1-2-a') expect(screen.getByRole('group', { name: 'B' }).textContent).toContain('📁 .git');
+      if (id === '1-2-b') expect(screen.queryByTestId('folders')).toBeNull();
+    },
+  });
+
   // ── 1-3 ──
-  click(screen.getByRole('button', { name: /1-3/ }));
+  nextEpisode('1-3');
   expect(screen.getByText('土井')).toBeTruthy();
   expect(screen.queryByLabelText('コミットグラフ')).toBeNull(); // コミットがないのでグラフは出ない
-  playToEnd(ep13, {
+  playToEnd(ep('1-3'), {
     beforeSolve: (id, miniwork) => {
       if (id !== '1-3-a') return;
       // 落とし穴の『.』を選ぶとヒントが出て、状態は変わらない
@@ -126,15 +178,22 @@ it('話の一覧から4話を順に最後まで遊べて、進み具合が保存
       if (id === '1-3-a') expect(terminalText()).toContain('実行しました（表示はありません）');
     },
   });
-  expect(JSON.parse(localStorage.getItem('git-with-noma:progress')!)).toEqual({ lastCleared: '1-3' });
 
-  // ── 1-5（「次の話へ」から） ──
-  click(screen.getByRole('button', { name: /次の話へ/ }));
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('1-5 commitしてみよう！');
-  playToEnd(ep15, {
+  // ── 1-4 ──
+  nextEpisode('1-4');
+  playToEnd(ep('1-4'), {
+    afterSolve: (id) => {
+      if (id === '1-4-a') expect(terminalText()).toContain('Changes not staged for commit:\n\tmodified:   打刻画面');
+      if (id === '1-4-c') expect(terminalText()).toContain('+    <button>退勤する</button>');
+    },
+  });
+
+  // ── 1-5 ──
+  nextEpisode('1-5');
+  playToEnd(ep('1-5'), {
     afterSolve: (id) => {
       if (id === '1-5-a') {
-        expect(terminalText()).toContain('[main (root-commit) 4b7d8e0] ボタンを大きくした');
+        expect(terminalText()).toContain('[main (root-commit) a21c5f9] ボタンを大きくした');
         expect(screen.getAllByTestId('graph-node')).toHaveLength(1);
       }
       if (id === '1-5-c2') expect(screen.getAllByTestId('graph-node')).toHaveLength(2);
@@ -146,11 +205,67 @@ it('話の一覧から4話を順に最後まで遊べて、進み具合が保存
     },
   });
 
+  // ── 1-6 ──
+  nextEpisode('1-6');
+  playToEnd(ep('1-6'), {
+    afterSolve: (id) => {
+      if (id === '1-6-a') expect(terminalText()).toContain('commit 4b7d8e0\nAuthor: 野間\nDate:   12月10日 15:20');
+    },
+    beforeSolve: (id) => {
+      if (id === '1-6-a') return;
+      // 後半は、チームの履歴をグラフ（名札とメモ）とログ（Author と Date も）で並べて見せるだけ
+      expect(screen.queryByTestId('terminal')).toBeNull();
+      expect(screen.getAllByTestId('history-node').map((n) => n.textContent)).toContain('b04d7c8入力欄の幅を広げた');
+      expect(screen.getAllByTestId('history-node')).toHaveLength(5);
+      expect(screen.getByTestId('history').textContent).toContain('Author: 茂木\nDate:   12月9日 17:40');
+    },
+  });
+
+  // ── 1-7 ──
+  nextEpisode('1-7');
+  playToEnd(ep('1-7'), {
+    beforeSolve: (_, miniwork) => {
+      const check = () => within(miniwork).getByRole('button', { name: '確認' }) as HTMLButtonElement;
+      const cards = () => within(miniwork).getAllByTestId('sort-card').map((c) => c.textContent);
+      expect(check().disabled).toBe(true);
+      // 全部を「分かりやすいメモ」に入れて確認すると、カードごとに結果と解説が出る
+      const texts = cards() as string[];
+      for (const text of texts) dragCard(miniwork, text, '分かりやすいメモ');
+      click(check());
+      expect(cards()).toContain('× 修正何を直したか分からない');
+      expect(cards()).toContain('○ 入力欄の幅を広げた一つの変更を、短く書いている');
+      expect(within(miniwork).getByText('もう一度考えてみよう')).toBeTruthy();
+      expect(nextButton()).toBeNull();
+      expect(check().disabled).toBe(true); // 何も動かさずに、もう一度は確認できない
+      // 動かしたカードの結果は消える（残りは playToEnd が正解の枠に入れ直す）
+      dragCard(miniwork, '修正', '分かりにくいメモ');
+      expect(cards()).toContain('修正');
+    },
+  });
+
+  // ── 1-8 ──
+  nextEpisode('1-8');
+  const points: number[] = [];
+  playToEnd(ep('1-8'), {
+    beforeSolve: (id, miniwork) => {
+      if (id !== '1-8-b1') return;
+      for (const t of ['git', 'add', '.']) clickCard(miniwork, t);
+      click(within(miniwork).getByRole('button', { name: '実行' }));
+      expect(within(miniwork).getByText(/目的ごとに分けられない/)).toBeTruthy();
+      click(within(miniwork).getByRole('button', { name: 'クリア' }));
+    },
+    afterSolve: () => {
+      points.push(screen.getAllByTestId('graph-node').length);
+      expect(graphLabels()).toEqual([]);
+    },
+  });
+  expect(points).toEqual([3, 3, 4, 4, 5, 5, 6]); // コミットのたびに点が1つずつ増える
+
   // ── 2-2 ──
-  click(screen.getByRole('button', { name: /次の話へ/ }));
+  nextEpisode('2-2');
   expect(graphLabels()).toEqual(['main ← いまここ', 'leave-request']);
   let sawCompare = false;
-  playToEnd(ep22, {
+  playToEnd(ep('2-2'), {
     afterSolve: (id) => {
       if (id === '2-2-a') expect(graphLabels()).toEqual(['main', 'leave-request ← いまここ']);
     },
@@ -168,8 +283,8 @@ it('話の一覧から4話を順に最後まで遊べて、進み具合が保存
   expect(sawCompare).toBe(true);
 
   // ── 2-6 ──
-  click(screen.getByRole('button', { name: /次の話へ/ }));
-  playToEnd(ep26, {
+  nextEpisode('2-6');
+  playToEnd(ep('2-6'), {
     afterSolve: (id) => {
       if (id === '2-6-a') expect(terminalText()).toContain('* main');
       if (id === '2-6-e') {
@@ -181,9 +296,9 @@ it('話の一覧から4話を順に最後まで遊べて、進み具合が保存
   });
   expect(screen.queryByRole('button', { name: /次の話へ/ })).toBeNull(); // 最後の話
 
-  // 一覧に戻ると、4話とも「済」
+  // 一覧に戻ると、全部に「済」
   click(screen.getByRole('button', { name: '話の一覧へ' }));
-  expect(screen.getAllByText('済')).toHaveLength(4);
+  expect(screen.getAllByText('済')).toHaveLength(episodes.length);
   expect(JSON.parse(localStorage.getItem('git-with-noma:progress')!)).toEqual({ lastCleared: '2-6' });
   // 台詞・show などの場面ごとに、立ち絵を確かめた
   expect(castChecks).toBeGreaterThan(100);
@@ -208,12 +323,12 @@ it('話し手が cast にいないときは、立たせずに台詞だけ出し�
 it('保存された進み具合を読み込み、途中の話から選んで遊べる', () => {
   localStorage.setItem('git-with-noma:progress', JSON.stringify({ lastCleared: '1-5' }));
   render(<App />);
-  expect(screen.getAllByText('済')).toHaveLength(2);
-  expect(screen.getByRole('button', { name: /2-2/ }).textContent).toContain('つづき');
+  expect(screen.getAllByText('済')).toHaveLength(5); // 1-1〜1-5
+  expect(screen.getByRole('button', { name: /1-6/ }).textContent).toContain('つづき');
 
   click(screen.getByRole('button', { name: /2-6/ }));
-  playToEnd(episodes[3]);
+  playToEnd(episodes.find((e) => e.id === '2-6')!);
   click(screen.getByRole('button', { name: '話の一覧へ' }));
   // 2-6 をクリアしたので、そこまで進んだことになる
-  expect(screen.getAllByText('済')).toHaveLength(4);
+  expect(screen.getAllByText('済')).toHaveLength(episodes.length);
 });

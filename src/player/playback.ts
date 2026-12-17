@@ -1,8 +1,8 @@
 /**
  * 話データの scenes を順に再生する。画面（React）に依存しない純粋な関数。
- * 画面は PlayerState を表示し、操作に応じて advance / answerChoice / submitCommand を呼ぶ。
+ * 画面は PlayerState を表示し、操作に応じて advance / answerChoice / submitCommand / submitSort を呼ぶ。
  */
-import type { ChoiceMiniwork, CommandMiniwork, Episode, Miniwork, Scene } from '../episodes';
+import type { ChoiceMiniwork, CommandMiniwork, Episode, Folder, Miniwork, Panel, Scene } from '../episodes';
 import { UNSUPPORTED_MESSAGE, createSession, execute, writeFile } from '../simulator';
 import type { ExecStatus, Session } from '../simulator';
 
@@ -15,9 +15,15 @@ export type TerminalEntry =
   /** 問題の開始時に状態を戻したことの知らせ */
   | { kind: 'note'; text: string };
 
+/** 仕分けのカード1枚の答え合わせ。bin は、確認したときに入れていた枠 */
+export type SortResult = { bin: string; correct: boolean };
+
+/** sort は仕分けのときだけある（cards と同じ順）。解説はカードごとに出すので、全体の explanation はない */
 export type Feedback =
-  | { correct: true; explanation: string; errorExpected?: boolean }
-  | { correct: false; message: string };
+  | { correct: true; explanation?: string; errorExpected?: boolean; sort?: SortResult[] }
+  | { correct: false; message: string; sort?: SortResult[] };
+
+const DEFAULT_PANELS: Panel[] = ['graph', 'terminal', 'files'];
 
 export type PlayerState = {
   episode: Episode;
@@ -26,6 +32,10 @@ export type PlayerState = {
   lineIndex: number;
   session: Session;
   terminal: TerminalEntry[];
+  /** 右側に出すパネル */
+  panels: Panel[];
+  /** folders パネルに並べるフォルダ */
+  folders: Folder[];
   /** 直前にコマンドを実行する前の作業フォルダと、そのコマンド（show files の compare で使う） */
   previous: { workingTree: Record<string, string>; command: string } | null;
   /** いまのミニワークの結果（正解するまで、最後に答えたものの結果） */
@@ -85,6 +95,12 @@ function enter(state: PlayerState, index: number): PlayerState {
       }
       return s;
     }
+    if (scene.repo !== undefined) {
+      const other = s.episode.repos?.[scene.repo];
+      if (!other) throw new Error(`リポジトリ ${scene.repo} がありません`);
+      s = { ...s, session: createSession(other), previous: null };
+    }
+    s = { ...s, panels: scene.panels ?? s.panels, folders: scene.folders ?? s.folders };
     let repo = s.session.repo;
     for (const [path, content] of Object.entries(scene.edit ?? {})) {
       repo = writeFile(repo, path, content);
@@ -104,6 +120,8 @@ export function startEpisode(episode: Episode): PlayerState {
       lineIndex: 0,
       session: initialSession(episode),
       terminal: [],
+      panels: episode.panels ?? DEFAULT_PANELS,
+      folders: [],
       previous: null,
       feedback: null,
       done: false,
@@ -141,6 +159,21 @@ export function answerChoice(state: PlayerState, option: string): PlayerState {
   return { ...state, feedback };
 }
 
+/** 仕分けの「確認」。placements は、cards と同じ順の、入れた枠の名前。全部入れ終えるまでは答え合わせをしない */
+export function submitSort(state: PlayerState, placements: (string | null)[]): PlayerState {
+  const work = currentMiniwork(state);
+  if (work?.type !== 'sort' || state.feedback?.correct) return state;
+  const sort = work.cards.flatMap((card, i): SortResult[] => {
+    const bin = placements[i] ?? null;
+    return bin === null ? [] : [{ bin, correct: bin === card.answer }];
+  });
+  if (sort.length < work.cards.length) return state;
+  const feedback: Feedback = sort.every((r) => r.correct)
+    ? { correct: true, sort }
+    : { correct: false, message: TRY_AGAIN_MESSAGE, sort };
+  return { ...state, feedback };
+}
+
 const sameTokens = (a: string[], b: string[]) => a.length === b.length && a.every((t, i) => t === b[i]);
 
 /** 画面に出すコマンドの文字列。-m の次のカード（コミットのメモ）はダブルクォートで囲む */
@@ -150,7 +183,7 @@ export function formatCommand(tokens: string[]): string {
 
 /**
  * コマンド組み立ての「実行」。
- * 正解（answer と一致）なら、シミュレーターで実行して状態とターミナルを更新する。
+ * 正解（answer か alsoCorrect のどれかと一致）なら、シミュレーターで実行して状態とターミナルを更新する。
  * 不正解なら実行せず（状態は変えない）、ヒントを返す。
  */
 export function submitCommand(state: PlayerState, tokens: string[]): PlayerState {
@@ -158,7 +191,7 @@ export function submitCommand(state: PlayerState, tokens: string[]): PlayerState
   if (work?.type !== 'command' || state.feedback?.correct) return state;
   const cmd: CommandMiniwork = work;
 
-  if (sameTokens(tokens, cmd.answer)) {
+  if ([cmd.answer, ...(cmd.alsoCorrect ?? [])].some((answer) => sameTokens(tokens, answer))) {
     const next = runCommand(state, formatCommand(tokens), tokens);
     return {
       ...next,

@@ -65,6 +65,8 @@ describe('git switch の上書きエラー（2-6 e）', () => {
           y000002: {
             id: 'y000002',
             message: '休暇申請画面を作成',
+            author: '野間',
+            date: '',
             parents: ['x000001'],
             files: { ...repo.commits.x000001.files, 休暇申請画面: 休暇申請画面.作りかけ },
           },
@@ -218,8 +220,8 @@ describe('git stash / git stash pop', () => {
 describe('対応していないコマンド', () => {
   it.each([
     [['git', 'init']],
-    [['git', 'log']],
-    [['git', 'diff']],
+    [['git', 'log', '--oneline']],
+    [['git', 'diff', '--staged']],
     [['git', 'branch', 'leave-request']],
     [['git', 'branch', '-m', 'a', 'b']],
     [['git', 'branch', '-D', 'feature/1-leave-request']],

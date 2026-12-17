@@ -112,8 +112,8 @@ describe('reflog', () => {
     s = execute(s, 'git add .').session;
     s = execute(s, 'git commit -m "2つ目"').session;
     expect(s.repo.reflog).toEqual([
-      { commitId: 'a21c5f9', message: 'commit: 2つ目' },
-      { commitId: '4b7d8e0', message: 'commit (initial): 1つ目' },
+      { commitId: '4b7d8e0', message: 'commit: 2つ目' },
+      { commitId: 'a21c5f9', message: 'commit (initial): 1つ目' },
     ]);
   });
 

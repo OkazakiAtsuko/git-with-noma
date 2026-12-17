@@ -12,6 +12,7 @@ import {
   formatCommand,
   startEpisode,
   submitCommand,
+  submitSort,
 } from '../playback';
 import type { PlayerState } from '../playback';
 
@@ -24,7 +25,9 @@ function playUntil(episode: Episode, miniworkId: string | null): PlayerState {
     const work = currentMiniwork(s);
     if (work && work.id === miniworkId && !s.feedback?.correct) return s;
     if (work && !s.feedback?.correct) {
-      s = work.type === 'choice' ? answerChoice(s, work.answer) : submitCommand(s, work.answer);
+      if (work.type === 'choice') s = answerChoice(s, work.answer);
+      else if (work.type === 'sort') s = submitSort(s, work.cards.map((c) => c.answer));
+      else s = submitCommand(s, work.answer);
     }
     s = advance(s);
   }
@@ -106,6 +109,52 @@ describe('選択の判定', () => {
     const s = playUntil(byId('1-5'), '1-5-b');
     expect(answerChoice(s, '入っている').feedback).toEqual({ correct: false, message: TRY_AGAIN_MESSAGE });
     expect(answerChoice(s, '入っていない').feedback).toMatchObject({ correct: true });
+  });
+});
+
+describe('仕分けの判定', () => {
+  const start = () => playUntil(byId('1-7'), '1-7-a');
+  const work = byId('1-7').miniworks[0];
+  const answers = work.type === 'sort' ? work.cards.map((c) => c.answer) : [];
+
+  it('全部入れ終えるまでは、答え合わせをしない', () => {
+    const s = start();
+    expect(submitSort(s, [null, ...answers.slice(1)])).toBe(s);
+  });
+
+  it('1枚でも違えば進めず、カードごとの結果が分かる', () => {
+    const wrongBin = '分かりやすいメモ';
+    const s = submitSort(start(), [wrongBin, ...answers.slice(1)]);
+    expect(s.feedback).toMatchObject({ correct: false, message: TRY_AGAIN_MESSAGE });
+    expect(s.feedback?.sort?.map((r) => r.correct)).toEqual([false, ...answers.slice(1).map(() => true)]);
+    expect(canAdvance(s)).toBe(false);
+  });
+
+  it('全部合えば進める', () => {
+    expect(canAdvance(submitSort(start(), answers))).toBe(true);
+  });
+});
+
+describe('1章で足したもの', () => {
+  it('alsoCorrect：1-8 は、ファイル名の順が逆でも正解。組み立てたとおりに実行する', () => {
+    const s = submitCommand(playUntil(byId('1-8'), '1-8-b1'), ['git', 'add', '勤務表画面', '打刻画面']);
+    expect(s.feedback?.correct).toBe(true);
+    expect(s.terminal.at(-1)).toMatchObject({ command: 'git add 勤務表画面 打刻画面' });
+    expect(Object.keys(s.session.repo.staged).sort()).toEqual(['勤務表画面', '打刻画面'].sort());
+  });
+
+  it('1-8 で git add . を組み立てると、目的ごとに分けられないと教え、実行しない', () => {
+    const before = playUntil(byId('1-8'), '1-8-b1');
+    const s = submitCommand(before, ['git', 'add', '.']);
+    expect(s.feedback).toMatchObject({ correct: false, message: expect.stringContaining('目的ごとに分けられない') });
+    expect(s.session).toBe(before.session);
+  });
+
+  it('event の repo と panels：1-6 の後半は、チームのリポジトリを履歴だけで見る', () => {
+    expect(playUntil(byId('1-6'), '1-6-a').panels).toEqual(['graph', 'terminal', 'files']);
+    const s = playUntil(byId('1-6'), '1-6-b');
+    expect(s.session.repo).toBe(byId('1-6').repos!['チーム']);
+    expect(s.panels).toEqual(['history']);
   });
 });
 

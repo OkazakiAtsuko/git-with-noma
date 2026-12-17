@@ -318,7 +318,7 @@ code {
 
 /* ターミナル */
 .terminal {
-  max-height: 260px;
+  max-height: 360px;
   overflow: auto;
   padding: 8px 10px;
   background: var(--term-bg);
@@ -381,6 +381,120 @@ code {
 .files-empty {
   color: var(--muted);
   font-size: 13px;
+}
+
+/* 仕分け */
+.sort-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 52px;
+  margin-bottom: 12px;
+}
+.sort-bins {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.sort-bin {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 140px;
+  padding: 8px 10px;
+  border: 2px dashed var(--border);
+  border-radius: 8px;
+}
+.sort-bin.is-over {
+  border-color: var(--accent);
+  background: #f1f4fb;
+}
+.sort-bin h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.sort-card {
+  padding: 6px 10px;
+  font-size: 14px;
+  background: #f1f4fb;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: grab;
+  user-select: none;
+}
+.sort-card.is-locked {
+  cursor: default;
+}
+.sort-card.is-correct {
+  background: #e7f5ec;
+  border-color: var(--ok);
+}
+.sort-card.is-wrong {
+  background: #fbeceb;
+  border-color: var(--ng);
+}
+.sort-card-mark {
+  font-weight: bold;
+}
+.sort-card-explanation {
+  font-size: 12px;
+  color: var(--muted);
+}
+.sort-hint {
+  align-self: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* フォルダの一覧 */
+.folders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.folder {
+  flex: 1;
+  min-width: 150px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.folder h4 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.folder ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+}
+.folder li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.folder-memo {
+  color: var(--muted);
+}
+
+/* 履歴（グラフとログを並べる） */
+.history {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.history-message {
+  font-size: 13px;
+  fill: var(--text);
+}
+.history-log {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px; /* HistoryView の LINE_H と同じ */
+  white-space: pre;
+  overflow-x: auto;
 }
 
 /* dev 用の立ち絵の確認ページ */

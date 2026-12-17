@@ -18,12 +18,17 @@ export type RepoState = {
  * （補うのは completeRepo）
  */
 type OptionalInInitialRepo = 'remotes' | 'remoteTracking' | 'merge' | 'reflog' | 'pullRequests';
-export type InitialRepo = Omit<RepoState, OptionalInInitialRepo> &
-  Partial<Pick<RepoState, OptionalInInitialRepo>>;
+export type InitialRepo = Omit<RepoState, OptionalInInitialRepo | 'commits'> &
+  Partial<Pick<RepoState, OptionalInInitialRepo>> & { commits: Record<string, InitialCommit> };
+
+/** 話データに書くコミット。author を省略すると「野間」、date を省略すると空になる */
+export type InitialCommit = Omit<Commit, 'author' | 'date'> & Partial<Pick<Commit, 'author' | 'date'>>;
 
 export type Commit = {
   id: string; // 話データで決めた値を順に使う（ハッシュ計算はしない）
   message: string;
+  author: string;
+  date: string; // 台本の表示どおりの文字列（例：12月10日 15:20）。計算や並べ替えには使わない
   parents: string[]; // 親のコミットID。最初のコミットは空、mergeのコミットは2つ（1つ目が、mergeしたときにいた側）
   files: Record<string, string>; // その時点のファイルと中身
 };

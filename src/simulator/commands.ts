@@ -1,4 +1,5 @@
 import {
+  DEFAULT_AUTHOR,
   addReflog,
   headCommitId,
   headFiles,
@@ -23,19 +24,16 @@ const fail = (session: Session, output: string): ExecResult => ({ session, outpu
 const withRepo = (session: Session, repo: RepoState): Session => ({ ...session, repo });
 
 /**
- * status と、commit できなかったときに出る要約。
- * 本物の git が出す「箱の中／箱の外／まだ知らない」のファイルの塊は試作の対象外なので省き、
- * 1行目（On branch）と最後の1行だけを出す。
+ * 箱が空で commit できなかったときに出る要約。
+ * 本物の git は status と同じファイルの塊も出すが、簡略にして1行目（On branch）と最後の1行だけを出す。
  */
-function summary(repo: RepoState, unbornLabel: 'No commits yet' | 'Initial commit'): string {
+function nothingToCommit(repo: RepoState): string {
   const lines = [`On branch ${repo.head}`];
   const unborn = headCommitId(repo) === null;
-  if (unborn) lines.push('', unbornLabel, '');
+  if (unborn) lines.push('', 'Initial commit', '');
 
-  let tail: string | null;
-  if (stagedChanges(repo).length > 0) {
-    tail = null; // 本物の git も、箱の中に変更があるときは最後の1行を出さない
-  } else if (localChanges(repo).length > 0) {
+  let tail: string;
+  if (localChanges(repo).length > 0) {
     tail = 'no changes added to commit (use "git add" and/or "git commit -a")';
   } else if (untrackedFiles(repo).length > 0) {
     tail = 'nothing added to commit but untracked files present (use "git add" to track)';
@@ -44,8 +42,8 @@ function summary(repo: RepoState, unbornLabel: 'No commits yet' | 'Initial commi
   } else {
     tail = 'nothing to commit, working tree clean';
   }
-  if (tail !== null) lines.push(tail);
-  return lines.join('\n').trimEnd();
+  lines.push(tail);
+  return lines.join('\n');
 }
 
 // git add ファイル名… / git add .
@@ -96,7 +94,7 @@ export function add(session: Session, paths: string[]): ExecResult {
 export function commit(session: Session, message: string): ExecResult {
   const { repo } = session;
   if (stagedChanges(repo).length === 0) {
-    return fail(session, summary(repo, 'Initial commit'));
+    return fail(session, nothingToCommit(repo));
   }
 
   const [id, ...restIds] = session.commitIds;
@@ -109,20 +107,16 @@ export function commit(session: Session, message: string): ExecResult {
 
   const parent = headCommitId(repo);
   const files = { ...filesAt(repo, parent), ...repo.staged };
+  const parents = parent === null ? [] : [parent];
   const nextRepo: RepoState = {
     ...repo,
     staged: {},
-    commits: { ...repo.commits, [id]: { id, message, parents: parent === null ? [] : [parent], files } },
+    commits: { ...repo.commits, [id]: { id, message, author: DEFAULT_AUTHOR, date: '', parents, files } },
     branches: { ...repo.branches, [repo.head]: id },
   };
   const root = parent === null ? ' (root-commit)' : '';
   const reflogMessage = `commit${parent === null ? ' (initial)' : ''}: ${message}`;
   return ok({ repo: addReflog(nextRepo, id, reflogMessage), commitIds: restIds }, `[${repo.head}${root} ${id}] ${message}`);
-}
-
-// git status
-export function status(session: Session): ExecResult {
-  return ok(session, summary(session.repo, 'No commits yet'));
 }
 
 // git switch ブランチ名

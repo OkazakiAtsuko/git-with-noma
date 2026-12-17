@@ -3,7 +3,7 @@
   "title": "ブランチのあれこれ",
   "initialRepo": {
     "workingTree": {
-      "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤する</button>",
+      "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
       "勤務表画面": "<table>勤務表</table>",
       "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>"
     },
@@ -14,7 +14,7 @@
         "message": "打刻画面を作成",
         "parents": [],
         "files": {
-          "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤する</button>"
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>"
         }
       },
       "7f8a9b0": {
@@ -22,7 +22,7 @@
         "message": "勤務表画面を作成",
         "parents": ["3c1d2e4"],
         "files": {
-          "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤する</button>",
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
           "勤務表画面": "<table>勤務表</table>"
         }
       },
@@ -31,7 +31,7 @@
         "message": "休暇申請画面を作成",
         "parents": ["7f8a9b0"],
         "files": {
-          "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤する</button>",
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
           "勤務表画面": "<table>勤務表</table>",
           "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>"
         }
@@ -41,7 +41,7 @@
         "message": "休暇申請画面に日付の入力欄を追加",
         "parents": ["b5c6d7e"],
         "files": {
-          "打刻画面": "<button class=\"large\">出勤する</button>\n<button class=\"large\">退勤する</button>",
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
           "勤務表画面": "<table>勤務表</table>",
           "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input type=\"date\">\n</form>"
         }

@@ -1,0 +1,118 @@
+{
+  "id": "1-4",
+  "title": "状態と差分を確認してみよう！",
+  "initialRepo": {
+    "workingTree": {
+      "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+      "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>"
+    },
+    "staged": {
+      "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤</button>\n</div>"
+    },
+    "commits": {},
+    "branches": {},
+    "head": "main",
+    "stash": []
+  },
+  "commitIds": [],
+  "hideBranchNames": true,
+  "scenes": [
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "野間", "text": "土井先輩、さっきのaddなんすけど、本当に箱に入ったんすかね……？" },
+        { "speaker": "土井", "text": "それを確かめるのが、statusというコマンドだ" },
+        { "speaker": "土井", "text": "今、どのファイルがどういう状態かを教えてくれる" },
+        { "speaker": "野間", "text": "状態、で、確認で、安心できる感じっすね！" },
+        { "speaker": "土井", "text": "ついでにもう一つ。野間は、箱に入れたあとで『打刻画面』を少し直そうか" },
+        { "speaker": "土井", "text": "『退勤』ボタンの文言を、『退勤する』に変えよう" },
+        { "speaker": "野間", "text": "了解っす！ ……直したっす！" }
+      ]
+    },
+    { "type": "miniwork", "id": "1-4-a" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "できたっす！ 画面に、文字がいっぱい出たっすよ！" }
+      ]
+    },
+    { "type": "show", "what": "terminal" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "うわ、長いっす。読めないっす……" },
+        { "speaker": "土井", "text": "焦らないで。三つのかたまりに分かれているだけだよ" },
+        { "speaker": "土井", "text": "一つ目の『Changes to be committed』は、箱に入っているもの" },
+        { "speaker": "土井", "text": "二つ目の『Changes not staged for commit』は、箱に入れたあとで、さらに変えたもの。箱の外にある変更だ" },
+        { "speaker": "土井", "text": "三つ目の『Untracked files』は、gitがまだ知らないファイル。休暇申請画面が、これだ" },
+        { "speaker": "野間", "text": "箱の中と、箱の外と、まだ知らないの、三つっすね！" },
+        { "speaker": "土井", "text": "その通りだ" },
+        { "speaker": "野間", "text": "あれ？ 打刻画面が、箱の中にも、箱の外にも出てるっす" },
+        { "speaker": "土井", "text": "箱に入れたのは、その時点の打刻画面だからだ。そのあとで直した分は、箱に入っていない" },
+        { "speaker": "野間", "text": "なるほど……入れたあとで直したら、直した分は別になるんすね！" },
+        { "speaker": "土井", "text": "次に、何を直したかを確かめよう。それがdiffだ" },
+        { "speaker": "野間", "text": "差分っすね！" },
+        { "speaker": "土井", "text": "そうだよ。箱の外にある変更の、中身を見せてくれる" }
+      ]
+    },
+    { "type": "miniwork", "id": "1-4-b" },
+    { "type": "miniwork", "id": "1-4-c" },
+    { "type": "miniwork", "id": "1-4-d" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "できたっす！ ……なんか、行の先頭に、マイナスとプラスがついてるっす" }
+      ]
+    },
+    { "type": "show", "what": "terminal" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "土井", "text": "マイナスは、消えた行。プラスは、増えた行だよ" },
+        { "speaker": "野間", "text": "『退勤』が消えて、『退勤する』が増えた。つまり、文言を変えた、ってことっすね！" },
+        { "speaker": "土井", "text": "そうだね。何を変えたのかが、ひと目で分かるだろう" },
+        { "speaker": "野間", "text": "分かるっす！ 『何を変えたのか分からない』って困ってたやつが、解決したっす！" },
+        { "speaker": "土井", "text": "statusで状態を見て、diffで中身を見る。この二つは、これから何度も使うことになる" },
+        { "speaker": "土井", "text": "確認もできたし、準備は整った。次は、箱に入れたものを、いよいよ記録する番だ" },
+        { "speaker": "野間", "text": "ついに、記録っすね！ ドキドキで、わくわくで、ちょっと緊張する感じっす！" }
+      ]
+    }
+  ],
+  "miniworks": [
+    {
+      "id": "1-4-a",
+      "type": "command",
+      "prompt": "今の状態を確かめよう",
+      "parts": ["git", "status", "diff", "add", "commit"],
+      "answer": ["git", "status"],
+      "resetRepo": false,
+      "explanation": "status は、どのファイルがどういう状態かを教えてくれる"
+    },
+    {
+      "id": "1-4-b",
+      "type": "choice",
+      "prompt": "箱の外に、あとから直した変更があるファイルはどれ？",
+      "options": ["打刻画面", "休暇申請画面", "どちらもない"],
+      "answer": "打刻画面",
+      "explanation": "『Changes not staged for commit』に出ているファイル。休暇申請画面は『Untracked files』で、gitがまだ知らないファイル"
+    },
+    {
+      "id": "1-4-c",
+      "type": "command",
+      "prompt": "箱の外にある変更の中身を見よう",
+      "parts": ["git", "status", "diff", "add", "commit"],
+      "answer": ["git", "diff"],
+      "resetRepo": false,
+      "explanation": "diff は、箱の外にある変更の中身（何がどう変わったか）を見せてくれる"
+    },
+    {
+      "id": "1-4-d",
+      "type": "choice",
+      "prompt": "この差分で、何が変わった？",
+      "options": ["退勤ボタンの文言が変わった", "退勤ボタンが消えた", "出勤ボタンの文言が変わった"],
+      "answer": "退勤ボタンの文言が変わった",
+      "explanation": "マイナスの行が消えた行、プラスの行が増えた行。『退勤』が『退勤する』に変わった"
+    }
+  ]
+}

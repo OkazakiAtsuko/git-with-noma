@@ -3,7 +3,7 @@
   "title": "addしてみよう！",
   "initialRepo": {
     "workingTree": {
-      "打刻画面": "<button>出勤する</button>\n<button>退勤</button>",
+      "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤</button>\n</div>",
       "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>"
     },
     "staged": {},

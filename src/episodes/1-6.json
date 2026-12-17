@@ -1,0 +1,211 @@
+{
+  "id": "1-6",
+  "title": "履歴を見てみよう！",
+  "initialRepo": {
+    "workingTree": {
+      "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+      "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>"
+    },
+    "staged": {},
+    "commits": {
+      "a21c5f9": {
+        "id": "a21c5f9",
+        "message": "ボタンを大きくした",
+        "author": "野間",
+        "date": "12月10日 15:10",
+        "parents": [],
+        "files": {
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤</button>\n</div>"
+        }
+      },
+      "4b7d8e0": {
+        "id": "4b7d8e0",
+        "message": "退勤ボタンの文言を変更",
+        "author": "野間",
+        "date": "12月10日 15:20",
+        "parents": ["a21c5f9"],
+        "files": {
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>"
+        }
+      }
+    },
+    "branches": {
+      "main": "4b7d8e0"
+    },
+    "head": "main",
+    "stash": []
+  },
+  "repos": {
+    "チーム": {
+      "workingTree": {
+        "打刻画面": "<button>出勤する</button>\n<button class=\"blue\">退勤</button>\n<input class=\"wide\">",
+        "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>"
+      },
+      "staged": {},
+      "commits": {
+        "e92a1f3": {
+          "id": "e92a1f3",
+          "message": "打刻画面を作成",
+          "author": "土井",
+          "date": "12月8日 10:05",
+          "parents": [],
+          "files": {
+            "打刻画面": "<button>出勤</button>\n<button class=\"gray\">退勤</button>\n<input>"
+          }
+        },
+        "b04d7c8": {
+          "id": "b04d7c8",
+          "message": "入力欄の幅を広げた",
+          "author": "茂木",
+          "date": "12月8日 16:00",
+          "parents": ["e92a1f3"],
+          "files": {
+            "打刻画面": "<button>出勤</button>\n<button class=\"gray\">退勤</button>\n<input class=\"wide\">"
+          }
+        },
+        "3a9f60e": {
+          "id": "3a9f60e",
+          "message": "出勤ボタンの文言を変更",
+          "author": "土井",
+          "date": "12月9日 11:25",
+          "parents": ["b04d7c8"],
+          "files": {
+            "打刻画面": "<button>出勤する</button>\n<button class=\"gray\">退勤</button>\n<input class=\"wide\">"
+          }
+        },
+        "c58b2d1": {
+          "id": "c58b2d1",
+          "message": "退勤ボタンの色を変更",
+          "author": "土井",
+          "date": "12月9日 15:10",
+          "parents": ["3a9f60e"],
+          "files": {
+            "打刻画面": "<button>出勤する</button>\n<button class=\"blue\">退勤</button>\n<input class=\"wide\">"
+          }
+        },
+        "7e1c9a4": {
+          "id": "7e1c9a4",
+          "message": "休暇申請の画面を追加",
+          "author": "茂木",
+          "date": "12月9日 17:40",
+          "parents": ["c58b2d1"],
+          "files": {
+            "打刻画面": "<button>出勤する</button>\n<button class=\"blue\">退勤</button>\n<input class=\"wide\">",
+            "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>"
+          }
+        }
+      },
+      "branches": {
+        "main": "7e1c9a4"
+      },
+      "head": "main",
+      "stash": []
+    }
+  },
+  "commitIds": [],
+  "hideBranchNames": true,
+  "scenes": [
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "野間", "text": "点が二つで、記録もできて、安心な感じっす！ でも先輩、この点って、どうやって中身を見るんすか？" },
+        { "speaker": "土井", "text": "いい質問だね。記録した履歴を見るコマンドがある。logというんだけど" }
+      ]
+    },
+    { "type": "command", "text": "git log" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "ログっすね。やってみるっす！" }
+      ]
+    },
+    { "type": "miniwork", "id": "1-6-a" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "地の文", "text": "野間はコマンドを打ちました。画面に、記録が新しい順に並びます。" }
+      ]
+    },
+    { "type": "show", "what": "terminal" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "おお、増えた順に、こうやって見えるんすね！" },
+        { "speaker": "土井", "text": "一つの記録には、四つの情報がついている。読んでみよう" },
+        { "speaker": "野間", "text": "えっと……『commit』の後ろの英数字、『Author』の後ろに名前、『Date』の後ろに日時、あとはメモっすね！" },
+        { "speaker": "土井", "text": "その通りだね。英数字は、その記録の名札と思えばいい。記録ごとに違う" },
+        { "speaker": "野間", "text": "名札で、目印で、一意な感じっすね！" },
+        { "speaker": "野間", "text": "あっ！ この『ボタンを大きくした』っていう記録、上司が『戻して』って言ってたところっすね！" },
+        { "speaker": "土井", "text": "そうだな。ファイル名と違って、メモと名札があるから、すぐに探せる" },
+        { "speaker": "野間", "text": "前、一緒に見た、あのファイル一覧とは大違いっす！" },
+        { "speaker": "土井", "text": "野間の履歴はまだ二つだけだな。次は、量がある履歴で練習しよう" },
+        { "speaker": "土井", "text": "僕たちの勤怠管理システムのリポジトリの履歴だよ" },
+        { "speaker": "野間", "text": "本物の開発の履歴っすか！ 緊張するっすね……" },
+        { "speaker": "土井", "text": "見るだけだよ。壊したりしないから、安心して読めばいい" }
+      ]
+    },
+    { "type": "event", "repo": "チーム", "panels": ["history"], "run": [] },
+    { "type": "show", "what": "history" },
+    { "type": "miniwork", "id": "1-6-b" },
+    { "type": "miniwork", "id": "1-6-c" },
+    { "type": "miniwork", "id": "1-6-d" },
+    { "type": "miniwork", "id": "1-6-e" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "できたっす！ いつ、誰が、何をしたかが、履歴から全部分かったっす！" },
+        { "speaker": "土井", "text": "そうだな。最初に言った、三つの困りごとを思い出してみよう" },
+        { "speaker": "野間", "text": "最新が分からないも、何を変えたか分からないも、もう解決したっすね！" },
+        { "speaker": "土井", "text": "残るのは、『前の状態に戻せない』だけだな。これは、あとに教える" },
+        { "speaker": "野間", "text": "楽しみにしてるっす！" },
+        { "speaker": "土井", "text": "ところで、履歴を見て思ったことはあるかい？" },
+        { "speaker": "野間", "text": "えっと……メモの書き方で、読みやすさが全然違う気がしたっす" },
+        { "speaker": "土井", "text": "いい目をしているね。その話は、次にしよう" }
+      ]
+    }
+  ],
+  "miniworks": [
+    {
+      "id": "1-6-a",
+      "type": "command",
+      "prompt": "野間の履歴を見るコマンドを組み立てよう",
+      "parts": ["git", "log", "status", "diff"],
+      "answer": ["git", "log"],
+      "resetRepo": false,
+      "explanation": "logは、記録した履歴を新しい順に見せてくれる。statusやdiffとは、見るものが違う"
+    },
+    {
+      "id": "1-6-b",
+      "type": "choice",
+      "prompt": "いちばん新しい記録はどれ？",
+      "options": ["休暇申請の画面を追加", "退勤ボタンの色を変更", "出勤ボタンの文言を変更", "入力欄の幅を広げた", "打刻画面を作成"],
+      "answer": "休暇申請の画面を追加",
+      "explanation": "logは新しい順に並ぶ。一番上が最新"
+    },
+    {
+      "id": "1-6-c",
+      "type": "choice",
+      "prompt": "出勤ボタンの文言を変えたのは誰？",
+      "options": ["野間", "土井", "茂木"],
+      "answer": "土井",
+      "explanation": "Authorの欄で分かる"
+    },
+    {
+      "id": "1-6-d",
+      "type": "choice",
+      "prompt": "退勤ボタンの色を変えたのはいつ？",
+      "options": ["12月8日 16:00", "12月9日 11:25", "12月9日 15:10", "12月9日 17:40"],
+      "answer": "12月9日 15:10",
+      "explanation": "Dateの欄で分かる"
+    },
+    {
+      "id": "1-6-e",
+      "type": "choice",
+      "prompt": "『入力欄の幅を広げたところ』の名札はどれ？",
+      "options": ["7e1c9a4", "c58b2d1", "3a9f60e", "b04d7c8", "e92a1f3"],
+      "answer": "b04d7c8",
+      "explanation": "メモを手がかりにすれば、名札を見つけられる。ファイル名だけでは判断できなかった1-1とは大違い"
+    }
+  ]
+}

@@ -5,9 +5,9 @@ import {
   listBranches,
   stash,
   stashPop,
-  status,
   switchBranch,
 } from './commands';
+import { diff, log, status } from './inspect';
 import { tokenize } from './parse';
 import type { ExecResult, RepoState, Session } from './types';
 
@@ -16,6 +16,7 @@ export type {
   Conflict,
   ExecResult,
   ExecStatus,
+  InitialCommit,
   InitialRepo,
   MergeState,
   PullRequest,
@@ -25,6 +26,7 @@ export type {
   Session,
 } from './types';
 export { diffLines } from './diff';
+export { log, logOrder } from './inspect';
 export type { DiffLine } from './diff';
 export { tokenize } from './parse';
 export { completeRepo, isAncestor, mergeBase, writeFile } from './repo';
@@ -57,6 +59,10 @@ export function execute(session: Session, command: string[] | string): ExecResul
       return unsupported;
     case 'status':
       return args.length === 0 ? status(session) : unsupported;
+    case 'diff':
+      return args.length === 0 ? diff(session) : unsupported;
+    case 'log':
+      return args.length === 0 ? log(session) : unsupported;
     case 'switch':
       if (args.length === 1 && !args[0].startsWith('-')) return switchBranch(session, args[0]);
       return unsupported;

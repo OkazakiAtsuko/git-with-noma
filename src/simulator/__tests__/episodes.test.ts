@@ -28,7 +28,7 @@ describe('1-3 addしてみよう！', () => {
   it('a. 『打刻画面』だけを箱に入れよう：git add 打刻画面', () => {
     const start = createSession(repo1_3());
     const r = run(start, ['git', 'add', '打刻画面']);
-    expect(r.session.repo.staged).toEqual({ 打刻画面: 打刻画面.出勤する });
+    expect(r.session.repo.staged).toEqual({ 打刻画面: 打刻画面.ボタン大 });
     expect(r.output).toBe('');
     // 元の状態は変わらない（純粋関数）
     expect(start.repo.staged).toEqual({});
@@ -37,7 +37,7 @@ describe('1-3 addしてみよう！', () => {
   it('b. すべてのファイルを箱に入れよう：git add .', () => {
     const r = run(createSession(repo1_3()), ['git', 'add', '.']);
     expect(r.session.repo.staged).toEqual({
-      打刻画面: 打刻画面.出勤する,
+      打刻画面: 打刻画面.ボタン大,
       休暇申請画面: 休暇申請画面.作りかけ,
     });
     expect(r.output).toBe('');
@@ -52,34 +52,38 @@ describe('1-5 commitしてみよう！', () => {
     // a. 箱に入れたものを記録しよう
     const a = run(s, ['git', 'commit', '-m', 'ボタンを大きくした']);
     s = a.session;
-    expect(a.output).toBe('[main (root-commit) 4b7d8e0] ボタンを大きくした');
+    expect(a.output).toBe('[main (root-commit) a21c5f9] ボタンを大きくした');
     expect(s.repo.staged).toEqual({});
-    expect(Object.keys(s.repo.commits)).toEqual(['4b7d8e0']); // グラフに点が1つ
-    expect(s.repo.commits['4b7d8e0']).toEqual({
-      id: '4b7d8e0',
+    expect(Object.keys(s.repo.commits)).toEqual(['a21c5f9']); // グラフに点が1つ
+    expect(s.repo.commits['a21c5f9']).toEqual({
+      id: 'a21c5f9',
       message: 'ボタンを大きくした',
+      author: '野間',
+      date: '',
       parents: [],
       files: { 打刻画面: 打刻画面.ボタン大 },
     });
-    expect(s.repo.branches).toEqual({ main: '4b7d8e0' });
+    expect(s.repo.branches).toEqual({ main: 'a21c5f9' });
 
     // b. 『退勤する』への直しは、今のコミットに入っている？ → 入っていない（状態は変えない）
-    expect(s.repo.commits['4b7d8e0'].files.打刻画面).not.toBe(打刻画面.退勤する);
+    expect(s.repo.commits['a21c5f9'].files.打刻画面).not.toBe(打刻画面.退勤する);
     expect(s.repo.workingTree.打刻画面).toBe(打刻画面.退勤する);
 
     // c. 退勤するへの直しも記録しよう（2回）
     s = run(s, ['git', 'add', '打刻画面']).session;
     const c = run(s, ['git', 'commit', '-m', '退勤ボタンの文言を変更']);
     s = c.session;
-    expect(c.output).toBe('[main a21c5f9] 退勤ボタンの文言を変更');
+    expect(c.output).toBe('[main 4b7d8e0] 退勤ボタンの文言を変更');
     expect(Object.keys(s.repo.commits)).toHaveLength(2); // グラフの点が2つ
-    expect(s.repo.commits.a21c5f9).toEqual({
-      id: 'a21c5f9',
+    expect(s.repo.commits['4b7d8e0']).toEqual({
+      id: '4b7d8e0',
       message: '退勤ボタンの文言を変更',
-      parents: ['4b7d8e0'],
+      author: '野間',
+      date: '',
+      parents: ['a21c5f9'],
       files: { 打刻画面: 打刻画面.退勤する },
     });
-    expect(s.repo.branches).toEqual({ main: 'a21c5f9' });
+    expect(s.repo.branches).toEqual({ main: '4b7d8e0' });
     expect(s.repo.staged).toEqual({});
     expect(s.commitIds).toEqual([]);
   });

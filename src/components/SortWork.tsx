@@ -1,0 +1,122 @@
+import { useState } from 'react';
+import type { DragEvent } from 'react';
+import type { SortMiniwork } from '../episodes';
+import type { Feedback } from '../player/playback';
+import { FeedbackBox } from './FeedbackBox';
+
+type Props = {
+  work: SortMiniwork;
+  feedback: Feedback | null;
+  onSubmit: (placements: (string | null)[]) => void;
+};
+
+/**
+ * 仕分け。カードをドラッグして枠に入れ、全部入れ終えたら「確認」で答え合わせをする。
+ * 確認すると、カードごとに正解かどうかと解説が出る。正解のカードは動かせなくなり、違ったカードだけを入れ直す。
+ * 問題が変わったら、親が key を変えて作り直す（入れたカードを戻すため）。
+ */
+export function SortWork({ work, feedback, onSubmit }: Props) {
+  // カードごとの、いま入れている枠（まだなら null）
+  const [placements, setPlacements] = useState<(string | null)[]>(() => work.cards.map(() => null));
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+
+  /** 答え合わせの結果。確認したあとで動かしたカードの結果は、もう出さない */
+  const resultOf = (i: number) => {
+    const result = feedback?.sort?.[i];
+    return result && result.bin === placements[i] ? result : null;
+  };
+
+  const moveTo = (bin: string | null) => {
+    if (dragging !== null) setPlacements(placements.map((p, i) => (i === dragging ? bin : p)));
+    setDragging(null);
+    setOver(null);
+  };
+
+  /** カードを置ける場所（枠か、カード置き場）に付ける属性 */
+  const dropArea = (bin: string | null) => ({
+    onDragOver: (e: DragEvent) => {
+      e.preventDefault(); // これがないと drop できない
+      setOver(bin);
+    },
+    onDrop: (e: DragEvent) => {
+      e.preventDefault();
+      moveTo(bin);
+    },
+  });
+
+  const cardsIn = (bin: string | null) =>
+    work.cards.map((card, i) => {
+      if (placements[i] !== bin) return null;
+      const result = resultOf(i);
+      const locked = result?.correct === true;
+      const mark = result === null ? '' : result.correct ? ' is-correct' : ' is-wrong';
+      return (
+        <div
+          key={i}
+          className={`sort-card${mark}${locked ? ' is-locked' : ''}`}
+          data-testid="sort-card"
+          draggable={!locked}
+          onDragStart={(e) => {
+            e.dataTransfer?.setData('text/plain', card.text); // Firefox はデータがないとドラッグできない
+            setDragging(i);
+          }}
+          onDragEnd={() => {
+            setDragging(null);
+            setOver(null);
+          }}
+        >
+          <div className="sort-card-text">
+            {result && <span className="sort-card-mark">{result.correct ? '○ ' : '× '}</span>}
+            {card.text}
+          </div>
+          {result && <div className="sort-card-explanation">{card.explanation}</div>}
+        </div>
+      );
+    });
+
+  const allPlaced = placements.every((p) => p !== null);
+  // 違ったカードを1枚も動かしていないうちは、もう一度確認しても同じ結果になる
+  const alreadyChecked = feedback?.sort !== undefined && work.cards.every((_, i) => resultOf(i) !== null);
+
+  return (
+    <section className="miniwork" data-testid="miniwork" data-id={work.id}>
+      <h2 className="miniwork-prompt">{work.prompt}</h2>
+
+      {!allPlaced && (
+        <div className="sort-pool" aria-label="カード置き場" {...dropArea(null)}>
+          {cardsIn(null)}
+        </div>
+      )}
+
+      <div className="sort-bins">
+        {work.bins.map((bin) => (
+          <div
+            key={bin}
+            className={`sort-bin${dragging !== null && over === bin ? ' is-over' : ''}`}
+            role="group"
+            aria-label={bin}
+            {...dropArea(bin)}
+          >
+            <h3>{bin}</h3>
+            {cardsIn(bin)}
+          </div>
+        ))}
+      </div>
+
+      <div className="command-actions">
+        <button
+          type="button"
+          className="run-button"
+          disabled={!allPlaced || alreadyChecked}
+          onClick={() => onSubmit(placements)}
+        >
+          確認
+        </button>
+        {!allPlaced && <span className="sort-hint">カードをドラッグして、全部を枠に入れよう</span>}
+      </div>
+
+      <FeedbackBox feedback={feedback} />
+    </section>
+  );
+}

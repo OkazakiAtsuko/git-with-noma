@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import type { Episode, ShowScene } from '../episodes';
+import { useEffect, useRef, useState } from 'react';
+import type { Episode, Panel } from '../episodes';
 import {
   advance,
   answerChoice,
@@ -7,6 +7,7 @@ import {
   currentScene,
   startEpisode,
   submitCommand,
+  submitSort,
 } from '../player/playback';
 import { castAt, speakerSlot } from '../player/cast';
 import { CastStage } from './CastStage';
@@ -15,6 +16,9 @@ import { CommandBuilder } from './CommandBuilder';
 import { CommitGraph } from './CommitGraph';
 import { DialogueWindow } from './DialogueWindow';
 import { FileView } from './FileView';
+import { FolderView } from './FolderView';
+import { HistoryView } from './HistoryView';
+import { SortWork } from './SortWork';
 import { TerminalView } from './TerminalView';
 
 type Props = {
@@ -26,10 +30,12 @@ type Props = {
   onNext: (id: string) => void;
 };
 
-const SHOW_LABEL: Record<ShowScene['what'], string> = {
+const PANEL_LABEL: Record<Panel, string> = {
   graph: 'コミットグラフ',
   terminal: 'ターミナル',
   files: 'ファイル',
+  history: '履歴',
+  folders: 'フォルダ',
 };
 
 /** 話データの scenes を順に再生する画面 */
@@ -40,7 +46,15 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
   const focus = scene?.type === 'show' ? scene.what : null;
   const compare = scene?.type === 'show' && scene.compare ? state.previous : null;
   const repo = state.session.repo;
-  const hasCommits = Object.keys(repo.commits).length > 0;
+  const commitCount = Object.keys(repo.commits).length;
+  const shows = (panel: Panel) => state.panels.includes(panel);
+  const panelClass = (panel: Panel) => `panel${focus === panel ? ' is-focused' : ''}`;
+
+  // コミットが増えたら、グラフの新しい点（右端）が見えるようにする
+  const graphScroll = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (graphScroll.current) graphScroll.current.scrollLeft = graphScroll.current.scrollWidth;
+  }, [commitCount]);
 
   // 立ち絵：話し手がいるのは台詞の場面だけ。それ以外（地の文・コマンド表示・show・ミニワーク）は全員を暗くする
   const cast = castAt(episode, state.sceneIndex);
@@ -94,7 +108,7 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
   } else if (scene?.type === 'show') {
     stage = (
       <DialogueWindow speaker={null} onNext={next}>
-        <span className="show-hint">→ 右の「{SHOW_LABEL[scene.what]}」を見てみよう</span>
+        <span className="show-hint">→ 右の「{PANEL_LABEL[scene.what]}」を見てみよう</span>
       </DialogueWindow>
     );
   } else if (work) {
@@ -102,6 +116,13 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
       <>
         {work.type === 'choice' ? (
           <ChoiceWork work={work} feedback={state.feedback} onAnswer={(o) => setState((s) => answerChoice(s, o))} />
+        ) : work.type === 'sort' ? (
+          <SortWork
+            key={work.id}
+            work={work}
+            feedback={state.feedback}
+            onSubmit={(placements) => setState((s) => submitSort(s, placements))}
+          />
         ) : (
           <CommandBuilder
             key={work.id}
@@ -136,22 +157,38 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
       </main>
 
       <aside className="panels">
-        {hasCommits && (
-          <section className={`panel${focus === 'graph' ? ' is-focused' : ''}`}>
+        {shows('folders') && state.folders.length > 0 && (
+          <section className={panelClass('folders')}>
+            <h3>フォルダ</h3>
+            <FolderView folders={state.folders} />
+          </section>
+        )}
+        {shows('history') && (
+          <section className={panelClass('history')}>
+            <h3>履歴（グラフとログ）</h3>
+            <HistoryView repo={repo} />
+          </section>
+        )}
+        {shows('graph') && commitCount > 0 && (
+          <section className={panelClass('graph')}>
             <h3>コミットグラフ</h3>
-            <div className="graph-scroll">
+            <div className="graph-scroll" ref={graphScroll}>
               <CommitGraph repo={repo} hideBranchNames={episode.hideBranchNames === true} />
             </div>
           </section>
         )}
-        <section className={`panel${focus === 'terminal' ? ' is-focused' : ''}`}>
-          <h3>ターミナル</h3>
-          <TerminalView entries={state.terminal} />
-        </section>
-        <section className={`panel${focus === 'files' ? ' is-focused' : ''}`}>
-          <h3>ファイル（作業フォルダ）</h3>
-          <FileView workingTree={repo.workingTree} compare={compare} />
-        </section>
+        {shows('terminal') && (
+          <section className={panelClass('terminal')}>
+            <h3>ターミナル</h3>
+            <TerminalView entries={state.terminal} />
+          </section>
+        )}
+        {shows('files') && (
+          <section className={panelClass('files')}>
+            <h3>ファイル（作業フォルダ）</h3>
+            <FileView workingTree={repo.workingTree} compare={compare} />
+          </section>
+        )}
       </aside>
     </div>
   );

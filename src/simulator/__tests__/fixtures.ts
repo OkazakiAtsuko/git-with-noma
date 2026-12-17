@@ -5,9 +5,8 @@
 import type { Commit, RepoState } from '../types';
 
 export const 打刻画面 = {
-  出勤する: '<button>出勤する</button>\n<button>退勤</button>',
-  ボタン大: '<button class="large">出勤する</button>\n<button class="large">退勤</button>',
-  退勤する: '<button class="large">出勤する</button>\n<button class="large">退勤する</button>',
+  ボタン大: '<div class="large">\n    <button>出勤する</button>\n    <button>退勤</button>\n</div>',
+  退勤する: '<div class="large">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>',
 };
 
 export const 勤務表画面 = '<table>勤務表</table>';
@@ -32,23 +31,23 @@ const emptyRepo = (): RepoState => ({
   pullRequests: [],
 });
 
-/** 1-3：作業フォルダに『打刻画面』（出勤するに直したもの）と『休暇申請画面』（作りかけ）。コミットなし */
+/** 1-3：作業フォルダに『打刻画面』（ボタンを大きくした状態）と『休暇申請画面』（作りかけ）。コミットなし */
 export function repo1_3(): RepoState {
   return {
     ...emptyRepo(),
-    workingTree: { 打刻画面: 打刻画面.出勤する, 休暇申請画面: 休暇申請画面.作りかけ },
+    workingTree: { 打刻画面: 打刻画面.ボタン大, 休暇申請画面: 休暇申請画面.作りかけ },
   };
 }
 
-/** 1-5：staged に『打刻画面』（ボタンを大きくした状態）、作業フォルダは『退勤する』にも直した状態。コミットなし */
+/** 1-5：staged に『打刻画面』（ボタンを大きくした状態）、作業フォルダは『退勤する』にも直した状態。休暇申請画面は管理外。コミットなし（1-4 も同じ） */
 export function repo1_5(): RepoState {
   return {
     ...emptyRepo(),
-    workingTree: { 打刻画面: 打刻画面.退勤する },
+    workingTree: { 打刻画面: 打刻画面.退勤する, 休暇申請画面: 休暇申請画面.作りかけ },
     staged: { 打刻画面: 打刻画面.ボタン大 },
   };
 }
-export const commitIds1_5 = ['4b7d8e0', 'a21c5f9'];
+export const commitIds1_5 = ['a21c5f9', '4b7d8e0'];
 
 /** 3つのコミット（打刻画面・勤務表画面・休暇申請画面を作った記録）。2-2 と 2-6 の土台 */
 function baseCommits(): Record<string, Commit> {
@@ -56,9 +55,9 @@ function baseCommits(): Record<string, Commit> {
   const c2 = { ...c1, 勤務表画面 };
   const c3 = { ...c2, 休暇申請画面: 休暇申請画面.作りかけ };
   return {
-    c1a0001: { id: 'c1a0001', message: '打刻画面を作成', parents: [], files: c1 },
-    c2b0002: { id: 'c2b0002', message: '勤務表画面を作成', parents: ['c1a0001'], files: c2 },
-    c3c0003: { id: 'c3c0003', message: '休暇申請画面を作成', parents: ['c2b0002'], files: c3 },
+    c1a0001: { id: 'c1a0001', message: '打刻画面を作成', author: '野間', date: '', parents: [], files: c1 },
+    c2b0002: { id: 'c2b0002', message: '勤務表画面を作成', author: '野間', date: '', parents: ['c1a0001'], files: c2 },
+    c3c0003: { id: 'c3c0003', message: '休暇申請画面を作成', author: '野間', date: '', parents: ['c2b0002'], files: c3 },
   };
 }
 
@@ -84,6 +83,8 @@ export function repo2_6(): RepoState {
   const ahead: Commit = {
     id: 'd4d0004',
     message: '休暇申請画面に日付の入力欄を追加',
+    author: '野間',
+    date: '',
     parents: ['c3c0003'],
     files: { ...commits.c3c0003.files, 休暇申請画面: 休暇申請画面.日付あり },
   };

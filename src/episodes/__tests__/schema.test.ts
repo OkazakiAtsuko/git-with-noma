@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { episodes, parseEpisode } from '..';
-import type { CommandMiniwork, Episode } from '..';
+import type { CommandMiniwork, Episode, Panel } from '..';
 import type { Conflict, PullRequest } from '../../simulator';
 
 const scenario = readFileSync(new URL('../../../docs/scenario.md', import.meta.url), 'utf8');
@@ -42,8 +42,13 @@ describe.each(episodes.map((e) => [e.id, e] as const))('%s', (id, episode: Episo
         expect(m.options).toContain(m.answer);
         continue;
       }
+      if (m.type === 'sort') {
+        // どの枠にも、入るカードがある
+        expect(new Set(m.cards.map((c) => c.answer))).toEqual(new Set(m.bins));
+        continue;
+      }
       const cmd: CommandMiniwork = m;
-      for (const token of cmd.answer) expect(cmd.parts, `${m.id}: ${token}`).toContain(token);
+      for (const token of [cmd.answer, ...(cmd.alsoCorrect ?? [])].flat()) expect(cmd.parts, `${m.id}: ${token}`).toContain(token);
       for (const hint of cmd.onWrong ?? []) expect(hint.match).not.toEqual(cmd.answer);
     }
   });
@@ -84,7 +89,7 @@ describe.each(episodes.map((e) => [e.id, e] as const))('%s', (id, episode: Episo
 });
 
 describe('型に合わないデータは読み込まない', () => {
-  const base = () => JSON.parse(JSON.stringify(episodes[0])) as Record<string, unknown> & Episode;
+  const base = () => JSON.parse(JSON.stringify(episodes.find((e) => e.id === '1-3'))) as Record<string, unknown> & Episode;
 
   it.each([
     ['使えない話し手', (e: Episode) => ((e.scenes[0] as { lines: { speaker: string }[] }).lines[0].speaker = 'ノマ')],
@@ -93,6 +98,10 @@ describe('型に合わないデータは読み込まない', () => {
     ['resetRepo がない', (e: Episode) => delete (e.miniworks[0] as Partial<CommandMiniwork>).resetRepo],
     ['commitIds がない', (e: Episode) => delete (e as Partial<Episode>).commitIds],
     ['ないコミットを指すブランチ', (e: Episode) => (e.initialRepo.branches.main = 'nope')],
+    ['ないリポジトリへの切り替え', (e: Episode) => e.scenes.push({ type: 'event', repo: 'nope', run: [] })],
+    ['知らないパネル', (e: Episode) => (e.panels = ['movie' as Panel])],
+    ['ない枠が正解の仕分け', (e: Episode) =>
+      e.miniworks.push({ id: 'x', type: 'sort', prompt: 'x', bins: ['A', 'B'], cards: [{ text: 'x', answer: 'C', explanation: 'x' }] })],
     ['ないコミットを指すリモート', (e: Episode) => (e.initialRepo.remotes = { origin: { main: 'nope' } })],
     ['ないコミットを指す origin/main', (e: Episode) => (e.initialRepo.remoteTracking = { 'origin/main': 'nope' })],
     ['ないコミットを指す記録', (e: Episode) => (e.initialRepo.reflog = [{ commitId: 'nope', message: 'x' }])],

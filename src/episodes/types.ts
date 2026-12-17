@@ -28,12 +28,32 @@ export type DialogueScene = { type: 'dialogue'; cast?: Cast; lines: Line[] };
 export type MiniworkScene = { type: 'miniwork'; id: string };
 
 /**
- * グラフ・ターミナル出力・ファイルの中身のどれかを、いまの状態から表示する。
+ * 右側に出すパネル。
+ * graph：コミットグラフ（コミットがあるときだけ出る）／terminal：ターミナル／files：作業フォルダのファイルと中身
+ * history：グラフとログを並べた履歴（見るだけ。1-6）／folders：フォルダの一覧（1-1、1-2）
+ */
+export const PANELS = ['graph', 'terminal', 'files', 'history', 'folders'] as const;
+export type Panel = (typeof PANELS)[number];
+
+/** フォルダの一覧に出す1行 */
+export type FolderItem = {
+  name: string;
+  /** true ならファイルではなくフォルダ（.git など） */
+  folder?: boolean;
+  /** 作者メモ（中身の説明）。Folder の showMemo が true のときだけ画面に出す */
+  memo?: string;
+};
+
+/** folders パネルに並べるフォルダ。シミュレーターの状態とは関係のない、見せるだけのもの */
+export type Folder = { name: string; showMemo?: boolean; items: FolderItem[] };
+
+/**
+ * パネルのどれかに注目させて止まる。グラフ・ターミナル・ファイルなどは、いまの状態から表示する。
  * text は what が terminal のときだけ使える。決まった文をそのまま出す（状態は使わない）
  */
 export type ShowScene = {
   type: 'show';
-  what: 'graph' | 'terminal' | 'files';
+  what: Panel;
   text?: string;
   /** what が files のときだけ使える。直前のコマンドを実行する前と今の作業フォルダを並べて見せる */
   compare?: boolean;
@@ -41,9 +61,20 @@ export type ShowScene = {
 
 /**
  * シミュレーターにコマンドを直接実行させる（台本で「野間がやったことにする」部分）。
- * edit があれば、run より先に作業フォルダのファイルをその中身に書き換える
+ * edit があれば、run より先に作業フォルダのファイルをその中身に書き換える。
+ * 画面に止まらずに次の場面へ進む
  */
-export type EventScene = { type: 'event'; edit?: Record<string, string>; run: string[] };
+export type EventScene = {
+  type: 'event';
+  /** 見ているリポジトリを、Episode の repos にある名前のものに切り替える（edit と run より先） */
+  repo?: string;
+  /** 右側に出すパネルを、ここから変える */
+  panels?: Panel[];
+  /** folders パネルの中身を、ここから変える */
+  folders?: Folder[];
+  edit?: Record<string, string>;
+  run: string[];
+};
 
 /** 台本で土井が画面に出すコマンドの書き方（例：git add ファイル名）。実行はしない */
 export type CommandScene = { type: 'command'; text: string };
@@ -63,6 +94,8 @@ export type CommandMiniwork = {
   /** カードとして並べる部品。落とし穴やダミーの部品も混ぜる */
   parts: string[];
   answer: string[];
+  /** answer のほかに正解とする並び（ファイル名の順が違うだけのものなど）。組み立てたとおりに実行する */
+  alsoCorrect?: string[][];
   /** true なら開始時に状態をその話の初期状態に戻す。false なら前の問題の結果を引き継ぐ */
   resetRepo: boolean;
   onWrong?: WrongHint[];
@@ -80,15 +113,36 @@ export type ChoiceMiniwork = {
   explanation: string;
 };
 
-export type Miniwork = CommandMiniwork | ChoiceMiniwork;
+export type SortCard = {
+  text: string;
+  /** 正解の枠（bins のどれか） */
+  answer: string;
+  explanation: string;
+};
+
+/** 仕分け：カードをドラッグして枠に入れ、「確認」で全部まとめて答え合わせをする。解説はカードごとに出す */
+export type SortMiniwork = {
+  id: string;
+  type: 'sort';
+  prompt: string;
+  bins: string[];
+  /** 画面に並べる順に書く（正解ごとに固まらないように混ぜておく） */
+  cards: SortCard[];
+};
+
+export type Miniwork = CommandMiniwork | ChoiceMiniwork | SortMiniwork;
 
 export type Episode = {
   id: string;
   title: string;
   initialRepo: RepoState;
+  /** 話の途中で event の repo で切り替える、ほかのリポジトリ（1-6のチームのリポジトリ）。名前 → 状態 */
+  repos?: Record<string, RepoState>;
+  /** 右側に出すパネル。省略すると graph・terminal・files */
+  panels?: Panel[];
   /** commit のたびに先頭から順に使うコミットID（ハッシュ計算はしない）。commit がない話では空 */
   commitIds: string[];
-  /** true ならコミットグラフにブランチ名と「いまここ」を出さない（1-5。ブランチは2章で初めて出す） */
+  /** true ならコミットグラフにブランチ名と「いまここ」を出さない（1章。ブランチは2章で初めて出す） */
   hideBranchNames?: boolean;
   scenes: Scene[];
   miniworks: Miniwork[];
