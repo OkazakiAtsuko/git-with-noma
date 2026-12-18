@@ -12,7 +12,6 @@ export function EpisodeList({ episodes, lastCleared, onSelect }: Props) {
   return (
     <div className="episode-list">
       <h1>ノマ、開発のお作法はじめました。</h1>
-      <p className="subtitle">試作版：1章〜3章の23話</p>
       <ul>
         {episodes.map((episode, i) => (
           <li key={episode.id}>

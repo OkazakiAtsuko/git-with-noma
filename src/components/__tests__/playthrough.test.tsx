@@ -198,9 +198,11 @@ it('話の一覧から全話を順に最後まで遊べて、進み具合が保�
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain(`${id} `);
   };
 
-  // 話の一覧：まだ何もクリアしていないので、1-1 に「つづき」
+  // 話の一覧：まだ何もクリアしていないので、最初の話の 0-1 に「つづき」。見出しの下の説明は出さない
+  expect(document.querySelector('.subtitle')).toBeNull();
   expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
-    '1-1gitってなあに？つづき',
+    '0-1開発に携わるノマについてつづき',
+    '1-1gitってなあに？',
     '1-2リポジトリとは？',
     '1-3addしてみよう！',
     '1-4状態と差分を確認してみよう！',
@@ -237,8 +239,18 @@ it('話の一覧から全話を順に最後まで遊べて、進み具合が保�
     '5-7あれ、コミットが消えた！',
   ]);
 
-  // ── 1-1 ──
-  click(screen.getByRole('button', { name: /1-1/ }));
+  // ── 0-1 ──（台詞と立ち絵だけ。右側のパネルは出さない）
+  click(screen.getByRole('button', { name: /0-1/ }));
+  expect(screen.getByText('広島県にそびえるビルの中。ここにノマド株式会社があります。')).toBeTruthy();
+  expect(document.querySelectorAll('.panel')).toHaveLength(0);
+  playToEnd(ep('0-1'));
+  expect(JSON.parse(localStorage.getItem('git-with-noma:progress')!)).toEqual({ lastCleared: '0-1' });
+  // 最後に4人が立っている（上司は枠1、茂木は枠4）
+  expect(screen.getAllByRole('img').filter((el) => el.closest('.cast-figure')).map((img) => img.getAttribute('alt'))).toEqual(['上司', '野間', '土井', '茂木']);
+
+  // ── 1-1 ──（0-1 の「次の話へ」から続けて入る）
+  nextEpisode('1-1');
+  expect(screen.getByText('さて、野間。最初の仕事を頼もうかな')).toBeTruthy();
   expect(screen.queryByTestId('terminal')).toBeNull(); // 使わないパネルは出さない
   expect(screen.queryByTestId('folders')).toBeNull(); // 共有フォルダを開くまでは出さない
   playToEnd(ep('1-1'), {
@@ -853,13 +865,21 @@ it('話し手が cast にいないときは、立たせずに台詞だけ出し�
 it('保存された進み具合を読み込み、途中の話から選んで遊べる', () => {
   localStorage.setItem('git-with-noma:progress', JSON.stringify({ lastCleared: '1-5' }));
   render(<App />);
-  expect(screen.getAllByText('済')).toHaveLength(5); // 1-1〜1-5
+  expect(screen.getAllByText('済')).toHaveLength(6); // 0-1、1-1〜1-5
   expect(screen.getByRole('button', { name: /1-6/ }).textContent).toContain('つづき');
 
   click(screen.getByRole('button', { name: /2-6/ }));
   playToEnd(episodes.find((e) => e.id === '2-6')!);
   click(screen.getByRole('button', { name: '話の一覧へ' }));
   // 2-6 をクリアしたので、そこまで進んだことになる。つづきは 3-1
-  expect(screen.getAllByText('済')).toHaveLength(14);
+  expect(screen.getAllByText('済')).toHaveLength(15);
   expect(screen.getByRole('button', { name: /3-1/ }).textContent).toContain('つづき');
+});
+
+it('0-1 だけクリアしたあとの一覧では、1-1 に「つづき」が付く', () => {
+  localStorage.setItem('git-with-noma:progress', JSON.stringify({ lastCleared: '0-1' }));
+  render(<App />);
+  expect(screen.getAllByText('済')).toHaveLength(1);
+  expect(screen.getByRole('button', { name: /0-1/ }).textContent).toContain('済');
+  expect(screen.getByRole('button', { name: /1-1/ }).textContent).toContain('つづき');
 });

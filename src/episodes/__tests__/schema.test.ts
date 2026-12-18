@@ -9,19 +9,23 @@ import type { CommandMiniwork, Episode, Issue, Panel } from '..';
 import type { ConflictPart, PullRequest } from '../../simulator';
 
 const scenario = readFileSync(new URL('../../../docs/scenario.md', import.meta.url), 'utf8');
+/** 0章（0-1）の台本は、別のファイルにある */
+const scenario0 = readFileSync(new URL('../../../docs/scenario0.md', import.meta.url), 'utf8');
 
 /**
  * 台本の、その話の本文（「## 1-3.」から、ミニワーク詳細の「### 」の手前まで）。Markdown の \ を外す。
  * ミニワークのない話（3-9）は、次の話の「## 」の手前まで
  */
 function scriptSection(id: string): string[] {
-  const start = scenario.indexOf(`\n## ${id}.`);
-  const end = Math.min(...['\n### ', '\n## '].map((mark) => scenario.indexOf(mark, start + 1)).filter((i) => i >= 0));
+  const text = id.startsWith('0-') ? `\n${scenario0}` : scenario;
+  const start = text.indexOf(`\n## ${id}.`);
+  const end = Math.min(...['\n### ', '\n## '].map((mark) => text.indexOf(mark, start + 1)).filter((i) => i >= 0), text.length);
   expect(start).toBeGreaterThanOrEqual(0);
-  return scenario
+  // 行末の \ と、Markdown の改行用の空白（0章）を外す
+  return text
     .slice(start, end)
     .split('\n')
-    .map((line) => line.replace(/\\$/, '').replace(/\\([*_~])/g, '$1'));
+    .map((line) => line.replace(/\\$/, '').replace(/ +$/, '').replace(/\\([*_~])/g, '$1'));
 }
 
 /** 電話の声とプルリクエストのコメントは、台本では『』で書かれている */
@@ -111,6 +115,16 @@ describe.each(episodes.map((e) => [e.id, e] as const))('%s', (id, episode: Episo
       .flatMap((s) => (s.type === 'dialogue' ? s.lines : []))
       .filter((line) => line.speaker !== '地の文');
     expect(fromData).toEqual(fromScript);
+  });
+
+  it.runIf(id.startsWith('0-'))('0章は、台本の本文の行（地の文も）が、1行ずつ、そのままの順に全部ある', () => {
+    const fromScript = scriptSection(id)
+      .filter((line) => line !== '' && !line.startsWith('## '))
+      .map((line) => {
+        const m = CHARACTER_LINE.exec(line);
+        return m ? { speaker: m[1], text: m[2] ?? m[3] } : { speaker: '地の文', text: line };
+      });
+    expect(episode.scenes.flatMap((s) => (s.type === 'dialogue' ? s.lines : []))).toEqual(fromScript);
   });
 
   it('地の文は、台本の本文にある文をそのまま使っている（順も同じ）', () => {

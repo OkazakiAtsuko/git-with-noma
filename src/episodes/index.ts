@@ -1,3 +1,4 @@
+import episode0_1 from './0-1.json';
 import episode1_1 from './1-1.json';
 import episode1_2 from './1-2.json';
 import episode1_3 from './1-3.json';
@@ -41,6 +42,7 @@ export { parseEpisode } from './validate';
 
 /** いま遊べる話（話の順） */
 export const episodes: Episode[] = [
+  parseEpisode(episode0_1, '0-1'),
   parseEpisode(episode1_1, '1-1'),
   parseEpisode(episode1_2, '1-2'),
   parseEpisode(episode1_3, '1-3'),
