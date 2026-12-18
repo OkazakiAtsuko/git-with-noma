@@ -1,0 +1,251 @@
+{
+  "id": "5-6",
+  "title": "強制pushの危険性",
+  "initialRepo": {
+    "workingTree": {
+      "src/App.tsx": "export function App() {\n  return <button className=\"clock-button\">出勤する</button>;\n}",
+      "src/App.css": ".clock-button {\n  background: #1f8a4c;\n}"
+    },
+    "staged": {},
+    "commits": {
+      "7c1e5d8": {
+        "id": "7c1e5d8",
+        "message": "Merge pull request #2 from feature/2-smartphone-layout",
+        "author": "茂木",
+        "parents": [],
+        "files": {
+          "src/App.tsx": "export function App() {\n  return <button className=\"clock-button\">出勤する</button>;\n}",
+          "src/App.css": ".clock-button {\n  background: #2a7ae2;\n}"
+        }
+      },
+      "e3a58f0": {
+        "id": "e3a58f0",
+        "message": "打刻ボタンの色を変える（Issue #4）",
+        "parents": ["7c1e5d8"],
+        "files": {
+          "src/App.tsx": "export function App() {\n  return <button className=\"clock-button\">出勤する</button>;\n}",
+          "src/App.css": ".clock-button {\n  background: #1f8a4c;\n}"
+        }
+      },
+      "a1d7e44": {
+        "id": "a1d7e44",
+        "message": "ボタンの文字色を読みやすくする（茂木）",
+        "author": "茂木",
+        "parents": ["e3a58f0"],
+        "files": {
+          "src/App.tsx": "export function App() {\n  return <button className=\"clock-button\">出勤する</button>;\n}",
+          "src/App.css": ".clock-button {\n  background: #1f8a4c;\n  color: #fff;\n}"
+        }
+      },
+      "5d2c9b8": {
+        "id": "5d2c9b8",
+        "message": "打刻ボタンの色を変える（Issue #4）",
+        "parents": ["7c1e5d8"],
+        "files": {
+          "src/App.tsx": "export function App() {\n  return <button className=\"clock-button\">出勤する</button>;\n}",
+          "src/App.css": ".clock-button {\n  background: #1f8a4c;\n}"
+        }
+      }
+    },
+    "branches": {
+      "main": "7c1e5d8",
+      "feature/4-button-color": "5d2c9b8"
+    },
+    "head": "feature/4-button-color",
+    "stash": [],
+    "remoteUrls": {
+      "origin": "https://github.com/nomad-inc/attendance-system.git"
+    },
+    "remotes": {
+      "origin": {
+        "main": "7c1e5d8",
+        "feature/4-button-color": "a1d7e44"
+      }
+    },
+    "remoteTracking": {
+      "origin/main": "7c1e5d8",
+      "origin/feature/4-button-color": "a1d7e44"
+    }
+  },
+  "commitIds": [],
+  "panels": ["graph", "terminal"],
+  "scenes": [
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "地の文", "text": "5-5の続き。野間は、打刻ボタンの色のプルリクエストを、すでにpushしていた。レビュー中に、茂木が「文字の色も直しておいたよ」と、同じ道にコミットを足してくれている" },
+        { "speaker": "野間", "text": "あっ。さっきのコミットメッセージ、また、直したくなって、『git commit --amend』を打ってしまったっす。そのあと、pushしたら……" },
+        { "speaker": "地の文", "text": "画面に、エラーが表示される" }
+      ]
+    },
+    { "type": "event", "run": ["git push origin feature/4-button-color"] },
+    { "type": "show", "what": "terminal" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "拒否されたっす。……あっ、こういうときは、『git push --force』で、無理やり通せるって、ウェブで見たことがあるっす。打っていいっすか？" },
+        { "speaker": "土井", "text": "ちょっと待って。打つ前に、そのコマンドが何をするのかを、教えるね" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "土井", "text": "『git push --force』は、リモートの履歴を、手元の履歴で、上書きするコマンドだよ。通常のpushは、リモートに足すだけで、消さない。でもこれは、リモートにしかないものを、消してしまうことがある" }
+      ]
+    },
+    { "type": "command", "text": "git push --force" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "消すっすか。何が消えるんすか？" },
+        { "speaker": "土井", "text": "それを、一緒に読み取ろう。まず、今の履歴を見てみよう" }
+      ]
+    },
+    { "type": "show", "what": "graph" },
+    { "type": "miniwork", "id": "5-6-a" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "あっ。手元には、空いているところがあって、リモートには、茂木先輩のコミットがあるっすね。これを、手元の履歴で上書きすると……" },
+        { "speaker": "土井", "text": "どうなると思う？" }
+      ]
+    },
+    { "type": "miniwork", "id": "5-6-b" },
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", "茂木"],
+      "lines": [
+        { "speaker": "茂木", "text": "お、野間、どうした？　コミットを足したところで、何かあった？" },
+        { "speaker": "野間", "text": "茂木先輩！　実は、『--force』でpushしようとしていたっす。茂木先輩のコミットが、消えるところだったっす" },
+        { "speaker": "茂木", "text": "あ、それは、あぶなかったね。僕の手元には残っているけど、GitHubからは消える。誰かが見つけるまで、気づかないかもしれない" },
+        { "speaker": "土井", "text": "だから、直し方を、一緒に考えよう" }
+      ]
+    },
+    { "type": "miniwork", "id": "5-6-c" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "茂木先輩に伝えて、先にリモートを取り込んで、からpush。これで、茂木先輩のコミットも、残ったっす！" },
+        { "speaker": "茂木", "text": "うん、助かる。それと、コミットメッセージの誤字くらいなら、直さなくてもいいよ。pushしたあとは、そのままで" },
+        { "speaker": "土井", "text": "そうだね。強制pushは、誰も見ていない、自分だけの道でだけ。みんなと共有している道では、使わないよ" },
+        { "speaker": "地の文", "text": "【お作法】強制push（--force）は、リモートにしかない変更を消してしまう。拒否されたら、無理やり通さず、リモートに何があるかを確かめて、相談し、取り込んでからpushする。" }
+      ]
+    }
+  ],
+  "miniworks": [
+    { "id": "5-6-a", "type": "choice", "prompt": "pushが拒否された理由は？グラフを見て選ぼう", "options": ["リモートに、手元にないコミット（a1d7e44）がある。しかも、手元のコミットは、amendでIDが変わっている", "ネットの調子が悪い", "パスワードが間違っている"], "answer": "リモートに、手元にないコミット（a1d7e44）がある。しかも、手元のコミットは、amendでIDが変わっている", "explanation": "リモートと手元で、履歴が分かれている。リモートには a1d7e44 があるが、手元にはない。さらに、amendでコミットが別物（5d2c9b8）になったため、単純には足せない", "shuffle": true },
+    {
+      "id": "5-6-b",
+      "type": "choice",
+      "prompt": "ここで『git push --force』を打つと、GitHub上の履歴はどうなる？グラフの候補から選ぼう",
+      "options": ["左", "中", "右"],
+      "answer": "e3a58f0とa1d7e44が消える",
+      "explanation": "--force は、リモートを、手元の履歴に上書きする。茂木の a1d7e44 は、GitHubから消える（茂木の手元には残るが、誰かが気づくまで、消えたことが分からない）",
+      "graphs": [
+        {
+          "name": "e3a58f0とa1d7e44が消える",
+          "repo": {
+            "workingTree": {},
+            "staged": {},
+            "commits": {
+              "7c1e5d8": {
+                "id": "7c1e5d8",
+                "message": "mainの履歴",
+                "parents": [],
+                "files": {}
+              },
+              "5d2c9b8": {
+                "id": "5d2c9b8",
+                "message": "打刻ボタンの色を変える（Issue #4）",
+                "parents": ["7c1e5d8"],
+                "files": {}
+              }
+            },
+            "branches": {},
+            "head": "feature/4-button-color",
+            "stash": [],
+            "remoteTracking": {
+              "origin/feature/4-button-color": "5d2c9b8"
+            }
+          }
+        },
+        {
+          "name": "全部残る",
+          "repo": {
+            "workingTree": {},
+            "staged": {},
+            "commits": {
+              "7c1e5d8": {
+                "id": "7c1e5d8",
+                "message": "mainの履歴",
+                "parents": [],
+                "files": {}
+              },
+              "e3a58f0": {
+                "id": "e3a58f0",
+                "message": "打刻ボタンの色を変える（Issue #4）",
+                "parents": ["7c1e5d8"],
+                "files": {}
+              },
+              "a1d7e44": {
+                "id": "a1d7e44",
+                "message": "ボタンの文字色を読みやすくする（茂木）",
+                "author": "茂木",
+                "parents": ["e3a58f0"],
+                "files": {}
+              },
+              "5d2c9b8": {
+                "id": "5d2c9b8",
+                "message": "打刻ボタンの色を変える（Issue #4）",
+                "parents": ["a1d7e44"],
+                "files": {}
+              }
+            },
+            "branches": {},
+            "head": "feature/4-button-color",
+            "stash": [],
+            "remoteTracking": {
+              "origin/feature/4-button-color": "5d2c9b8"
+            }
+          }
+        },
+        {
+          "name": "何も変わらない（やはり拒否される）",
+          "repo": {
+            "workingTree": {},
+            "staged": {},
+            "commits": {
+              "7c1e5d8": {
+                "id": "7c1e5d8",
+                "message": "mainの履歴",
+                "parents": [],
+                "files": {}
+              },
+              "e3a58f0": {
+                "id": "e3a58f0",
+                "message": "打刻ボタンの色を変える（Issue #4）",
+                "parents": ["7c1e5d8"],
+                "files": {}
+              },
+              "a1d7e44": {
+                "id": "a1d7e44",
+                "message": "ボタンの文字色を読みやすくする（茂木）",
+                "author": "茂木",
+                "parents": ["e3a58f0"],
+                "files": {}
+              }
+            },
+            "branches": {},
+            "head": "feature/4-button-color",
+            "stash": [],
+            "remoteTracking": {
+              "origin/feature/4-button-color": "a1d7e44"
+            }
+          }
+        }
+      ]
+    },
+    { "id": "5-6-c", "type": "choice", "prompt": "茂木のコミットを消さずに、自分の変更をpushするには、どうする？", "options": ["茂木に伝えて、リモートの変更を取り込んでから、pushする", "--force でpushして、あとから茂木に知らせる", "道を消して、最初から作り直す"], "answer": "茂木に伝えて、リモートの変更を取り込んでから、pushする", "explanation": "Aは、共有した履歴を壊さず、茂木の変更も残る。Bは、消えたあとで知らせるので遅い。Cは、やり直しが大きく、茂木の変更も消えるおそれがある", "shuffle": true }
+  ]
+}

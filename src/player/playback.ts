@@ -10,8 +10,10 @@ import type {
   Episode,
   Folder,
   GithubAction,
+  GraphNote,
   Issue,
   Miniwork,
+  OrderMiniwork,
   Panel,
   PullRequestDraft,
   Scene,
@@ -34,6 +36,7 @@ import {
 } from '../simulator';
 import type { ConflictChoice, ConflictPart, ExecStatus, MarkerLabels, RepoState, Session } from '../simulator';
 import { sortPaths } from '../simulator/repo';
+import { graphLabels } from '../episodes/validate';
 
 export const TRY_AGAIN_MESSAGE = 'もう一度考えてみよう';
 /** 競合解決で、記号が残ったまま 決定 / Mark as resolved を押したとき */
@@ -52,8 +55,8 @@ export type TerminalEntry =
   /** 問題の開始時に状態を戻したことの知らせ */
   | { kind: 'note'; text: string };
 
-/** 仕分けのカード1枚の答え合わせ。bin は、確認したときに入れていた枠 */
-export type SortResult = { bin: string; correct: boolean };
+/** 仕分けのカード1枚の答え合わせ。bin は、確認したときに入れていた枠。hint は、間違えた枠に合わせたヒント（5-3） */
+export type SortResult = { bin: string; correct: boolean; hint?: string };
 
 /**
  * sort は仕分けのときだけある（cards と同じ順）。解説はカードごとに出し、全体の explanation は書いてあるときだけ出す。
@@ -104,6 +107,12 @@ export type PlayerState = {
   conflictEditor: boolean;
   /** メッセージ画面に出した吹き出し（古い順） */
   chat: ChatMessage[];
+  /** コミットグラフの点の横に出す注釈（event の notes で変える。5-1） */
+  notes: Record<string, GraphNote>;
+  /** reflog から選んだ、グラフに点線の丸で出すコミット（5-7①）。話の終わりまで残す */
+  ghost: string | null;
+  /** 2つ組み立てるコマンドの問題で、いま何番目（0か1）を組み立てているか */
+  commandStep: number;
 };
 
 /** 0以上1未満の乱数と、次の種（mulberry32） */
@@ -189,6 +198,7 @@ function enter(state: PlayerState, index: number): PlayerState {
     feedback: null,
     choiceOrder: null,
     conflict: null,
+    commandStep: 0,
   };
   while (s.sceneIndex < s.episode.scenes.length) {
     const scene = s.episode.scenes[s.sceneIndex];
@@ -225,6 +235,7 @@ function enter(state: PlayerState, index: number): PlayerState {
       folders: scene.folders ?? s.folders,
       issues: scene.issues ?? s.issues,
       draft: scene.draft ?? s.draft,
+      notes: scene.notes === null ? {} : (scene.notes ?? s.notes),
     };
     let repo = s.session.repo;
     for (const [path, content] of Object.entries(scene.edit ?? {})) {
@@ -247,6 +258,10 @@ function addChatLine(state: PlayerState, scene: Scene, lineIndex: number): Playe
 /** ミニワークを始めるときの準備（選択肢の並べ替え、グラフの左右、競合解決の状態） */
 function setUpMiniwork(state: PlayerState, work: Miniwork): PlayerState {
   if (work.type === 'conflict') return { ...state, conflict: { choice: null, marked: false } };
+  if (work.type === 'order') {
+    const [order, seed] = shuffledOrder(work, state.seed);
+    return { ...state, choiceOrder: order, seed };
+  }
   if (work.type !== 'choice') return state;
   let s = state;
   if (work.shuffle) {
@@ -258,6 +273,13 @@ function setUpMiniwork(state: PlayerState, work: Miniwork): PlayerState {
     s = { ...s, compared, seed };
   }
   return s;
+}
+
+/** 並べ替えの最初の並び。たまたま正しい順になったときは、1つずらす */
+function shuffledOrder(work: OrderMiniwork, seed: number): [string[], number] {
+  const [order, next] = shuffled(work.cards, seed);
+  const solved = order.every((card, i) => card === work.cards[i]);
+  return [solved ? [...order.slice(1), order[0]] : order, next];
 }
 
 /** 乱数の種を決めずに始めたときの種 */
@@ -287,6 +309,9 @@ export function startEpisode(episode: Episode, seed: number = randomSeed()): Pla
       conflict: null,
       conflictEditor: false,
       chat: [],
+      notes: {},
+      ghost: null,
+      commandStep: 0,
     },
     0,
   );
@@ -318,12 +343,25 @@ export function advance(state: PlayerState): PlayerState {
   return enter(state, state.sceneIndex + 1);
 }
 
+/** 並べたグラフのうち、選択肢の名前（左・中・右）の位置にあるもの */
+function graphAt(compared: ComparedGraph[], option: string): ComparedGraph {
+  const graph = compared[graphLabels(compared.length).indexOf(option)];
+  if (!graph) throw new Error(`グラフの選択肢 ${option} がありません`);
+  return graph;
+}
+
+/** グラフを並べる選択で、正解のグラフがある位置の名前。グラフでなければ answer のまま */
+export function correctChoiceOption(work: ChoiceMiniwork, compared: ComparedGraph[] | null): string {
+  if (!work.graphs || !compared) return work.answer;
+  return graphLabels(compared.length)[compared.findIndex((g) => g.name === work.answer)];
+}
+
 export function answerChoice(state: PlayerState, option: string): PlayerState {
   const work = currentMiniwork(state);
   if (work?.type !== 'choice' || state.feedback?.correct) return state;
   const choice: ChoiceMiniwork = work;
-  // グラフを並べる問題は「左」「右」で答える。答えは、その位置にあるグラフの name
-  const picked = choice.graphs && state.compared ? state.compared[option === '左' ? 0 : 1].name : option;
+  // グラフを並べる問題は「左」「右」（3つなら「中」も）で答える。答えは、その位置にあるグラフの name
+  const picked = choice.graphs && state.compared ? graphAt(state.compared, option).name : option;
   if (picked !== choice.answer) {
     const hint = choice.onWrong?.find((h) => h.option === option);
     return { ...state, feedback: { correct: false, message: hint?.message ?? TRY_AGAIN_MESSAGE } };
@@ -405,13 +443,46 @@ export function submitSort(state: PlayerState, placements: (string | null)[]): P
   if (work?.type !== 'sort' || state.feedback?.correct) return state;
   const sort = work.cards.flatMap((card, i): SortResult[] => {
     const bin = placements[i] ?? null;
-    return bin === null ? [] : [{ bin, correct: bin === card.answer }];
+    if (bin === null) return [];
+    if (bin === card.answer) return [{ bin, correct: true }];
+    const hint = work.wrongHints?.find((h) => h.bin === bin)?.message;
+    return [hint === undefined ? { bin, correct: false } : { bin, correct: false, hint }];
   });
   if (sort.length < work.cards.length) return state;
   const feedback: Feedback = sort.every((r) => r.correct)
     ? { correct: true, explanation: work.explanation, sort }
     : { correct: false, message: TRY_AGAIN_MESSAGE, sort };
   return { ...state, feedback };
+}
+
+/**
+ * 並べ替えの「確認」。order はカードの今の並び（上から）。
+ * 違っていれば、onWrong を上から見て、最初に合ったヒントを出す（なければ共通の一言）
+ */
+export function submitOrder(state: PlayerState, order: string[]): PlayerState {
+  const work = currentMiniwork(state);
+  if (work?.type !== 'order' || state.feedback?.correct) return state;
+  if (order.length !== work.cards.length) return state;
+  if (order.every((card, i) => card === work.cards[i])) {
+    return { ...state, feedback: { correct: true, explanation: work.explanation } };
+  }
+  const hint = work.onWrong.find((h) =>
+    h.position !== undefined ? order[h.position] === h.card : order.indexOf(h.card) < order.indexOf(h.before!),
+  );
+  return { ...state, feedback: { correct: false, message: hint?.message ?? TRY_AGAIN_MESSAGE } };
+}
+
+/** reflog の行を選ぶ（5-7①）。正解なら、その行のコミットをグラフに点線の丸で出す */
+export function selectReflog(state: PlayerState, line: number): PlayerState {
+  const work = currentMiniwork(state);
+  if (work?.type !== 'reflog' || state.feedback?.correct) return state;
+  const entry = state.session.repo.reflog[line];
+  if (!entry) return state;
+  if (line !== work.answer) {
+    const hint = work.onWrong.find((h) => h.line === line);
+    return { ...state, feedback: { correct: false, message: hint?.message ?? TRY_AGAIN_MESSAGE } };
+  }
+  return { ...state, ghost: entry.commitId, feedback: { correct: true, explanation: work.explanation } };
 }
 
 /** 自由入力の送信。採点はしない。全部の欄に何か書くまでは送れない */
@@ -460,28 +531,44 @@ export function commandParts(work: CommandMiniwork, repo: RepoState): string[] {
 
 /** 画面に出すコマンドの文字列。-m の次のカード（コミットのメモ）はダブルクォートで囲む */
 export function formatCommand(tokens: string[]): string {
-  return tokens.map((t, i) => (i > 0 && tokens[i - 1] === '-m' ? `"${t}"` : t)).join(' ');
+  // カードがもともとクォートつき（5-5）なら、そのまま出す
+  return tokens.map((t, i) => (i > 0 && tokens[i - 1] === '-m' && !t.startsWith('"') ? `"${t}"` : t)).join(' ');
+}
+
+/** 2つ組み立てる問題で、いま組み立てているコマンドの正解 */
+export function commandAnswer(work: CommandMiniwork, step: number): string[] {
+  return step === 1 && work.then ? work.then : work.answer;
 }
 
 /**
  * コマンド組み立ての「実行」。
  * 正解（answer か alsoCorrect のどれかと一致）なら、シミュレーターで実行して状態とターミナルを更新する。
- * 不正解なら実行せず（状態は変えない）、ヒントを返す。
+ * then がある問題は、1つ目の正解を実行したら、2つ目（then）を組み立てる。2つとも実行したら正解。
+ * 不正解なら実行せず（状態は変えない）、ヒントを返す。ヒントは、組み立てている順番（step）と
+ * いまいる道（head）でも絞る（5-1：main の上で revert しようとした）
  */
 export function submitCommand(state: PlayerState, tokens: string[]): PlayerState {
   const work = currentMiniwork(state);
   if (work?.type !== 'command' || state.feedback?.correct) return state;
   const cmd: CommandMiniwork = work;
+  const step = state.commandStep;
+  const answers = step === 0 ? [cmd.answer, ...(cmd.alsoCorrect ?? [])] : [commandAnswer(cmd, step)];
 
-  if ([cmd.answer, ...(cmd.alsoCorrect ?? [])].some((answer) => sameTokens(tokens, answer))) {
+  if (answers.some((answer) => sameTokens(tokens, answer))) {
     const next = runCommand(state, formatCommand(tokens), tokens);
+    if (cmd.then && step === 0) return { ...next, commandStep: 1, feedback: null };
     return {
       ...next,
       feedback: { correct: true, explanation: cmd.explanation, errorExpected: cmd.expectError === true },
     };
   }
 
-  const hint = cmd.onWrong?.find((h) => sameTokens(h.match, h.prefix ? tokens.slice(0, h.match.length) : tokens));
+  const hint = cmd.onWrong?.find(
+    (h) =>
+      (h.step === undefined || h.step === step) &&
+      (h.head === undefined || h.head === state.session.repo.head) &&
+      sameTokens(h.match, h.prefix ? tokens.slice(0, h.match.length) : tokens),
+  );
   if (hint) return { ...state, feedback: { correct: false, message: hint.message } };
   // 対応していないコマンドかどうかだけを確かめる（結果の状態は使わない）
   if (execute(state.session, tokens).status === 'unsupported') {

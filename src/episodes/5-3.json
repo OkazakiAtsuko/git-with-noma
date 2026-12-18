@@ -1,0 +1,164 @@
+{
+  "id": "5-3",
+  "title": "これはpushしたくない！という話",
+  "initialRepo": {
+    "workingTree": {
+      "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+      "勤務表画面": "<table style=\"max-width: 100%\">勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+      "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+      "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+    },
+    "staged": {},
+    "commits": {
+      "d84a6f3": {
+        "id": "d84a6f3",
+        "message": "Merge pull request #4 from feature/3-clock-out",
+        "author": "土井",
+        "parents": [],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "5e2b790": {
+        "id": "5e2b790",
+        "message": "スマホ用の幅を調整する（Issue #2）",
+        "parents": ["d84a6f3"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "勤務表画面": "<table style=\"max-width: 100%\">勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "a3f9c21": {
+        "id": "a3f9c21",
+        "message": "スマホ表示の部品を足す（Issue #2）",
+        "parents": ["5e2b790"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <SmartphoneParts />\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "勤務表画面": "<table style=\"max-width: 100%\">勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "7c1e5d8": {
+        "id": "7c1e5d8",
+        "message": "Merge pull request #2 from feature/2-smartphone-layout",
+        "author": "茂木",
+        "parents": ["d84a6f3", "a3f9c21"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <SmartphoneParts />\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "勤務表画面": "<table style=\"max-width: 100%\">勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "6b0d2f4": {
+        "id": "6b0d2f4",
+        "message": "Revert \"スマホ表示の部品を足す（Issue #2）\"",
+        "author": "茂木",
+        "parents": ["7c1e5d8"],
+        "files": {
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "勤務表画面": "<table style=\"max-width: 100%\">勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      }
+    },
+    "branches": {
+      "main": "7c1e5d8",
+      "hotfix/white-screen": "6b0d2f4"
+    },
+    "head": "hotfix/white-screen",
+    "stash": [],
+    "remoteUrls": {
+      "origin": "https://github.com/nomad-inc/attendance-system.git"
+    },
+    "remotes": {
+      "origin": {
+        "main": "7c1e5d8"
+      }
+    },
+    "remoteTracking": {
+      "origin/main": "7c1e5d8"
+    },
+    "reflog": [
+      { "commitId": "6b0d2f4", "message": "revert: Revert \"スマホ表示の部品を足す（Issue #2）\"" },
+      { "commitId": "7c1e5d8", "message": "checkout: moving from main to hotfix/white-screen" }
+    ]
+  },
+  "commitIds": [],
+  "panels": [],
+  "scenes": [
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "地の文", "text": "5-2の続き。野間が、新しい道で、次のプルリクエストを送った。レビューをしていた土井の手が止まる" },
+        { "speaker": "土井", "text": "野間、ちょっといいかな。このプルリクエスト、変更されたファイルの数が、ずいぶん多いね" },
+        { "speaker": "野間", "text": "えっ。そうっすか？　全部、必要なファイルのつもりだったっす。『git add .』で、まとめて箱に入れたっす" },
+        { "speaker": "土井", "text": "そこが、気になるところだね。変更されたファイルを、一緒に見てみよう" }
+      ]
+    },
+    { "type": "miniwork", "id": "5-3-a" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "……えっ。パスワードが入ったファイルも、入っているっす！？" },
+        { "speaker": "土井", "text": "うん。幸い、まだmainには入っていないよ。でも、プルリクエストとしてpushした時点で、GitHubには届いている。パスワードは、すぐに変えてもらおう" },
+        { "speaker": "野間", "text": "申し訳ないっす……。すぐ、情報システムの人に頼むっす" },
+        { "speaker": "土井", "text": "それがいい。それと、実データのファイルも、入っていたね。現場担当さんが、試しに使ってと渡してくれたものだ。これも、GitHubに載せては、いけないものだよ" },
+        { "speaker": "野間", "text": "たしかに……。もう載ってしまった履歴は、消せないんすか？" },
+        { "speaker": "土井", "text": "消そうとすると、5-1で話したのと同じで、履歴の書き換えになる。まずは、パスワードを変えて、使えない状態にする。それが、いちばん確実だよ" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "これから、どうすれば防げるんすか？　毎回、気をつけるしかないんすか？" },
+        { "speaker": "土井", "text": "そこで、『.gitignore』というファイルを使うんだ。ここに書いた名前のファイルは、gitが、最初から、見なかったことにしてくれる" },
+        { "speaker": "地の文", "text": "野間は、プロジェクトの一番上に、『.gitignore』というファイルを作り、仕分けた「しないファイル」を書き並べた" }
+      ]
+    },
+    { "type": "code", "file": ".gitignore", "text": ".env\nnode_modules/\ndist/\n打刻データ_実データ.csv" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "これで、『git add .』を打っても、入らなくなるっすね！" },
+        { "speaker": "土井", "text": "うん。そのうえで、『git status』で、箱に入れたものを、毎回見る。この二つが、セットだよ" },
+        { "speaker": "野間", "text": "了解っす。確認して、入れる。入れないものは、最初から、決めておく。な感じっすね" },
+        { "speaker": "地の文", "text": "【お作法】パスワードや実データなど、GitHubに載せてはいけないものは、コミットしない。『.gitignore』に書いて、最初から対象外にする。もし載せてしまったら、履歴を消すより先に、パスワードを変える。" }
+      ]
+    }
+  ],
+  "miniworks": [
+    {
+      "id": "5-3-a",
+      "type": "sort",
+      "prompt": "野間のプルリクエストには、7つのファイルが入っている。「コミットする」と「コミットしない（.gitignoreに書く）」に仕分けよう",
+      "bins": ["コミットする", "コミットしない（.gitignoreに書く）"],
+      "cards": [
+        { "text": "src/App.tsx", "note": "打刻画面のプログラム", "answer": "コミットする", "explanation": "作ったもの。ほかの人にも必要" },
+        { "text": "src/App.css", "note": "画面の見た目の設定", "answer": "コミットする", "explanation": "作ったもの。ほかの人にも必要" },
+        { "text": "package.json", "note": "使っている部品の一覧", "answer": "コミットする", "explanation": "これがあれば、ほかの人も同じ環境を作れる" },
+        { "text": ".env", "note": "データベースのパスワードが書かれている", "answer": "コミットしない（.gitignoreに書く）", "explanation": "秘密の情報。GitHubに載せると、誰かに見られるおそれがある" },
+        { "text": "node_modules/", "note": "部品の本体（数千のファイル）", "answer": "コミットしない（.gitignoreに書く）", "explanation": "package.jsonから、いつでも作り直せる。量が多く、不要" },
+        { "text": "dist/", "note": "公開用に、自動で作られたファイル", "answer": "コミットしない（.gitignoreに書く）", "explanation": "ビルドのたびに、自動で作れる。元のプログラムだけを残す" },
+        { "text": "打刻データ_実データ.csv", "note": "現場担当さんが渡してくれた、実際の打刻データ", "answer": "コミットしない（.gitignoreに書く）", "explanation": "実データには、個人の情報が含まれる。GitHubに載せない" }
+      ],
+      "shuffle": true,
+      "wrongHints": [
+        { "bin": "コミットする", "message": "GitHubに載せたら、困る人はいないかな？" },
+        { "bin": "コミットしない（.gitignoreに書く）", "message": "これがないと、ほかの人は動かせないよ" }
+      ],
+      "listAfter": {
+        "title": ".gitignore",
+        "bin": "コミットしない（.gitignoreに書く）"
+      }
+    }
+  ]
+}

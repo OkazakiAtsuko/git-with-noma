@@ -10,7 +10,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from '../../App';
 import { EpisodePlayer } from '../EpisodePlayer';
 import { episodes } from '../../episodes';
-import type { Episode } from '../../episodes';
+import type { Episode, SortMiniwork } from '../../episodes';
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -50,6 +50,14 @@ function placeOn(miniwork: HTMLElement, branch: string) {
   fireEvent.drop(zone);
 }
 
+/** 並べ替えのカードを、↑ を押して、上から cards の順にする */
+function orderCards(miniwork: HTMLElement, cards: string[]) {
+  cards.forEach((card, target) => {
+    const now = () => within(miniwork).getAllByTestId('order-card').findIndex((el) => el.textContent!.includes(card));
+    while (now() > target) click(within(miniwork).getByRole('button', { name: `${card} を上へ` }));
+  });
+}
+
 type Hooks = {
   /** ミニワークを解く前に呼ぶ（間違いを試すなど） */
   beforeSolve?: (id: string, miniwork: HTMLElement) => void;
@@ -70,7 +78,8 @@ function playToEnd(episode: Episode, hooks: Hooks = {}) {
       const work = episode.miniworks.find((m) => m.id === id)!;
       hooks.beforeSolve?.(id, miniwork);
       if (work.type === 'choice') {
-        click(within(miniwork).getByRole('button', { name: work.graphs ? rebaseSide() : work.answer }));
+        const name = !work.graphs ? work.answer : work.graphs.length === 2 ? rebaseSide() : graphSide(work.graphs.find((g) => g.name === work.answer)!.repo);
+        click(within(miniwork).getByRole('button', { name }));
       } else if (work.type === 'conflict') {
         click(within(miniwork).getByRole('button', { name: work.options.find((o) => o.choice === work.answer)!.label }));
         if (work.style === 'local') click(within(miniwork).getByRole('button', { name: '決定' }));
@@ -91,12 +100,28 @@ function playToEnd(episode: Episode, hooks: Hooks = {}) {
         click(within(miniwork).getByRole('button', { name: '書けた' }));
       } else if (work.type === 'placeCommit') {
         placeOn(miniwork, work.answer);
+      } else if (work.type === 'order') {
+        orderCards(miniwork, work.cards);
+        click(within(miniwork).getByRole('button', { name: '確認' }));
+      } else if (work.type === 'reflog') {
+        click(within(miniwork).getAllByTestId('reflog-line')[work.answer]);
       } else {
-        for (const token of work.answer) clickCard(miniwork, token);
-        click(within(miniwork).getByRole('button', { name: '実行' }));
+        // 2つ組み立てる問題で、beforeSolve が1つ目を済ませていれば、2つ目から
+        const atSecond = screen.queryByTestId('command-step')?.textContent?.includes('2つ目') === true;
+        for (const tokens of work.then ? (atSecond ? [work.then] : [work.answer, work.then]) : [work.answer]) {
+          // 2つ目のコマンドは、作り直した組み立て欄で組む
+          const builder = screen.getByTestId('miniwork');
+          // 間違いを試したあとに残ったカードは、外してから並べる
+          const clear = within(builder).getByRole('button', { name: 'クリア' }) as HTMLButtonElement;
+          if (!clear.disabled) click(clear);
+          for (const token of tokens) clickCard(builder, token);
+          click(within(builder).getByRole('button', { name: '実行' }));
+        }
       }
-      expect(within(miniwork).getByText(SOLVED)).toBeTruthy();
-      hooks.afterSolve?.(id, miniwork);
+      // 2つ組み立てる問題は、2つ目で組み立て欄を作り直すので、探し直す
+      const solved = screen.getByTestId('miniwork');
+      expect(within(solved).getByText(SOLVED)).toBeTruthy();
+      hooks.afterSolve?.(id, solved);
       continue;
     }
 
@@ -145,6 +170,19 @@ function rebaseSide(): string {
   return left.some((id) => id.getAttribute('data-rewritten') === 'true') ? '左' : '右';
 }
 
+/** 3つ並べたグラフ（5-6）のうち、repo と同じコミットの点が並んでいる側 */
+function graphSide(repo: { commits: Record<string, unknown> }): string {
+  const ids = Object.keys(repo.commits).sort().join();
+  const side = ['左', '中', '右'].find((label) => {
+    const nodes = within(screen.getByTestId(`compare-${label}`)).getAllByTestId('graph-node');
+    return nodes.map((n) => n.getAttribute('data-id')).sort().join() === ids;
+  });
+  if (!side) throw new Error('正解のグラフが見つかりません');
+  return side;
+}
+
+const work53 = () => episodes.find((e) => e.id === '5-3')!.miniworks[0] as SortMiniwork;
+
 const terminalText = () => screen.getByTestId('terminal').textContent ?? '';
 const graphLabels = () => screen.queryAllByTestId('graph-label').map((l) => l.textContent);
 /** GitHub側の印 → 付いているコミット */
@@ -190,6 +228,13 @@ it('話の一覧から全話を順に最後まで遊べて、進み具合が保�
     '4-3mergeとrebaseの違いは？',
     '4-4プルリクエストで衝突！？',
     '4-5話し合いで解決できそう？',
+    '5-1機能が壊れた！どうしよう？',
+    '5-2なぜ壊れたのか、確かめる仕組み',
+    '5-3これはpushしたくない！という話',
+    '5-4秘密情報を上げてしまった！',
+    '5-5コミットの修正と、変更の破棄',
+    '5-6強制pushの危険性',
+    '5-7あれ、コミットが消えた！',
   ]);
 
   // ── 1-1 ──
@@ -612,12 +657,179 @@ it('話の一覧から全話を順に最後まで遊べて、進み具合が保�
     },
   });
   expect(pullRequest()).toContain('Merged');
+
+  // ── 5-1 ──
+  nextEpisode('5-1');
+  const notes = () => Object.fromEntries(screen.queryAllByTestId('graph-note').map((n) => [n.closest('[data-id]')!.getAttribute('data-id'), n.textContent]));
+  const builderOf = () => screen.getByTestId('miniwork');
+  /** 並べたカードを外してから、tokens を並べて実行する */
+  const runCards = (tokens: string[]) => {
+    const clear = within(builderOf()).getByRole('button', { name: 'クリア' }) as HTMLButtonElement;
+    if (!clear.disabled) click(clear);
+    for (const token of tokens) clickCard(builderOf(), token);
+    click(within(builderOf()).getByRole('button', { name: '実行' }));
+  };
+  playToEnd(ep('5-1'), {
+    beforeSolve: (id) => {
+      if (id === '5-1-a') {
+        expect(notes()).toEqual({ d84a6f3: '○ 表示される', '5e2b790': '○ 表示される', a3f9c21: '× 真っ白', '7c1e5d8': '× 真っ白 ← mergeしたところ' });
+        expect(screen.getAllByTestId('graph-note').filter((n) => n.getAttribute('class')!.includes('is-bad'))).toHaveLength(2);
+      }
+      if (id !== '5-1-b') return;
+      // main の上で revert：状態で出るヒント（実行しない）
+      runCards(['git', 'revert', 'a3f9c21']);
+      expect(within(builderOf()).getByText('mainは直接触らないお作法だったね。道を切ってから')).toBeTruthy();
+      runCards(['git', 'reset', 'a3f9c21']);
+      expect(within(builderOf()).getByText('履歴ごと消す方法は、共有した履歴では使わないよ')).toBeTruthy();
+      expect(terminalText()).not.toContain('revert');
+      // 1つ目を実行したら、2つ目。原因でないコミットの revert にはヒント
+      runCards(['git', 'switch', '-c', 'hotfix/white-screen']);
+      expect(within(builderOf()).getByTestId('command-step').textContent).toContain('2つ目');
+      runCards(['git', 'revert', '7c1e5d8']);
+      expect(within(builderOf()).getByText('取り消したいのは、原因のコミットのほうだよ')).toBeTruthy();
+      click(within(builderOf()).getByRole('button', { name: 'クリア' }));
+    },
+    afterSolve: (id) => {
+      if (id !== '5-1-b') return;
+      expect(terminalText()).toContain('[hotfix/white-screen 6b0d2f4] Revert "スマホ表示の部品を足す（Issue #2）"');
+      expect(graphLabels()).toContain('hotfix/white-screen ← いまここ');
+    },
+  });
+
+  // ── 5-2 ──
+  nextEpisode('5-2');
+  playToEnd(ep('5-2'));
+
+  // ── 5-3 ──
+  nextEpisode('5-3');
+  playToEnd(ep('5-3'), {
+    beforeSolve: (id, miniwork) => {
+      // .env を「コミットする」に、src/App.tsx を「しない」に入れると、入れた枠に合わせたヒント
+      for (const card of work53().cards) dragCard(miniwork, card.text, card.text === '.env' ? 'コミットする' : card.text === 'src/App.tsx' ? 'コミットしない（.gitignoreに書く）' : card.answer);
+      click(within(miniwork).getByRole('button', { name: '確認' }));
+      expect(within(miniwork).getByText('GitHubに載せたら、困る人はいないかな？')).toBeTruthy();
+      expect(within(miniwork).getByText('これがないと、ほかの人は動かせないよ')).toBeTruthy();
+      expect(within(miniwork).getByText('データベースのパスワードが書かれている')).toBeTruthy(); // カードの説明
+      expect(id).toBe('5-3-a');
+    },
+    afterSolve: () => {
+      expect(screen.getByTestId('sort-list-after').textContent).toBe('.gitignore.env\nnode_modules/\ndist/\n打刻データ_実データ.csv');
+    },
+  });
+
+  // ── 5-4 ──
+  nextEpisode('5-4');
+  playToEnd(ep('5-4'), {
+    beforeSolve: (_, miniwork) => {
+      const cards = ep('5-4').miniworks[0].type === 'order' ? (ep('5-4').miniworks[0] as { cards: string[] }).cards : [];
+      // 「コードを直す」を最初に置いた
+      orderCards(miniwork, [cards[2], cards[0], cards[1], cards[3], cards[4], cards[5]]);
+      click(within(miniwork).getByRole('button', { name: '確認' }));
+      expect(within(miniwork).getByText('直しても、履歴には前のキーが残っているよ。使えなくするのが先だね')).toBeTruthy();
+      // 「無効にする」を報告の前に置いた
+      orderCards(miniwork, [cards[1], cards[0], cards[2], cards[3], cards[4], cards[5]]);
+      click(within(miniwork).getByRole('button', { name: '確認' }));
+      expect(within(miniwork).getByText(/一人で動く前に、まず知らせよう/)).toBeTruthy();
+    },
+  });
+  expect(screen.queryByText('const API_KEY', { exact: false })).toBeNull(); // コードは、その場面でだけ出す
+
+  // ── 5-5 ──
+  nextEpisode('5-5');
+  expect(remoteLabels()).toEqual({ '☁ origin/main': '7c1e5d8' }); // origin/feature/4-button-color は、まだない
+  playToEnd(ep('5-5'), {
+    beforeSolve: (id) => {
+      if (id === '5-5-a') {
+        runCards(['git', 'commit', '-m', '"打刻ボタンの色を変える（Issue #4）"']);
+        expect(within(builderOf()).getByText('同じコミットを直すのではなく、新しいコミットが、もう一つ増えるよ')).toBeTruthy();
+        }
+      if (id === '5-5-b') {
+        expect(terminalText()).toContain('modified:   src/App.css'); // 台本どおり、git status を打った
+        runCards(['git', 'restore', 'src/App.css']);
+        expect(within(builderOf()).getByText('消える内容を、先に見よう')).toBeTruthy();
+          runCards(['git', 'reset', '--hard']);
+        expect(within(builderOf()).getByText('強すぎるよ。コミットも一緒に消えてしまう')).toBeTruthy();
+        }
+    },
+    afterSolve: (id) => {
+      if (id === '5-5-a') {
+        expect(terminalText()).toContain('[feature/4-button-color e3a58f0] 打刻ボタンの色を変える（Issue #4）');
+        expect(screen.getAllByTestId('graph-node').map((n) => n.getAttribute('data-id'))).toEqual(['7c1e5d8', 'e3a58f0']);
+      }
+      if (id === '5-5-b') expect(terminalText()).toContain('-  background: #1f8a4c;\n+  background: #e2582a;');
+    },
+  });
+
+  // ── 5-6 ──
+  nextEpisode('5-6');
+  playToEnd(ep('5-6'), {
+    beforeSolve: (id) => {
+      if (id === '5-6-a') {
+        expect(terminalText()).toContain('! [rejected]  feature/4-button-color -> feature/4-button-color\n  (non-fast-forward)');
+        expect(terminalText()).toContain('hint: リモートに、手元にないコミットがあります');
+        // 手元とリモートの道が分かれて見える
+        expect(remoteLabels()['☁ origin/feature/4-button-color']).toBe('a1d7e44');
+        expect(graphLabels()).toContain('feature/4-button-color ← いまここ');
+      }
+      if (id === '5-6-b') expect(screen.getByTestId('compare-graphs').querySelectorAll('figure')).toHaveLength(3);
+    },
+    afterSolve: (id) => {
+      if (id === '5-6-b') expect(screen.getByTestId('compare-graphs').textContent).toContain('（e3a58f0とa1d7e44が消える）');
+    },
+  });
+
+  // ── 5-7 ──
+  nextEpisode('5-7');
+  expect(screen.queryByRole('img', { name: 'コミットグラフ' })).toBeNull(); // reset するまでは、グラフを出さない
+  playToEnd(ep('5-7'), {
+    beforeSolve: (id, miniwork) => {
+      if (id === '5-7-a') {
+        expect(terminalText()).toContain('HEAD is now at d3b7f10');
+        const lines = within(miniwork).getAllByTestId('reflog-line');
+        expect(lines.map((l) => l.textContent)).toEqual([
+          'd3b7f10 HEAD@{0}: reset: moving to HEAD~2',
+          '8f3e0b6 HEAD@{1}: commit: 文字の太さを試す',
+          '2c8d5a1 HEAD@{2}: commit: ダークモード用の色を変える（Issue #4）',
+          'd3b7f10 HEAD@{3}: pull: Fast-forward',
+        ]);
+        click(lines[1]);
+        expect(within(miniwork).getByText(/これは、捨てたかった試しのコミットだよ/)).toBeTruthy();
+        expect(within(miniwork).queryByText(/捨てたかったもの/)).toBeNull(); // 説明は、正解したあとだけ
+        // reset のあとのグラフには、消えた2つのコミットは出ない。間違えた行では、点線の丸も出さない
+        expect(screen.getAllByTestId('graph-node').map((n) => n.getAttribute('data-id'))).toEqual(['7c1e5d8', 'd3b7f10']);
+        expect(document.querySelector('[data-ghost="true"]')).toBeNull();
+      }
+      if (id === '5-7-b') {
+        runCards(['git', 'switch', 'rescue/dark-mode']);
+        expect(within(builderOf()).getByText('『-c』がないと、まだない道には、移れないよ')).toBeTruthy();
+        }
+      if (id === '5-7-c') {
+        runCards(['git', 'merge', 'rescue/dark-mode']);
+        expect(within(builderOf()).getByText('合体させるのは、受け取る側の道にいるときだよ')).toBeTruthy();
+        }
+    },
+    afterSolve: (id, miniwork) => {
+      if (id === '5-7-a') {
+        expect(within(miniwork).getByText('← 必要だったもの')).toBeTruthy();
+        expect(within(miniwork).getByText('← 捨てたかったもの')).toBeTruthy();
+        // 2c8d5a1 が、点線の丸と、親への線で出る
+        expect(document.querySelector('[data-ghost="true"]')!.getAttribute('data-id')).toBe('2c8d5a1');
+        expect(document.querySelector('.graph-edge.is-ghost')!.getAttribute('data-from')).toBe('d3b7f10');
+      }
+      if (id === '5-7-c') {
+        expect(terminalText()).toContain('Updating d3b7f10..2c8d5a1\nFast-forward');
+        expect(graphLabels()).toContain('feature/4-button-color ← いまここ');
+        expect(document.querySelector('[data-ghost="true"]')).toBeNull(); // たどれるようになったので、ふつうの点
+        expect(screen.queryAllByTestId('graph-node').map((n) => n.getAttribute('data-id'))).not.toContain('8f3e0b6');
+      }
+    },
+  });
   expect(screen.queryByRole('button', { name: /次の話へ/ })).toBeNull(); // 最後の話
 
   // 一覧に戻ると、全部に「済」
   click(screen.getByRole('button', { name: '話の一覧へ' }));
   expect(screen.getAllByText('済')).toHaveLength(episodes.length);
-  expect(JSON.parse(localStorage.getItem('git-with-noma:progress')!)).toEqual({ lastCleared: '4-5' });
+  expect(JSON.parse(localStorage.getItem('git-with-noma:progress')!)).toEqual({ lastCleared: '5-7' });
   // 台詞・show などの場面ごとに、立ち絵を確かめた
   expect(castChecks).toBeGreaterThan(100);
 });

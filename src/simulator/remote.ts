@@ -10,6 +10,17 @@ import type { ExecResult, RepoState, Session } from './types';
 
 /** 行き先を書かない git push。本物のエラー文は出さず、台本に合わせた簡単な文にする */
 export const PUSH_NO_DESTINATION = 'どこへ、何を送るのか、決まらないよ。行き先まで書こう';
+/**
+ * 手元とリモートの道が分かれているときの push の拒否（5-6の台本の表示）。
+ * 本物の git とは書き方が違う（To の行がない、理由が2行目、hint が日本語）。仕様で台本に合わせると決めた
+ */
+export const PUSH_DIVERGED = (branch: string) =>
+  [
+    `! [rejected]  ${branch} -> ${branch}`,
+    '  (non-fast-forward)',
+    'error: failed to push some refs',
+    'hint: リモートに、手元にないコミットがあります',
+  ].join('\n');
 /** 道が分かれているときの git pull（本物なら merge になる）。4章で作る */
 export const PULL_DIVERGED = '道が分かれているときの pull は、4章で扱います';
 
@@ -85,6 +96,10 @@ export function push(session: Session, remote: string, branch: string): ExecResu
   if (local === undefined) return fail(session, `error: src refspec ${branch} does not match any\n${failed}`);
 
   const current = repo.remotes[remote]?.[branch];
+  if (current !== undefined && !isAncestor(repo, current, local) && !isAncestor(repo, local, current)) {
+    // 手元とリモートの道が分かれている（両方に、相手にないコミットがある）。5章の台本の簡略版（hintは日本語）
+    return fail(session, PUSH_DIVERGED(branch));
+  }
   if (current !== undefined && !isAncestor(repo, current, local)) {
     // リモートの先頭を手元がもう知っているかどうかで、本物の git は理由の書き方を変える
     const known = repo.remoteTracking[`${remote}/${branch}`] === current;
@@ -132,7 +147,7 @@ export function pull(session: Session, remote: string, branch: string): ExecResu
   };
   // 本物は「Updating 古いID..新しいID」だが、台本の簡略版に合わせて道の名前を出す
   return ok(
-    withRepo(session, addReflog(next, target, `pull ${remote} ${branch}: Fast-forward`)),
+    withRepo(session, addReflog(next, target, 'pull: Fast-forward')),
     [
       `From ${url.replace(/\.git$/, '')}`,
       ` * branch            ${branch.padEnd(10)} -> FETCH_HEAD`,

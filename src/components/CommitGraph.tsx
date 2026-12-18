@@ -1,3 +1,4 @@
+import type { GraphNote } from '../episodes';
 import type { RepoState } from '../simulator';
 import { layoutGraph } from '../player/graphLayout';
 
@@ -13,6 +14,10 @@ type Props = {
   hideHead?: boolean;
   /** true なら、置き場所の幅に合わせて縮める（2つ並べるとき） */
   fit?: boolean;
+  /** 点の下（メモの下）に出す注釈。bad なら赤（5-1） */
+  notes?: Record<string, GraphNote>;
+  /** どこからも届かないが、点線の丸で見せるコミット（5-7①） */
+  ghost?: string | null;
 };
 
 const X0 = 60; // 左端の点のメモが切れない余白
@@ -76,8 +81,19 @@ function stackMarks(
  * リモート追跡の印（origin/main など）は、同じ点の手元のブランチ名の上に積み、☁ と色で区別する。
  * 右隣の名前を避けて上げた印は、どの点のものか分かるように、点と細い線でつなぐ。
  */
-export function CommitGraph({ repo, hideBranchNames, showIds = false, rewritten = [], hideHead = false, fit = false }: Props) {
-  const layout = layoutGraph(repo);
+export function CommitGraph({
+  repo,
+  hideBranchNames,
+  showIds = false,
+  rewritten = [],
+  hideHead = false,
+  fit = false,
+  notes = {},
+  ghost = null,
+}: Props) {
+  const layout = layoutGraph(repo, ghost);
+  // メモの行数（注釈があれば、その行も足す）
+  const textLines = (n: { id: string; message: string }) => wrap(n.message).length + (notes[n.id] ? wrap(notes[n.id].text).length : 0);
   const names = new Map<string, Pick<Mark, 'name' | 'remote'>[]>();
   if (!hideBranchNames) {
     for (const label of layout.labels) {
@@ -96,7 +112,7 @@ export function CommitGraph({ repo, hideBranchNames, showIds = false, rewritten 
   // 段ごとの高さ。上の段のメモと、下の段に積んだ印が重なるときは、間を広げる
   const laneY = [16 + maxNames(0) * LABEL_H];
   for (let lane = 1; lane < layout.lanes; lane++) {
-    const messageLines = Math.max(...inLane(lane - 1).map((n) => wrap(n.message).length));
+    const messageLines = Math.max(...inLane(lane - 1).map(textLines));
     const needed = 24 + messageLines * LINE_H + maxNames(lane) * LABEL_H + 10;
     laneY.push(laneY[lane - 1] + Math.max(LANE_H, needed));
   }
@@ -106,7 +122,9 @@ export function CommitGraph({ repo, hideBranchNames, showIds = false, rewritten 
   // 右の余白は名前の長さに合わせる（広すぎると、右端を見せたときに手前の点が隠れる）
   const labelEnd = Math.max(0, ...[...marks.values()].flat().map((mark) => mark.to));
   const width = X0 + Math.max(maxX * DX + 80, labelEnd + 8);
-  const height = laneY[laneY.length - 1] + 56 + (showIds ? LINE_H : 0);
+  // いちばん下の段に注釈があれば、その行の分だけ高くする
+  const noteLines = Math.max(0, ...inLane(layout.lanes - 1).map((n) => textLines(n) - wrap(n.message).length));
+  const height = laneY[laneY.length - 1] + 56 + (showIds ? LINE_H : 0) + noteLines * LINE_H;
   const size = fit
     ? { width: '100%', viewBox: `0 0 ${width} ${height}`, style: { maxWidth: width } }
     : { width, height };
@@ -120,7 +138,16 @@ export function CommitGraph({ repo, hideBranchNames, showIds = false, rewritten 
           a.y === b.y
             ? `M ${a.x} ${a.y} L ${b.x} ${b.y}`
             : `M ${a.x} ${a.y} C ${a.x + DX / 2} ${a.y}, ${b.x - DX / 2} ${b.y}, ${b.x} ${b.y}`;
-        return <path key={`${from}-${to}`} d={d} className="graph-edge" data-from={from} data-to={to} />;
+        const toGhost = layout.nodes.find((n) => n.id === to)?.ghost === true;
+        return (
+          <path
+            key={`${from}-${to}`}
+            d={d}
+            className={`graph-edge${toGhost ? ' is-ghost' : ''}`}
+            data-from={from}
+            data-to={to}
+          />
+        );
       })}
 
       {[...marks].map(([commitId, stacked]) => {
@@ -135,10 +162,26 @@ export function CommitGraph({ repo, hideBranchNames, showIds = false, rewritten 
         const isHead = node.id === layout.headCommit && !hideHead;
         const messageLines = wrap(node.message);
         const isRewritten = rewritten.includes(node.id);
+        const note = notes[node.id];
+        const noteY = y + 24 + messageLines.length * LINE_H + (showIds ? LINE_H : 0);
         return (
-          <g key={node.id} data-testid="graph-node" data-id={node.id}>
+          <g key={node.id} data-testid="graph-node" data-id={node.id} data-ghost={node.ghost === true}>
             <title>{`${node.id} ${node.message}`}</title>
-            <circle cx={x} cy={y} r={8} className={`graph-dot${isHead && !hideBranchNames ? ' is-head' : ''}`} />
+            <circle
+              cx={x}
+              cy={y}
+              r={8}
+              className={`graph-dot${isHead && !hideBranchNames ? ' is-head' : ''}${node.ghost ? ' is-ghost' : ''}`}
+            />
+            {note && (
+              <text x={x} y={noteY} className={`graph-note${note.bad ? ' is-bad' : ''}`} textAnchor="middle" data-testid="graph-note">
+                {wrap(note.text).map((line, i) => (
+                  <tspan key={i} x={x} dy={i === 0 ? 0 : LINE_H}>
+                    {line}
+                  </tspan>
+                ))}
+              </text>
+            )}
             <text x={x} y={y + 24} className="graph-message" textAnchor="middle">
               {messageLines.map((line, i) => (
                 <tspan key={i} x={x} dy={i === 0 ? 0 : LINE_H}>

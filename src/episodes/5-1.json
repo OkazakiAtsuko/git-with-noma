@@ -1,0 +1,180 @@
+{
+  "id": "5-1",
+  "title": "機能が壊れた！どうしよう？",
+  "initialRepo": {
+    "workingTree": {
+      "打刻画面": "<div class=\"large blue\">\n    <SmartphoneParts />\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+      "勤務表画面": "<table style=\"max-width: 100%\">勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+      "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+      "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+    },
+    "staged": {},
+    "commits": {
+      "d84a6f3": {
+        "id": "d84a6f3",
+        "message": "Merge pull request #4 from feature/3-clock-out",
+        "author": "土井",
+        "parents": [],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "5e2b790": {
+        "id": "5e2b790",
+        "message": "スマホ用の幅を調整する（Issue #2）",
+        "parents": ["d84a6f3"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "勤務表画面": "<table style=\"max-width: 100%\">勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "a3f9c21": {
+        "id": "a3f9c21",
+        "message": "スマホ表示の部品を足す（Issue #2）",
+        "parents": ["5e2b790"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <SmartphoneParts />\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "勤務表画面": "<table style=\"max-width: 100%\">勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "7c1e5d8": {
+        "id": "7c1e5d8",
+        "message": "Merge pull request #2 from feature/2-smartphone-layout",
+        "author": "茂木",
+        "parents": ["d84a6f3", "a3f9c21"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <SmartphoneParts />\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "勤務表画面": "<table style=\"max-width: 100%\">勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      }
+    },
+    "branches": {
+      "main": "7c1e5d8"
+    },
+    "head": "main",
+    "stash": [],
+    "remoteUrls": {
+      "origin": "https://github.com/nomad-inc/attendance-system.git"
+    },
+    "remotes": {
+      "origin": {
+        "main": "7c1e5d8"
+      }
+    },
+    "remoteTracking": {
+      "origin/main": "7c1e5d8"
+    }
+  },
+  "commitIds": ["6b0d2f4"],
+  "panels": ["graph", "terminal", "files"],
+  "scenes": [
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "地の文", "text": "4-5の続き。現場担当からの電話を切って、野間と土井が画面を確かめる" },
+        { "speaker": "野間", "text": "ほんとに真っ白っす……。さっきmergeした、スマホ対応のせいっすかね？" },
+        { "speaker": "土井", "text": "たぶんね。でも、決めつけずに、履歴を見て確かめよう。いつから白くなったのか、順番に見ていくよ" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "cast": ["上司", "野間", "土井", null],
+      "lines": [
+        { "speaker": "地の文", "text": "そこへ、上司がバタバタと入ってくる" },
+        { "speaker": "上司", "text": "お客様の画面が壊れたと聞いた！ すぐに直せ！ なんなら、さっきの変更ごと履歴から消して、なかったことにしろ！" },
+        { "speaker": "野間", "text": "えっと、直すか、消すか、なかったことにするか……どれっすか？" },
+        { "speaker": "土井", "text": "落ち着いて。まず、どの変更が原因なのかを、特定しよう。消すかどうかは、それからだよ" }
+      ]
+    },
+    {
+      "type": "event",
+      "notes": {
+        "d84a6f3": {
+          "text": "○ 表示される"
+        },
+        "5e2b790": {
+          "text": "○ 表示される"
+        },
+        "a3f9c21": {
+          "text": "× 真っ白",
+          "bad": true
+        },
+        "7c1e5d8": {
+          "text": "× 真っ白 ← mergeしたところ",
+          "bad": true
+        }
+      },
+      "run": []
+    },
+    { "type": "miniwork", "id": "5-1-a" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "見つけたっす！　『スマホ表示の部品を足す』のコミットっすね" },
+        { "speaker": "土井", "text": "そう。原因が分かれば、あとは、その変更を取り消すだけだ。ただ、消し方には2つある。履歴ごと消す方法と、取り消した記録を足す方法だよ" },
+        { "speaker": "野間", "text": "上司さんが言ってたのは、消す方っすね" },
+        { "speaker": "土井", "text": "うん。でも、4-3で話したよね。もう共有した履歴を書き換えると、茂木たちの手元とずれてしまう。だから、履歴は消さずに、『この変更を取り消します』という新しいコミットを足すんだ。これが、revertだよ" },
+        { "speaker": "野間", "text": "取り消しの記録が、残るってことっすね。あとで、何があったか分かるっす！" },
+        { "speaker": "土井", "text": "そのとおり。それと、mainを直接触らないお作法は、こんなときでも守る。直すための道を切って、そこで取り消そう" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "土井", "text": "revertの使い方を見ておこう。取り消したいコミットのIDを、後ろに書くだけだよ" }
+      ]
+    },
+    { "type": "command", "text": "git revert コミットID" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "IDは、さっき見つけた、原因のコミットのIDっすね" },
+        { "speaker": "土井", "text": "そう。打つと、取り消しのコミットが、一つ増える。メッセージの入力画面は、ここでは自動で入るよ" },
+        { "speaker": "野間", "text": "元のコミットは、消えないんすね" },
+        { "speaker": "土井", "text": "消えないよ。順番は、先に道を切って、その上でrevertだ。道を切るのは、前にやった『git switch -c 道の名前』だね" }
+      ]
+    },
+    { "type": "miniwork", "id": "5-1-b" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "地の文", "text": "野間は、取り消しのコミットをpushして、プルリクエストを送る。茂木がすぐに確認して、mergeしてくれた" },
+        { "speaker": "野間", "text": "現場担当さん、画面、どうっすか？" },
+        { "speaker": "現場担当", "text": "……あ。戻りました。ちゃんと、打刻できます……。よかった……" },
+        { "speaker": "上司", "text": "直ったな！ よし、次の機能だ！" },
+        { "speaker": "土井", "text": "待ってください。なぜ壊れたのかを、このまま放っておくと、また同じことが起きます" },
+        { "speaker": "野間", "text": "たしかに……。どうして、気づけなかったんすかね？" },
+        { "speaker": "土井", "text": "それを、次に考えよう" },
+        { "speaker": "地の文", "text": "【お作法】壊れたら、まず原因のコミットを特定して、取り消す。共有した履歴は消さずに、revertで取り消しの記録を足す。直すのは、そのあと。" }
+      ]
+    }
+  ],
+  "miniworks": [
+    { "id": "5-1-a", "type": "choice", "prompt": "履歴の横には、各コミット時点での打刻画面の確認結果がある。画面が白くなった最初のコミットはどれ？", "options": ["d84a6f3", "5e2b790", "a3f9c21", "7c1e5d8"], "answer": "a3f9c21", "explanation": "×が最初に出たのはa3f9c21。7c1e5d8も×だが、これは、壊れたコミットを取り込んだだけのmerge。原因は、取り込まれた側にある", "shuffle": true },
+    {
+      "id": "5-1-b",
+      "type": "command",
+      "prompt": "まず、直すための道を切る。次に、a3f9c21を取り消す。コマンドを順番に組み立てよう",
+      "parts": ["git", "switch", "-c", "hotfix/white-screen", "revert", "a3f9c21", "reset", "7c1e5d8", "main"],
+      "answer": ["git", "switch", "-c", "hotfix/white-screen"],
+      "then": ["git", "revert", "a3f9c21"],
+      "resetRepo": false,
+      "onWrong": [
+        { "match": ["git", "revert"], "prefix": true, "head": "main", "message": "mainは直接触らないお作法だったね。道を切ってから" },
+        { "match": ["git", "reset"], "prefix": true, "message": "履歴ごと消す方法は、共有した履歴では使わないよ" },
+        { "match": ["git", "revert", "7c1e5d8"], "message": "取り消したいのは、原因のコミットのほうだよ" }
+      ],
+      "explanation": "hotfix/white-screenの上に、「Revert「スマホ表示の部品を足す」」という新しいコミットが1つ増える。元のa3f9c21も、履歴に残ったまま"
+    }
+  ]
+}

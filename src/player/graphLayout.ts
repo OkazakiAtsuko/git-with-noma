@@ -5,12 +5,14 @@
  * 描くのは、道の先端（HEAD はいまいる道の先端）と origin/… の印から、親をたどって届くコミットすべて。
  * 合体のコミットの2つ目の親からも、たどる（名前を消した、合体済みの道も残る）。
  * どこからも届かないコミット（合体していない道を消したときの、その道の先）は描かない。
+ * ただし ghost に渡したコミットは、届かなくても、いちばん下の新しい段に1つだけ置き、親への線を引く（5-7①の点線の丸）。
  */
 import { refsByCommit } from '../simulator';
 import type { RepoState } from '../simulator';
 import { orderedBranches, orderedRemoteBranches } from '../simulator/repo';
 
-export type GraphNode = { id: string; message: string; x: number; lane: number };
+/** ghost は、どこからも届かないが、点線の丸で見せるコミット */
+export type GraphNode = { id: string; message: string; x: number; lane: number; ghost?: boolean };
 export type GraphEdge = { from: string; to: string };
 export type GraphLabel = { commitId: string; names: string[] };
 
@@ -26,7 +28,7 @@ export type GraphLayout = {
   lanes: number;
 };
 
-export function layoutGraph(repo: RepoState): GraphLayout {
+export function layoutGraph(repo: RepoState, ghost: string | null = null): GraphLayout {
   const depth = new Map<string, number>();
   const depthOf = (id: string): number => {
     const known = depth.get(id);
@@ -60,11 +62,22 @@ export function layoutGraph(repo: RepoState): GraphLayout {
     for (const parent of repo.commits[id].parents) place(parent);
   }
 
+  const ghostShown = ghost !== null && !laneOf.has(ghost);
+  if (ghostShown) laneOf.set(ghost, lanes++);
+
   const nodes = [...laneOf.entries()]
-    .map(([id, lane]) => ({ id, message: repo.commits[id].message, x: depthOf(id), lane }))
+    .map(([id, lane]): GraphNode => ({
+      id,
+      message: repo.commits[id].message,
+      x: depthOf(id),
+      lane,
+      ...(ghostShown && id === ghost ? { ghost: true } : {}),
+    }))
     .sort((a, b) => a.x - b.x || a.lane - b.lane);
-  // 親はすべて置いてあるので、合体のコミットからは2本の線を引く
-  const edges = nodes.flatMap((n) => repo.commits[n.id].parents.map((p) => ({ from: p, to: n.id })));
+  // 親はすべて置いてあるので、合体のコミットからは2本の線を引く（ghost の親は、置いてあるときだけ）
+  const edges = nodes.flatMap((n) =>
+    repo.commits[n.id].parents.filter((p) => laneOf.has(p)).map((p) => ({ from: p, to: n.id })),
+  );
 
   const refs = [...refsByCommit(repo)];
   const labels = refs.flatMap(([commitId, r]) => (r.branches.length > 0 ? [{ commitId, names: r.branches }] : []));

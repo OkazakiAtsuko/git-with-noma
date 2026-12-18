@@ -1,0 +1,174 @@
+{
+  "id": "5-4",
+  "title": "秘密情報を上げてしまった！",
+  "initialRepo": {
+    "workingTree": {
+      "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+      "勤務表画面": "<table style=\"max-width: 100%\">勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+      "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+      "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+    },
+    "staged": {},
+    "commits": {
+      "d84a6f3": {
+        "id": "d84a6f3",
+        "message": "Merge pull request #4 from feature/3-clock-out",
+        "author": "土井",
+        "parents": [],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "5e2b790": {
+        "id": "5e2b790",
+        "message": "スマホ用の幅を調整する（Issue #2）",
+        "parents": ["d84a6f3"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "勤務表画面": "<table style=\"max-width: 100%\">勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "a3f9c21": {
+        "id": "a3f9c21",
+        "message": "スマホ表示の部品を足す（Issue #2）",
+        "parents": ["5e2b790"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <SmartphoneParts />\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "勤務表画面": "<table style=\"max-width: 100%\">勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "7c1e5d8": {
+        "id": "7c1e5d8",
+        "message": "Merge pull request #2 from feature/2-smartphone-layout",
+        "author": "茂木",
+        "parents": ["d84a6f3", "a3f9c21"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <SmartphoneParts />\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "勤務表画面": "<table style=\"max-width: 100%\">勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "6b0d2f4": {
+        "id": "6b0d2f4",
+        "message": "Revert \"スマホ表示の部品を足す（Issue #2）\"",
+        "author": "茂木",
+        "parents": ["7c1e5d8"],
+        "files": {
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "勤務表画面": "<table style=\"max-width: 100%\">勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      }
+    },
+    "branches": {
+      "main": "7c1e5d8",
+      "hotfix/white-screen": "6b0d2f4"
+    },
+    "head": "hotfix/white-screen",
+    "stash": [],
+    "remoteUrls": {
+      "origin": "https://github.com/nomad-inc/attendance-system.git"
+    },
+    "remotes": {
+      "origin": {
+        "main": "7c1e5d8"
+      }
+    },
+    "remoteTracking": {
+      "origin/main": "7c1e5d8"
+    },
+    "reflog": [
+      { "commitId": "6b0d2f4", "message": "revert: Revert \"スマホ表示の部品を足す（Issue #2）\"" },
+      { "commitId": "7c1e5d8", "message": "checkout: moving from main to hotfix/white-screen" }
+    ]
+  },
+  "commitIds": [],
+  "panels": [],
+  "scenes": [
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "地の文", "text": "5-3の続き。数日後。茂木から、野間と土井に、急ぎのメッセージが届く" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", "茂木"],
+      "lines": [
+        { "speaker": "茂木", "text": "野間、土井、ちょっといい？　GitHubから、秘密情報が見つかったっていう通知が来てる。mainの中に、外部サービスのキーが、そのまま書いてあるらしい" },
+        { "speaker": "野間", "text": "えっ！？　キーって、勤怠の外部サービスに繋ぐための、あれっすか？" },
+        { "speaker": "土井", "text": "……見に行こう。野間、落ち着いてね。まず、何が起きているのかを、確かめよう" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "地の文", "text": "画面に、mainの src/App.tsx の一部が表示される" }
+      ]
+    },
+    { "type": "code", "file": "src/App.tsx", "text": "const API_KEY = \"sk-xxxx-xxxx-xxxx\";   // 外部サービスのキー" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "あっ……。試しに動かすときに、コードに直接、書いたまま、忘れてたっす……" },
+        { "speaker": "土井", "text": "うん。これだと、5-3の.gitignoreでは防げないね。ファイルそのものが、コミットする側だから。大事なのは、この後の手順だよ" },
+        { "speaker": "野間", "text": "えっと、えっと、何から、やればいいんすか？　先にコードを直す、で、キーを変える、で、報告する、な感じっすか！？" },
+        { "speaker": "土井", "text": "焦ると、順番を間違えやすいから、一緒に並べてみよう" }
+      ]
+    },
+    { "type": "miniwork", "id": "5-4-a" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "土井", "text": "まず、隠さずに報告する。次に、キーを無効にする。直すのは、そのあとだよ" },
+        { "speaker": "野間", "text": "報告が先、っすか。直したほうが、早く終わりそうっすけど……" },
+        { "speaker": "土井", "text": "直しても、履歴には、前のキーが残っているよね。誰かが見たかもしれない。だから、キーそのものを使えなくするのが、先なんだ" },
+        { "speaker": "茂木", "text": "それに、報告が早いほど、被害の確認も早くなる。隠したくなる気持ちは、分かるけどね" },
+        { "speaker": "地の文", "text": "野間は、上司と土井に報告をした。キーは無効になり、新しいキーが発行された" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "cast": ["上司", "野間", "土井", "茂木"],
+      "lines": [
+        { "speaker": "上司", "text": "キーの件は、聞いた！ とにかく、もう大丈夫なんだな！？" },
+        { "speaker": "野間", "text": "ええと、キーが無効で、新しいのが、.envの中で、安全な感じっす" },
+        { "speaker": "上司", "text": "…………お、おう？まあいいか" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", "茂木"],
+      "lines": [
+        { "speaker": "地の文", "text": "野間は、新しい道を切って、キーを.envから読むように直し、プルリクエストを送った。茂木のレビューを受けて、mergeされた" },
+        { "speaker": "野間", "text": "これで、コードの中に、キーは書いていない状態になったっす" },
+        { "speaker": "土井", "text": "うん。最後に、何が起きて、どう直して、これからどうするかを、記録に残そう。次に同じことが起きても、すぐに動けるからね" },
+        { "speaker": "地の文", "text": "【お作法】秘密情報を上げてしまったら、まず報告する。次に、その情報を使えなくする。コードを直すのは、そのあと。起きたことと対策は、記録に残す。" }
+      ]
+    }
+  ],
+  "miniworks": [
+    {
+      "id": "5-4-a",
+      "type": "order",
+      "prompt": "mainにキーが載っていたことが、分かった。対応する手順を、正しい順に並べよう",
+      "cards": ["上司と土井に、起きたことを報告する", "キーを無効にして、新しいキーを発行する", "新しい道を切って、キーをコードから外し、.envから読むように直す", "新しいキーを、.envに入れる（.envは.gitignoreで対象外のまま）", "プルリクエストを送り、レビューを受けて、mergeする", "起きたことと、これからの対策を、記録に残す"],
+      "onWrong": [
+        { "card": "新しい道を切って、キーをコードから外し、.envから読むように直す", "position": 0, "message": "直しても、履歴には前のキーが残っているよ。使えなくするのが先だね" },
+        { "card": "起きたことと、これからの対策を、記録に残す", "position": 0, "message": "記録は、対応が終わってからまとめるよ。今は、止めることが先だね" },
+        { "card": "キーを無効にして、新しいキーを発行する", "before": "上司と土井に、起きたことを報告する", "message": "一人で動く前に、まず知らせよう。ほかの場所でも、同じキーを使っているかもしれないよ" }
+      ],
+      "explanation": "main には、キーが書かれていないコードが入る。無効になった前のキーは、履歴に残るが、もう使えない"
+    }
+  ]
+}

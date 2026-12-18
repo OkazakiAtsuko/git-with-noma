@@ -8,15 +8,17 @@ type Props = {
   /** カード置き場に並べるカード */
   parts: string[];
   feedback: Feedback | null;
+  /** 2つ組み立てる問題（then があるもの）で、いま何番目か（0か1） */
+  step?: number;
   onSubmit: (tokens: string[]) => void;
 };
 
 /**
  * コマンド組み立て。下のカード置き場のカードをクリックすると上の列に並び、
  * 並べたカードをクリックすると外れる。「実行」で確定する。
- * 問題が変わったら、親が key を変えて作り直す（並べたカードを消すため）。
+ * 問題が変わったら、親が key を変えて作り直す（並べたカードを消すため）。2つ組み立てる問題の2つ目も、作り直す。
  */
-export function CommandBuilder({ work, parts: initialParts, feedback, onSubmit }: Props) {
+export function CommandBuilder({ work, parts: initialParts, feedback, step = 0, onSubmit }: Props) {
   // 問題を始めたときのカード。正解して道の名前が変わっても、並べたカードはそのまま見せる
   const [parts] = useState(initialParts);
   // 並べたカード（parts の何番目か）
@@ -26,6 +28,11 @@ export function CommandBuilder({ work, parts: initialParts, feedback, onSubmit }
   return (
     <section className="miniwork" data-testid="miniwork" data-id={work.id}>
       <h2 className="miniwork-prompt">{work.prompt}</h2>
+      {work.then && (
+        <p className="command-step" data-testid="command-step">
+          {step === 0 ? '1つ目のコマンド' : '2つ目のコマンド（1つ目は実行できた。結果はターミナルで見られるよ）'}
+        </p>
+      )}
 
       <div className="command-line" aria-label="組み立てたコマンド">
         <span className="command-prompt">$</span>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { episodes } from '../../episodes';
-import type { ChoiceMiniwork, CommandMiniwork, Episode } from '../../episodes';
+import type { ChoiceMiniwork, CommandMiniwork, Episode, OrderMiniwork, SortMiniwork } from '../../episodes';
 import { UNSUPPORTED_MESSAGE } from '../../simulator';
 import {
   MARKERS_LEFT_MESSAGE,
@@ -12,14 +12,17 @@ import {
   commandParts,
   commitMergeOnGithub,
   confirmConflict,
+  correctChoiceOption,
   currentMiniwork,
   currentScene,
   formatCommand,
   openConflictEditor,
   placeCommit,
+  selectReflog,
   startEpisode,
   submitCommand,
   submitFreeText,
+  submitOrder,
   submitSort,
 } from '../playback';
 import { layoutGraph } from '../graphLayout';
@@ -30,8 +33,7 @@ const byId = (id: string): Episode => episodes.find((e) => e.id === id)!;
 /** 指定したミニワークに着くまで「次へ」で進める（途中のミニワークは正解で解く） */
 /** 選択の正解の選択肢。グラフを並べる問題は、正解のグラフがある側（左・右） */
 function correctOption(s: PlayerState, work: ChoiceMiniwork): string {
-  if (!work.graphs) return work.answer;
-  return s.compared![0].name === work.answer ? '左' : '右';
+  return correctChoiceOption(work, s.compared);
 }
 
 /** 競合解決を正解で解く（github は Mark as resolved と Commit merge まで） */
@@ -53,7 +55,12 @@ function playUntil(episode: Episode, miniworkId: string | null): PlayerState {
       else if (work.type === 'freeText') s = submitFreeText(s, work.fields.map((f) => f.sample));
       else if (work.type === 'placeCommit') s = placeCommit(s, work.answer);
       else if (work.type === 'conflict') s = solveConflict(s, work.style);
-      else s = submitCommand(s, work.answer);
+      else if (work.type === 'order') s = submitOrder(s, work.cards);
+      else if (work.type === 'reflog') s = selectReflog(s, work.answer);
+      else {
+        s = submitCommand(s, work.answer);
+        if (work.then) s = submitCommand(s, work.then);
+      }
     }
     // Resolve conflicts を押すまで進めない show（4-4）
     if (!canAdvance(s) && currentScene(s)?.type === 'show') s = openConflictEditor(s);
@@ -480,5 +487,124 @@ describe('4章', () => {
       // 茂木 → 返事① → 茂木 → 返事② → 茂木・野間・茂木 → 返事③ → 茂木・野間・茂木
       expect(s.chat.map((m) => m.speaker)).toEqual(['茂木', '野間', '茂木', '野間', '茂木', '野間', '茂木', '野間', '茂木', '野間', '茂木']);
     });
+  });
+});
+
+describe('5章', () => {
+  const endOf = (id: string) => playUntil(byId(id), null);
+  /** 2つ組み立てる問題の、1つ目を正解で済ませた状態 */
+  const atSecondStep = (id: string) => {
+    const s = playUntil(byId(id.slice(0, 3)), id);
+    const work = currentMiniwork(s) as CommandMiniwork;
+    return { s: submitCommand(s, work.answer), work };
+  };
+
+  it.each([
+    ['5-1', '5-2'],
+    ['5-2', '5-3'],
+    ['5-3', '5-4'],
+  ])('%s の終わりの状態が、%s の初期状態と同じ', (from, to) => {
+    expect(endOf(from).session.repo).toEqual(byId(to).initialRepo);
+  });
+
+  it('5-1①：グラフの注釈（○・×）が、問題の前に付く', () => {
+    const s = playUntil(byId('5-1'), '5-1-a');
+    expect(s.notes.a3f9c21).toEqual({ text: '× 真っ白', bad: true });
+    expect(s.notes.d84a6f3).toEqual({ text: '○ 表示される' });
+  });
+
+  it('5-1②：main の上の revert は、実行せずに状態のヒント。道を切ったあとの revert 7c1e5d8 は別のヒント', () => {
+    const s = playUntil(byId('5-1'), '5-1-b');
+    const onMain = submitCommand(s, ['git', 'revert', 'a3f9c21']);
+    expect(onMain.feedback).toEqual({ correct: false, message: 'mainは直接触らないお作法だったね。道を切ってから' });
+    expect(onMain.session).toBe(s.session);
+    const { s: second } = atSecondStep('5-1-b');
+    expect(second.commandStep).toBe(1);
+    expect(second.feedback).toBeNull();
+    expect(second.session.repo.head).toBe('hotfix/white-screen');
+    expect(submitCommand(second, ['git', 'revert', '7c1e5d8']).feedback).toMatchObject({ message: '取り消したいのは、原因のコミットのほうだよ' });
+    // 2つ目の場面では、1つ目の答えはもう正解ではない
+    expect(submitCommand(second, ['git', 'switch', '-c', 'hotfix/white-screen']).feedback?.correct).toBe(false);
+    const done = submitCommand(second, ['git', 'revert', 'a3f9c21']);
+    expect(done.feedback?.correct).toBe(true);
+    expect(done.session.repo.commits['6b0d2f4'].message).toBe('Revert "スマホ表示の部品を足す（Issue #2）"');
+  });
+
+  it('5-3：間違えた枠ごとにヒントが変わる', () => {
+    const s = playUntil(byId('5-3'), '5-3-a');
+    const work = currentMiniwork(s) as SortMiniwork;
+    const placements = work.cards.map((c) => (c.text === '.env' ? 'コミットする' : c.text === 'package.json' ? 'コミットしない（.gitignoreに書く）' : c.answer));
+    const sort = submitSort(s, placements).feedback!.sort!;
+    expect(sort.filter((r) => !r.correct)).toEqual([
+      { bin: 'コミットしない（.gitignoreに書く）', correct: false, hint: 'これがないと、ほかの人は動かせないよ' },
+      { bin: 'コミットする', correct: false, hint: 'GitHubに載せたら、困る人はいないかな？' },
+    ]);
+  });
+
+  it('5-4：最初の並びは正解と違い、種で決まる。位置のヒントと、前後のヒントが出る', () => {
+    const s = playUntil(byId('5-4'), '5-4-a');
+    const work = currentMiniwork(s) as OrderMiniwork;
+    expect(s.choiceOrder).not.toEqual(work.cards);
+    expect([...s.choiceOrder!].sort()).toEqual([...work.cards].sort());
+    const [R, K, F, E, P, L] = work.cards;
+    expect(submitOrder(s, [F, R, K, E, P, L]).feedback).toMatchObject({ message: expect.stringContaining('使えなくするのが先') });
+    expect(submitOrder(s, [L, R, K, F, E, P]).feedback).toMatchObject({ message: expect.stringContaining('記録は、対応が終わってから') });
+    expect(submitOrder(s, [K, R, F, E, P, L]).feedback).toMatchObject({ message: expect.stringContaining('まず知らせよう') });
+    expect(submitOrder(s, [R, K, E, F, P, L]).feedback).toEqual({ correct: false, message: TRY_AGAIN_MESSAGE });
+    expect(submitOrder(s, work.cards).feedback?.correct).toBe(true);
+  });
+
+  it('5-5：amend でIDだけが変わり、diff のあと restore で変更が消える。いきなり restore はヒント', () => {
+    const a = endOf('5-5');
+    expect(a.session.repo.branches['feature/4-button-color']).toBe('e3a58f0');
+    expect(a.session.repo.workingTree['src/App.css']).toBe(a.session.repo.commits.e3a58f0.files['src/App.css']);
+    const s = playUntil(byId('5-5'), '5-5-b');
+    expect(submitCommand(s, ['git', 'restore', 'src/App.css']).feedback).toMatchObject({ message: '消える内容を、先に見よう' });
+    expect(submitCommand(s, ['git', 'restore', '.']).feedback).toMatchObject({ message: expect.stringContaining('全部のファイル') });
+  });
+
+  it('5-6：台本どおりの push が拒否され、状態は変わらない。3つのグラフから選ぶ', () => {
+    const s = playUntil(byId('5-6'), '5-6-b');
+    const push = s.terminal.find((e) => e.kind === 'command')!;
+    expect(push).toMatchObject({ status: 'error', output: expect.stringContaining('hint: リモートに、手元にないコミットがあります') });
+    expect(s.session.repo).toEqual(byId('5-6').initialRepo);
+    expect(s.compared).toHaveLength(3);
+    const work = currentMiniwork(s) as ChoiceMiniwork;
+    const right = correctChoiceOption(work, s.compared);
+    expect(['左', '中', '右']).toContain(right);
+    expect(answerChoice(s, right).feedback?.correct).toBe(true);
+    expect(answerChoice(s, ['左', '中', '右'].find((o) => o !== right)!).feedback?.correct).toBe(false);
+  });
+
+  it('5-7：話の中の reset のあとの reflog は、台本の4行と同じ。正しい行を選ぶと点線の丸が出る', () => {
+    const s = playUntil(byId('5-7'), '5-7-a');
+    const reflog = s.terminal.filter((e) => e.kind === 'command').at(-1)!;
+    expect(reflog).toMatchObject({
+      command: 'git reflog',
+      output: [
+        'd3b7f10 HEAD@{0}: reset: moving to HEAD~2',
+        '8f3e0b6 HEAD@{1}: commit: 文字の太さを試す',
+        '2c8d5a1 HEAD@{2}: commit: ダークモード用の色を変える（Issue #4）',
+        'd3b7f10 HEAD@{3}: pull: Fast-forward',
+      ].join('\n'),
+    });
+    const wrong = selectReflog(s, 1);
+    expect(wrong.feedback).toMatchObject({ correct: false, message: expect.stringContaining('捨てたかった試しのコミット') });
+    expect(wrong.ghost).toBeNull();
+    expect(selectReflog(s, 3).feedback).toEqual({ correct: false, message: TRY_AGAIN_MESSAGE });
+    const right = selectReflog(s, 2);
+    expect(right.ghost).toBe('2c8d5a1');
+    const layout = layoutGraph(right.session.repo, right.ghost);
+    expect(layout.nodes.find((n) => n.id === '2c8d5a1')).toMatchObject({ ghost: true });
+    expect(layout.edges).toContainEqual({ from: 'd3b7f10', to: '2c8d5a1' });
+    expect(layout.nodes.map((n) => n.id)).not.toContain('8f3e0b6');
+  });
+
+  it('5-7③：先に merge するとヒント。switch のあとの merge は Fast-forward', () => {
+    const s = playUntil(byId('5-7'), '5-7-c');
+    expect(submitCommand(s, ['git', 'merge', 'rescue/dark-mode']).feedback).toMatchObject({ message: '合体させるのは、受け取る側の道にいるときだよ' });
+    const end = endOf('5-7');
+    expect(end.session.repo.branches['feature/4-button-color']).toBe('2c8d5a1');
+    expect(end.terminal.at(-1)).toMatchObject({ command: 'git merge rescue/dark-mode', output: 'Updating d3b7f10..2c8d5a1\nFast-forward' });
   });
 });

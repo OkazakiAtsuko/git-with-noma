@@ -120,9 +120,18 @@ export type FileMerge = { path: string; content: string | null; parts: ConflictP
 
 /** 2つのコミットの3方向の合体を、ファイルごとに計算する（名前順） */
 export function threeWayMerge(repo: RepoState, ours: string, theirs: string): FileMerge[] {
-  const baseFiles = filesAt(repo, mergeBase(repo, ours, theirs));
-  const oursFiles = filesAt(repo, ours);
-  const theirsFiles = filesAt(repo, theirs);
+  return mergeFileSets(filesAt(repo, mergeBase(repo, ours, theirs)), filesAt(repo, ours), filesAt(repo, theirs));
+}
+
+/**
+ * ファイルの組の3方向の合体（基準を指定する形）。revert は、基準を取り消すコミット、
+ * 取り込む側をその親にして、この計算で「逆の変更」をあてる
+ */
+export function mergeFileSets(
+  baseFiles: Record<string, string>,
+  oursFiles: Record<string, string>,
+  theirsFiles: Record<string, string>,
+): FileMerge[] {
   const paths = sortPaths(new Set([...Object.keys(baseFiles), ...Object.keys(oursFiles), ...Object.keys(theirsFiles)]));
   return paths.map((path): FileMerge => {
     const [b, o, t] = [baseFiles[path], oursFiles[path], theirsFiles[path]];
@@ -218,7 +227,7 @@ function mergeInProgress(session: Session): ExecResult {
 }
 
 /** 話データのコミットIDを1つ使う */
-function takeCommitId(session: Session): [string, string[]] {
+export function takeCommitId(session: Session): [string, string[]] {
   const [id, ...rest] = session.commitIds;
   if (id === undefined) throw new Error('話データのコミットIDが足りません（commitIds が空です）');
   if (id in session.repo.commits) throw new Error(`話データのコミットID ${id} はすでに使われています`);

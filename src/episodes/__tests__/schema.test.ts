@@ -21,7 +21,7 @@ function scriptSection(id: string): string[] {
   return scenario
     .slice(start, end)
     .split('\n')
-    .map((line) => line.replace(/\\$/, '').replace(/\\([*_])/g, '$1'));
+    .map((line) => line.replace(/\\$/, '').replace(/\\([*_~])/g, '$1'));
 }
 
 /** 電話の声とプルリクエストのコメントは、台本では『』で書かれている */
@@ -73,6 +73,16 @@ describe.each(episodes.map((e) => [e.id, e] as const))('%s', (id, episode: Episo
         continue;
       }
       if (m.type === 'freeText') continue;
+      if (m.type === 'order') {
+        // ヒントは、正しい順では出ない
+        for (const h of m.onWrong) {
+          const at = m.cards.indexOf(h.card);
+          if (h.position !== undefined) expect(at, h.message).not.toBe(h.position);
+          else expect(at, h.message).toBeGreaterThan(m.cards.indexOf(h.before!));
+        }
+        continue;
+      }
+      if (m.type === 'reflog') continue; // 行は状態で決まるので playback.test.ts で確かめる
       if (m.type === 'placeCommit') {
         // 正解のほかの置き場所には、どれもヒントがある
         expect([m.answer, ...m.onWrong.map((h) => h.target)].sort()).toEqual([...m.targets].sort());
@@ -80,8 +90,13 @@ describe.each(episodes.map((e) => [e.id, e] as const))('%s', (id, episode: Episo
       }
       const cmd: CommandMiniwork = m;
       // branchParts の問題は、カードが状態で決まるので replay.test.ts で確かめる
-      if (!cmd.branchParts) for (const token of [cmd.answer, ...(cmd.alsoCorrect ?? [])].flat()) expect(cmd.parts, `${m.id}: ${token}`).toContain(token);
-      for (const hint of cmd.onWrong ?? []) expect(hint.match).not.toEqual(cmd.answer);
+      if (!cmd.branchParts) {
+        for (const token of [cmd.answer, cmd.then ?? [], ...(cmd.alsoCorrect ?? [])].flat()) expect(cmd.parts, `${m.id}: ${token}`).toContain(token);
+      }
+      for (const hint of cmd.onWrong ?? []) {
+        if (hint.step !== 1) expect(hint.match).not.toEqual(cmd.answer);
+        if (hint.step !== 0 && cmd.then) expect(hint.match).not.toEqual(cmd.then);
+      }
     }
   });
 
@@ -112,13 +127,28 @@ describe.each(episodes.map((e) => [e.id, e] as const))('%s', (id, episode: Episo
     }
   });
 
-  it('コマンドの表示は、台本で `…` の行（3-9の clone は ``` の塊）になっているものと同じ', () => {
-    const fromScript = scriptSection(id).flatMap((line) => {
-      const m = /^`([^`]+)`$/.exec(line) ?? /^(git clone .+)$/.exec(line);
+  it('コマンドの表示は、台本で `…` の行か ``` の塊の git の行と同じ。5章は、台詞の『…』に書かれたコマンドも出せる', () => {
+    const lines = scriptSection(id);
+    let inBlock = false;
+    const fromScript = lines.flatMap((line) => {
+      if (line.startsWith('```')) {
+        inBlock = !inBlock;
+        return [];
+      }
+      const m = /^`([^`]+)`$/.exec(line) ?? (inBlock ? /^(git .+)$/.exec(line) : null);
       return m ? [m[1]] : [];
     });
     const fromData = episode.scenes.flatMap((s) => (s.type === 'command' ? [s.text] : []));
-    expect(fromData).toEqual(fromScript);
+    // 台本の行にないコマンド（5章で土井が台詞の中で教えるもの）は、台詞の『』の中にあること
+    const quoted = fromData.filter((text) => !fromScript.includes(text));
+    if (!id.startsWith('5-')) expect(quoted).toEqual([]);
+    for (const text of quoted) expect(lines.join('\n'), text).toContain(`『${text}』`);
+    expect(fromData.filter((text) => fromScript.includes(text))).toEqual(fromScript);
+  });
+
+  it('コードの表示（5章）は、台本の ``` の塊と同じ', () => {
+    const text = scriptSection(id).join('\n');
+    for (const scene of episode.scenes) if (scene.type === 'code') expect(text).toContain('```\n' + scene.text + '\n```');
   });
 });
 
@@ -150,6 +180,25 @@ describe('型に合わないデータは読み込まない', () => {
     }],
     ['項目が足りないプルリクエスト', (e: Episode) => (e.initialRepo.pullRequests = [{ number: 1 } as PullRequest])],
     ['書き間違えたキー', (e: Episode) => ((e.miniworks[0] as unknown as Record<string, unknown>).anwser = [])],
+    // 5章で足したもの
+    ['then がないのに2つ目（step: 1）のヒント', (e: Episode) =>
+      ((e.miniworks[0] as CommandMiniwork).onWrong = [{ match: ['git'], step: 1, message: 'x' }])],
+    ['空の then', (e: Episode) => ((e.miniworks[0] as CommandMiniwork).then = [])],
+    ['bins にない枠のヒントがある仕分け', (e: Episode) =>
+      e.miniworks.push({ id: 'x', type: 'sort', prompt: 'x', bins: ['A', 'B'], cards: [{ text: 'x', answer: 'A', explanation: 'x' }], wrongHints: [{ bin: 'C', message: 'x' }] })],
+    ['位置と前後の両方を書いた並べ替えのヒント', (e: Episode) =>
+      e.miniworks.push({ id: 'x', type: 'order', prompt: 'x', cards: ['a', 'b'], onWrong: [{ card: 'a', position: 1, before: 'b', message: 'x' }], explanation: 'x' })],
+    ['同じカードが2枚ある並べ替え', (e: Episode) =>
+      e.miniworks.push({ id: 'x', type: 'order', prompt: 'x', cards: ['a', 'a'], onWrong: [], explanation: 'x' })],
+    ['正解の行にヒントがある reflog', (e: Episode) =>
+      e.miniworks.push({ id: 'x', type: 'reflog', prompt: 'x', answer: 1, onWrong: [{ line: 1, message: 'x' }], notes: [] })],
+    ['3つのグラフなのに選択肢が「左」「右」', (e: Episode) => {
+      const repo = e.initialRepo;
+      const graphs = ['a', 'b', 'c'].map((name) => ({ name, repo }));
+      e.miniworks.push({ id: 'x', type: 'choice', prompt: 'x', options: ['左', '右'], answer: 'a', explanation: 'x', graphs });
+    }],
+    ['注釈に text がない', (e: Episode) => e.scenes.push({ type: 'event', notes: { x: {} as { text: string } }, run: [] })],
+    ['ファイル名のないコード', (e: Episode) => e.scenes.push({ type: 'code', text: 'x' } as unknown as Episode['scenes'][number])],
   ])('%s', (_, breakIt) => {
     const e = base();
     breakIt(e);

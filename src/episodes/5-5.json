@@ -1,0 +1,170 @@
+{
+  "id": "5-5",
+  "title": "コミットの修正と、変更の破棄",
+  "initialRepo": {
+    "workingTree": {
+      "src/App.tsx": "export function App() {\n  return <button className=\"clock-button\">出勤する</button>;\n}",
+      "src/App.css": ".clock-button {\n  background: #e2582a;\n}"
+    },
+    "staged": {},
+    "commits": {
+      "7c1e5d8": {
+        "id": "7c1e5d8",
+        "message": "Merge pull request #2 from feature/2-smartphone-layout",
+        "author": "茂木",
+        "parents": [],
+        "files": {
+          "src/App.tsx": "export function App() {\n  return <button className=\"clock-button\">出勤する</button>;\n}",
+          "src/App.css": ".clock-button {\n  background: #2a7ae2;\n}"
+        }
+      },
+      "9b4e1c7": {
+        "id": "9b4e1c7",
+        "message": "打刻ボタンの色をを変える（Issue #4）",
+        "parents": ["7c1e5d8"],
+        "files": {
+          "src/App.tsx": "export function App() {\n  return <button className=\"clock-button\">出勤する</button>;\n}",
+          "src/App.css": ".clock-button {\n  background: #1f8a4c;\n}"
+        }
+      }
+    },
+    "branches": {
+      "main": "7c1e5d8",
+      "feature/4-button-color": "9b4e1c7"
+    },
+    "head": "feature/4-button-color",
+    "stash": [],
+    "remoteUrls": {
+      "origin": "https://github.com/nomad-inc/attendance-system.git"
+    },
+    "remotes": {
+      "origin": {
+        "main": "7c1e5d8"
+      }
+    },
+    "remoteTracking": {
+      "origin/main": "7c1e5d8"
+    }
+  },
+  "commitIds": ["e3a58f0"],
+  "panels": ["graph", "terminal", "files"],
+  "scenes": [
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "地の文", "text": "5-4の続き。野間は、打刻ボタンの色を変える作業をしている。コミットを打った直後、野間の手が止まった" },
+        { "speaker": "野間", "text": "あっ。あ、あ、あっ。……やってしまったっす" },
+        { "speaker": "土井", "text": "どうしたの？" },
+        { "speaker": "野間", "text": "コミットメッセージに、誤字があったっす。『打刻ボタンの色をを変える』って、「を」が二つっす。さらに、色を試しにいろいろ変えたファイルも、元に戻したいっす" },
+        { "speaker": "土井", "text": "うん。どちらも、直せるよ。落ち着こう。まず、pushはしていないよね？" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "地の文", "text": "画面に、いまの履歴が表示される" }
+      ]
+    },
+    { "type": "show", "what": "graph" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "あっ、originのラベルが、まだないっす。つまり、pushしていないっすね" },
+        { "speaker": "土井", "text": "そう。この状態なら、直せる。直し方を、一つずつやってみよう。まず、コミットメッセージから" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "土井", "text": "使うのは、『git commit --amend』。直前のコミットを、封をし直すコマンドだよ。『-m』のあとに、新しいメッセージを書く。こんな形だね" }
+      ]
+    },
+    { "type": "command", "text": "git commit --amend -m \"新しいメッセージ\"" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "『--amend』が、『直す』の目印っすね" },
+        { "speaker": "土井", "text": "そう。これがないと、直さずに、新しいコミットが増えてしまうよ。じゃあ、組み立ててみよう" }
+      ]
+    },
+    { "type": "miniwork", "id": "5-5-a" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "直ったっす！　履歴を見ると、コミットが増えずに、同じコミットが、直っているっすね" },
+        { "speaker": "土井", "text": "うん。コミットを、封をし直す、という感覚だね。でも、気をつけて。これは、pushしていないコミットだけの、お話だよ" },
+        { "speaker": "野間", "text": "えっと、pushしたコミットを、同じように直したら……" },
+        { "speaker": "土井", "text": "前に話したとおり。共有した履歴を書き換えることになって、茂木の手元とずれる。pushしたあとは、履歴を直さない。直すなら、新しいコミットを足す、ね" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "では、次は、色を試したファイルを、元に戻すっすね" },
+        { "speaker": "土井", "text": "そうだね。ただし、これは、やり直しができない。戻したら、試した色は、本当に消えるよ。まず、『git status』と『git diff』で、何が変わっているかを確かめてからだ" },
+        { "speaker": "地の文", "text": "野間は、git status を打つ。「src/App.cssが変更されている」と表示される" }
+      ]
+    },
+    { "type": "event", "run": ["git status"] },
+    { "type": "show", "what": "terminal" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "土井", "text": "変更の中身を見るのが、『git diff ファイル名』。戻すのが、『git restore ファイル名』。ファイル名を書いたものだけが、最後のコミットの状態に戻るよ" }
+      ]
+    },
+    { "type": "command", "text": "git diff ファイル名" },
+    { "type": "command", "text": "git restore ファイル名" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "『.』と書くと、どうなるっすか？" },
+        { "speaker": "土井", "text": "全部のファイルが戻ってしまう。だから、戻したいファイルの名前を、ちゃんと書こうね" },
+        { "speaker": "野間", "text": "diffで見てから、restoreで戻す。順番が大事っすね。やってみるっす" }
+      ]
+    },
+    { "type": "miniwork", "id": "5-5-b" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "戻ったっす！　ボタンの色も、元どおりっす" },
+        { "speaker": "土井", "text": "よかったね。このふたつを、まとめると、こうだよ。『コミットしたあと』の直し方と、『コミットしていない』変更の直し方は、違うんだ" },
+        { "speaker": "野間", "text": "どちらも、pushしていないときだけ、直せる。破棄は、戻せないから、確かめてから。な感じっすね！" },
+        { "speaker": "土井", "text": "うん、いいね。小さな間違いは、起きる。起きたときの直し方を、知っておけば、焦らなくていいよ" },
+        { "speaker": "地の文", "text": "【お作法】pushしていないコミットは、直せる。pushしたコミットは、直さない。変更を破棄する前には、git statusとgit diffで、何が消えるかを確かめる。" }
+      ]
+    }
+  ],
+  "miniworks": [
+    {
+      "id": "5-5-a",
+      "type": "command",
+      "prompt": "直前のコミットメッセージ「打刻ボタンの色をを変える（Issue #4）」を、「打刻ボタンの色を変える（Issue #4）」に直す。コマンドを組み立てよう",
+      "parts": ["git", "commit", "--amend", "-m", "\"打刻ボタンの色を変える（Issue #4）\"", "revert", "9b4e1c7"],
+      "answer": ["git", "commit", "--amend", "-m", "\"打刻ボタンの色を変える（Issue #4）\""],
+      "resetRepo": false,
+      "onWrong": [
+        { "match": ["git", "commit", "-m", "\"打刻ボタンの色を変える（Issue #4）\""], "message": "同じコミットを直すのではなく、新しいコミットが、もう一つ増えるよ" },
+        { "match": ["git", "revert"], "prefix": true, "message": "取り消しの記録を足すだけ。メッセージの修正にはならないよ" },
+        { "match": ["git", "commit", "\"打刻ボタンの色を変える（Issue #4）\""], "message": "『直す』の目印がないね" }
+      ],
+      "explanation": "コミットの数は変わらず、メッセージが直ったコミットに変わる。コミットIDも、新しいもの（e3a58f0）に変わる（“封をし直す”ため）"
+    },
+    {
+      "id": "5-5-b",
+      "type": "command",
+      "prompt": "コミットしていない src/App.css の変更を、元に戻す（破棄する）。まず、何が変わっているかを確かめ、そのあとで破棄する。コマンドを組み立てよう",
+      "parts": ["git", "diff", "restore", "src/App.css", ".", "reset", "--hard"],
+      "answer": ["git", "diff", "src/App.css"],
+      "then": ["git", "restore", "src/App.css"],
+      "resetRepo": false,
+      "onWrong": [
+        { "match": ["git", "restore", "."], "message": "全部のファイルを破棄してしまうよ。戻したいファイルだけを、指定しよう" },
+        { "match": ["git", "reset", "--hard"], "message": "強すぎるよ。コミットも一緒に消えてしまう" },
+        { "match": ["git", "restore", "src/App.css"], "step": 0, "message": "消える内容を、先に見よう" }
+      ],
+      "explanation": "App.css が、直前のコミットの状態に戻る。試した色の変更は、完全に消える（戻せない）。git status の変更一覧が空になる"
+    }
+  ]
+}

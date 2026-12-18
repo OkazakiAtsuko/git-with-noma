@@ -120,21 +120,33 @@ export type EventScene = {
   /** プルリクエストの作成画面を出す */
   draft?: PullRequestDraft;
   edit?: Record<string, string>;
+  /** コミットグラフの点の横に出す注釈（コミットID → 注釈）を、ここから変える。null なら消す（5-1） */
+  notes?: Record<string, GraphNote> | null;
   /** run のあとに、GitHub側の状態を変える */
   github?: GithubAction[];
   run: string[];
 };
 
+/** コミットグラフの点の横に出す注釈。bad なら赤（5-1 の確認結果の ×） */
+export type GraphNote = { text: string; bad?: boolean };
+
 /** 台本で土井が画面に出すコマンドの書き方（例：git add ファイル名）。実行はしない */
 export type CommandScene = { type: 'command'; text: string };
 
-export type Scene = DialogueScene | MiniworkScene | ShowScene | EventScene | CommandScene;
+/** 台本で画面に出すコードの一部（5-4 の const API_KEY = …）。file はファイル名。実行も保存もしない */
+export type CodeScene = { type: 'code'; file: string; text: string };
+
+export type Scene = DialogueScene | MiniworkScene | ShowScene | EventScene | CommandScene | CodeScene;
 
 export type WrongHint = {
   /** この並びを組み立てたときに出すヒント */
   match: string[];
   /** true なら、match で始まる並びすべてに出す（「git pull ～」など）。上から順に見て、最初に合ったものを使う */
   prefix?: boolean;
+  /** 2つ組み立てる問題（then があるもの）で、0なら1つ目、1なら2つ目を組み立てているときだけ出す */
+  step?: number;
+  /** この道にいるときだけ出す（5-1：main の上で revert しようとした） */
+  head?: string;
   message: string;
 };
 
@@ -147,6 +159,11 @@ export type CommandMiniwork = {
   /** true なら、問題を始めるときにある道（ブランチ）の名前を、parts のあとにカードとして足す */
   branchParts?: boolean;
   answer: string[];
+  /**
+   * 2つ目に組み立てるコマンド（5-1②・5-5②・5-7③）。answer を実行したあと、カードを並べ直して、これを組み立てる。
+   * 2つとも実行したら正解
+   */
+  then?: string[];
   /** answer のほかに正解とする並び（ファイル名の順が違うだけのものなど）。組み立てたとおりに実行する */
   alsoCorrect?: string[][];
   /** true なら開始時に状態をその話の初期状態に戻す。false なら前の問題の結果を引き継ぐ */
@@ -171,8 +188,8 @@ export type ChoiceMiniwork = {
   /** true なら、正解した選択肢を、野間の返事としてメッセージ画面に出す（4-5） */
   reply?: boolean;
   /**
-   * 2つ並べて見せる固定のグラフ（4-3）。シミュレーターは動かさない。
-   * 左右は始めるたびにばらばらにし、options は「左」「右」、answer は正解のグラフの name にする
+   * 並べて見せる固定のグラフ（4-3は2つ、5-6は3つ）。シミュレーターは動かさない。
+   * 並びは始めるたびにばらばらにし、options は「左」「右」（3つなら「左」「中」「右」）、answer は正解のグラフの name にする
    */
   graphs?: ComparedGraph[];
 };
@@ -205,6 +222,8 @@ export type ConflictMiniwork = {
 
 export type SortCard = {
   text: string;
+  /** カードに、text の下に小さく出す説明（5-3） */
+  note?: string;
   /** 正解の枠（bins のどれか） */
   answer: string;
   explanation: string;
@@ -221,6 +240,46 @@ export type SortMiniwork = {
   /** true なら、カードを始めるたびにばらばらに並べる */
   shuffle?: boolean;
   /** 全部正解したときに出す一言（カードごとの解説とは別） */
+  explanation?: string;
+  /**
+   * 間違えて入れた枠ごとのヒント（5-3）。bin に入れたカードが、そこが正解でないときに、カードの解説の代わりに出す。
+   * 書いていなければ、間違えたカードにも解説を出す
+   */
+  wrongHints?: { bin: string; message: string }[];
+  /** 全部正解したら、bin に入れたカードの text を、title（ファイル名）の中身として出す（5-3 の .gitignore） */
+  listAfter?: { title: string; bin: string };
+};
+
+/**
+ * 並べ替えのヒント。card を position 番目（0から）に置いたとき、
+ * または card を before のカードより前に置いたときに出す。上から順に見て、最初に合ったものを使う
+ */
+export type OrderHint = { card: string; position?: number; before?: string; message: string };
+
+/** 並べ替え（5-4）：カードを正しい順に並べて「確認」。最初の並びは、始めるたびにばらばらにする */
+export type OrderMiniwork = {
+  id: string;
+  type: 'order';
+  prompt: string;
+  /** 正しい順に書く */
+  cards: string[];
+  onWrong: OrderHint[];
+  explanation: string;
+};
+
+/**
+ * reflog の行を選ぶ（5-7①）。行は、いまの状態の git reflog の出力（HEAD@{n} の n で指す）。
+ * 正解すると、選んだ行のコミットを、グラフに点線の丸で出す（たどれないとき）。
+ * notes は、正解したあとに行の横に出す説明（捨てたかったもの／必要だったもの）
+ */
+export type ReflogMiniwork = {
+  id: string;
+  type: 'reflog';
+  prompt: string;
+  answer: number;
+  onWrong: { line: number; message: string }[];
+  notes: { line: number; text: string }[];
+  /** 台本に解説がないので省略できる（説明は notes で出す） */
   explanation?: string;
 };
 
@@ -255,7 +314,9 @@ export type Miniwork =
   | SortMiniwork
   | FreeTextMiniwork
   | PlaceCommitMiniwork
-  | ConflictMiniwork;
+  | ConflictMiniwork
+  | OrderMiniwork
+  | ReflogMiniwork;
 
 export type Episode = {
   id: string;

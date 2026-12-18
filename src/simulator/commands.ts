@@ -197,6 +197,32 @@ export function switchBranch(session: Session, name: string): ExecResult {
   );
 }
 
+/**
+ * git switch -c 道の名前 [起点]：新しい道を作って、そこへ移る。起点はコミットID（たどれないものも可）か道の名前。
+ * 起点を省くと、今いる場所から作る。起点の解釈は history.ts の resolveRevision を使う
+ */
+export function switchCreate(session: Session, name: string, start: string | null, startId: string | null): ExecResult {
+  const { repo } = session;
+  if (name in repo.branches) return fail(session, `fatal: a branch named '${name}' already exists`);
+  if (start !== null && startId === null) return fail(session, `fatal: invalid reference: ${start}`);
+  const target = start === null ? headCommitId(repo) : startId;
+  if (target === null) throw new Error('コミットがない道からの switch -c は、作っていません');
+
+  const moved = moveWorkingTree(repo, filesAt(repo, target), 'checkout');
+  if ('error' in moved) return fail(session, moved.error);
+  const changed = localChanges(repo).map((path) => `M\t${path}`);
+  const next: RepoState = {
+    ...repo,
+    head: name,
+    workingTree: moved.workingTree,
+    branches: { ...repo.branches, [name]: target },
+  };
+  return ok(
+    withRepo(session, addReflog(next, target, `checkout: moving from ${repo.head} to ${name}`)),
+    [...changed, `Switched to a new branch '${name}'`].join('\n'),
+  );
+}
+
 // git branch
 export function listBranches(session: Session): ExecResult {
   const { repo } = session;

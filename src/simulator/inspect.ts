@@ -13,6 +13,14 @@ import {
 } from './repo';
 import type { ExecResult, RepoState, Session } from './types';
 
+/** 本物の git が、知らない名前・ID を渡されたときに出す文（reset・diff など） */
+export const ambiguousArgument = (argument: string) =>
+  [
+    `fatal: ambiguous argument '${argument}': unknown revision or path not in the working tree.`,
+    "Use '--' to separate paths from revisions, like this:",
+    "'git <command> [<revision>...] -- [<file>...]'",
+  ].join('\n');
+
 /**
  * git status。本物の git から（use "git add" …）などの案内を省いた簡略版。
  * 箱の中／箱の外／まだ知らない の三つの塊を、空のものは飛ばして出す。
@@ -102,11 +110,18 @@ function range(passed: number, count: number): string {
   return `${count === 0 ? passed : passed + 1},${count}`;
 }
 
-/** git diff（箱の外の変更だけ）。本物の git から index・---・+++ の行を省いた簡略版 */
-export function diff(session: Session): ExecResult {
+/**
+ * git diff / git diff ファイル名（箱の外の変更だけ）。本物の git から index・---・+++ の行を省いた簡略版。
+ * ファイル名を書くと、そのファイルだけを出す
+ */
+export function diff(session: Session, path: string | null = null): ExecResult {
   const { repo } = session;
   const index = indexFiles(repo);
-  const output = unstagedChanges(repo).flatMap((path) => [
+  if (path !== null && !(path in index) && !(path in repo.workingTree)) {
+    return { session, output: ambiguousArgument(path), status: 'error' };
+  }
+  const paths = unstagedChanges(repo).filter((p) => path === null || p === path);
+  const output = paths.flatMap((path) => [
     `diff --git a/${path} b/${path}`,
     ...formatHunks(diffLines(toLines(index[path]), toLines(repo.workingTree[path]))),
   ]);

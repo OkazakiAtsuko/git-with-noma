@@ -1,0 +1,202 @@
+{
+  "id": "5-7",
+  "title": "あれ、コミットが消えた！",
+  "initialRepo": {
+    "workingTree": {
+      "src/App.tsx": "export function App() {\n  return <button className=\"clock-button\">出勤する</button>;\n}",
+      "src/App.css": ".clock-button {\n  background: #1f8a4c;\n  color: #fff;\n  font-weight: bold;\n}\n.dark .clock-button {\n  background: #14532d;\n}"
+    },
+    "staged": {},
+    "commits": {
+      "7c1e5d8": {
+        "id": "7c1e5d8",
+        "message": "Merge pull request #2 from feature/2-smartphone-layout",
+        "author": "茂木",
+        "parents": [],
+        "files": {
+          "src/App.tsx": "export function App() {\n  return <button className=\"clock-button\">出勤する</button>;\n}",
+          "src/App.css": ".clock-button {\n  background: #2a7ae2;\n}"
+        }
+      },
+      "d3b7f10": {
+        "id": "d3b7f10",
+        "message": "ボタンの文字色を読みやすくする（茂木）を取り込む",
+        "author": "茂木",
+        "parents": ["7c1e5d8"],
+        "files": {
+          "src/App.tsx": "export function App() {\n  return <button className=\"clock-button\">出勤する</button>;\n}",
+          "src/App.css": ".clock-button {\n  background: #1f8a4c;\n  color: #fff;\n}"
+        }
+      },
+      "2c8d5a1": {
+        "id": "2c8d5a1",
+        "message": "ダークモード用の色を変える（Issue #4）",
+        "parents": ["d3b7f10"],
+        "files": {
+          "src/App.tsx": "export function App() {\n  return <button className=\"clock-button\">出勤する</button>;\n}",
+          "src/App.css": ".clock-button {\n  background: #1f8a4c;\n  color: #fff;\n}\n.dark .clock-button {\n  background: #14532d;\n}"
+        }
+      },
+      "8f3e0b6": {
+        "id": "8f3e0b6",
+        "message": "文字の太さを試す",
+        "parents": ["2c8d5a1"],
+        "files": {
+          "src/App.tsx": "export function App() {\n  return <button className=\"clock-button\">出勤する</button>;\n}",
+          "src/App.css": ".clock-button {\n  background: #1f8a4c;\n  color: #fff;\n  font-weight: bold;\n}\n.dark .clock-button {\n  background: #14532d;\n}"
+        }
+      }
+    },
+    "branches": {
+      "main": "7c1e5d8",
+      "feature/4-button-color": "8f3e0b6"
+    },
+    "head": "feature/4-button-color",
+    "stash": [],
+    "remoteUrls": {
+      "origin": "https://github.com/nomad-inc/attendance-system.git"
+    },
+    "remotes": {
+      "origin": {
+        "main": "7c1e5d8",
+        "feature/4-button-color": "d3b7f10"
+      }
+    },
+    "remoteTracking": {
+      "origin/main": "7c1e5d8",
+      "origin/feature/4-button-color": "d3b7f10"
+    },
+    "reflog": [
+      { "commitId": "8f3e0b6", "message": "commit: 文字の太さを試す" },
+      { "commitId": "2c8d5a1", "message": "commit: ダークモード用の色を変える（Issue #4）" },
+      { "commitId": "d3b7f10", "message": "pull: Fast-forward" }
+    ]
+  },
+  "commitIds": [],
+  "panels": ["terminal"],
+  "scenes": [
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "地の文", "text": "5-6の続き。茂木との話が落ち着いたあと。野間が、手元の道を整理している" },
+        { "speaker": "野間", "text": "手元に、pushしていないコミットが、二つあったっす。『ダークモード用の色を変える』と、『文字の太さを試す』っす。試したほうだけ、捨てたかったっすよね。でも、前に『強すぎる』って言われた、『git reset --hard』っていうのを、使ってみたっす" },
+        { "speaker": "土井", "text": "えっ。どうなった？" },
+        { "speaker": "野間", "text": "……『ダークモード用の色を変える』も、履歴から、消えているっす。こっちは、必要だったんすよ……" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "打ったのは、これっす" }
+      ]
+    },
+    { "type": "command", "text": "git reset --hard HEAD~2" },
+    { "type": "event", "panels": ["graph", "terminal"], "run": ["git reset --hard HEAD~2"] },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "地の文", "text": "画面の履歴に、二つのコミットが、見当たらない" }
+      ]
+    },
+    { "type": "show", "what": "graph" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "土井", "text": "落ち着いて。原因は、『--hard』と『HEAD~2』だね。『HEAD』は、『今いる場所』のこと。『HEAD~2』は、そこから『二つ前』。つまり、二つ分、道を戻してしまったんだ。試したものだけを消すなら、『HEAD~1』のところだった" },
+        { "speaker": "野間", "text": "数を、間違えたっす。このコミット、もう、戻せないっすか？" },
+        { "speaker": "土井", "text": "大丈夫。履歴から見えなくなっただけで、コミット自体は、しばらくの間、残っている。それを探すのが、『git reflog』だよ" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "土井", "text": "『git reflog』は、『自分がいる場所』の動きを、順番に記録した一覧を見せてくれるコマンドだ。コミットをした、pullした、戻した、という動きが、全部残っている。ここから、消えたコミットのIDを見つけて、『git switch -c 新しい道の名前 コミットID』で、そのコミットから、新しい道を切る" }
+      ]
+    },
+    { "type": "command", "text": "git reflog" },
+    { "type": "command", "text": "git switch -c 新しい道の名前 コミットID" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "道を切る、は、『git switch -c』っすね。2章でやったっす" },
+        { "speaker": "土井", "text": "そう。ここでは、『どこから道を切るか』を、コミットIDで指定するんだ。じゃあ、まず、記録を見てみよう" },
+        { "speaker": "地の文", "text": "野間は、git reflog を打つ" }
+      ]
+    },
+    { "type": "event", "run": ["git reflog"] },
+    { "type": "show", "what": "terminal" },
+    { "type": "miniwork", "id": "5-7-a" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "見つけたっす！　『ダークモード用の色を変える』の、コミットIDが、記録にあるっすね。で、このあとは、『新しい道を切る』っすね" },
+        { "speaker": "土井", "text": "うん。今の道を、いきなりいじらずに、まず、救出用の道を切る。安全だからね" }
+      ]
+    },
+    { "type": "miniwork", "id": "5-7-b" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "戻ってきたっす！　でも、このコミットは、『救出用』の道の上にあって、本来の道には、まだないっすね" },
+        { "speaker": "土井", "text": "そうだね。本来の道に、合体させよう。これは、もうやったことがあるね" }
+      ]
+    },
+    { "type": "miniwork", "id": "5-7-c" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "戻ったっす！　しかも、『文字の太さを試す』は、戻っていない。捨てたかったところだけ、捨てられたっすね" },
+        { "speaker": "土井", "text": "うん。でも、大事なことが二つあるよ。一つめは、記録は、自分のパソコンの中だけで、しばらくしたら整理されること。二つめは、前に話したとおり、コミットしていない変更は、この記録にも残らないこと" },
+        { "speaker": "野間", "text": "つまり、こまめにコミットしておけば、消えても、探し出せるっすね。セーブポイントをこまめに置く、ってことっすね！" },
+        { "speaker": "土井", "text": "そのとおり。これで、一通りgitが扱えるようになったね。壊れても、消えても、戻る方法がある。それを知っているだけで、焦らなくていいんだよ" },
+        { "speaker": "地の文", "text": "【お作法】コミットが消えたと思っても、あわてない。git reflog で記録を探し、コミットIDから、新しい道を切って救出する。ただし、戻せるのはコミットしているものだけ。こまめにコミットしておく。" }
+      ]
+    }
+  ],
+  "miniworks": [
+    {
+      "id": "5-7-a",
+      "type": "reflog",
+      "prompt": "記録の一覧から、「必要だったコミット」の行をクリックして選ぼう。選んだ行のコミットが、グラフ上で点線の丸として表示される",
+      "answer": 2,
+      "onWrong": [
+        { "line": 1, "message": "これは、捨てたかった試しのコミットだよ。ここを選ぶと、一つ前のコミットも一緒に戻るね" },
+        { "line": 0, "message": "これは、今の状態だよ。戻したいのは、消えたコミットだね" }
+      ],
+      "notes": [
+        { "line": 1, "text": "捨てたかったもの" },
+        { "line": 2, "text": "必要だったもの" }
+      ]
+    },
+    {
+      "id": "5-7-b",
+      "type": "command",
+      "prompt": "2c8d5a1 から、rescue/dark-mode という道を切る。コマンドを組み立てよう",
+      "parts": ["git", "switch", "-c", "rescue/dark-mode", "2c8d5a1", "reflog", "reset", "--hard", "8f3e0b6"],
+      "answer": ["git", "switch", "-c", "rescue/dark-mode", "2c8d5a1"],
+      "resetRepo": false,
+      "onWrong": [
+        { "match": ["git", "switch", "rescue/dark-mode"], "message": "『-c』がないと、まだない道には、移れないよ" },
+        { "match": ["git", "switch", "-c", "rescue/dark-mode", "8f3e0b6"], "message": "捨てたかった試しのコミットまで、戻ってしまうよ" },
+        { "match": ["git", "reflog"], "message": "これは、記録を見るコマンド。道を切るには、もう一歩必要だよ" },
+        { "match": ["git", "reset", "--hard", "2c8d5a1"], "message": "強いコマンドは、また事故の元になるよ。新しい道を切れば、安全だね" }
+      ],
+      "explanation": "rescue/dark-mode の上に、「ダークモード用の色を変える」が現れる。「文字の太さを試す」は、戻らない"
+    },
+    {
+      "id": "5-7-c",
+      "type": "command",
+      "prompt": "feature/4-button-color に戻って、rescue/dark-mode を合体させる。コマンドを2つ、順番に組み立てよう",
+      "parts": ["git", "switch", "merge", "feature/4-button-color", "rescue/dark-mode"],
+      "answer": ["git", "switch", "feature/4-button-color"],
+      "then": ["git", "merge", "rescue/dark-mode"],
+      "resetRepo": false,
+      "onWrong": [
+        { "match": ["git", "merge", "rescue/dark-mode"], "step": 0, "message": "合体させるのは、受け取る側の道にいるときだよ" },
+        { "match": ["git", "merge", "feature/4-button-color"], "message": "向きが逆だね。受け取りたいのは、featureの道のほうだよ" }
+      ],
+      "explanation": "Fast-forward。feature/4-button-color のラベルが、ダークモード用の色を変えるコミット（2c8d5a1）の位置まで進む。文字の太さを試すコミットは、戻らない"
+    }
+  ]
+}

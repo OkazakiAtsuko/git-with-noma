@@ -91,9 +91,21 @@ type PullRequest = {
 
 remoteUrls・remotes・remoteTracking・merge・reflog・pullRequests は、話データの initialRepo では省略できる。省略すると「空」（merge は null）になる。
 
-reflog には、成功した commit と switch が記録を足す（これから作る merge と reset も足す）。文言は本物の git に合わせる（例：`commit: メモ`、最初のコミットは `commit (initial): メモ`、switch は `checkout: moving from main to leave-request`）。git stash は記録しない（本物は記録するが、reflog を使う5-7では不要なため）。
+reflog には、HEAD を動かす成功したコマンドが記録を足す。文言は次のとおり（本物の git に近い形。pull だけは台本の簡略版）。git stash と git branch -m は記録しない（本物は記録するが、reflog を使う5-7では不要なため）。
 
-対応するコマンドは、1章〜4章に出るものだけ。
+| 操作 | 記録の文言 |
+| --- | --- |
+| commit | `commit: メモ`（最初のコミットは `commit (initial): メモ`、merge の途中のコミットは `commit (merge): Merge branch '…'`） |
+| commit --amend | `commit (amend): メモ` |
+| switch / switch -c | `checkout: moving from 元の道 to 移った道` |
+| pull（Fast-forward） | `pull: Fast-forward`（5章で `pull origin main: Fast-forward` から変えた） |
+| merge | `merge 道の名前: Fast-forward` / `merge 道の名前: Merge made by the 'ort' strategy.` |
+| revert | `revert: Revert "メモ"` |
+| reset --hard | `reset: moving to 打った引数`（`HEAD~2` やコミットID） |
+
+コミットは、どの道からもたどれなくなっても commits に残る（グラフには描かない）。コマンドの引数にコミットIDを書けば、たどれないコミットも指せる。
+
+対応するコマンドは、1章〜5章に出るものだけ。
 
 | コマンド | 動き | 出力 |
 | --- | --- | --- |
@@ -119,6 +131,14 @@ reflog には、成功した commit と switch が記録を足す（これから
 | git add（merge の途中） | いつもの add に加えて、add したファイルを衝突の一覧から外す。記号が残っていても止めない（本物どおり） | なし |
 | git commit（-m なし。merge の途中だけ） | 衝突の一覧が空なら、親が2つのコミットを作り、merge を null にする。メッセージは Merge branch '道の名前'。一覧が残っていればエラー。merge の途中の commit -m と、merge の途中でない -m なしの commit は「このコマンドはまだ使えません」 | `[main ID] Merge branch '…'` / `error: Committing is not possible because you have unmerged files.`（簡略） |
 | git status（merge の途中） | 先頭に You have unmerged paths.（全部 add したら All conflicts fixed but you are still merging.）。まだ add していない衝突は、箱の外ではなく Unmerged paths に出す | `Unmerged paths:` / `both modified:   ファイル名` |
+| git revert コミットID | そのコミットの「逆の変更」（基準をそのコミット、取り込む側をその親にした3方向の合体）を、いまの道に新しいコミットとして足す。元のコミットは残る。merge のコミットはエラー（-m は作らない）。逆の変更をあてられないときは、1行のエラーで止まる（衝突の解決はしない）。未コミットの変更があるときもエラー | `[道 ID] Revert "メモ"` / `error: commit ID is a merge but no -m option was given.` / `error: could not revert ID... メモ` / `fatal: bad revision 'ID'` |
+| git commit --amend -m "メモ" | 直前のコミットを、同じ親・同じ中身で、メモと ID だけ変えたコミットに置き換える（前のコミットは commits に残る）。push 済みでも止めない。-m のない --amend と、add してからの --amend は作らない | `[道 ID] メモ` |
+| git diff ファイル名 | git diff と同じ形で、そのファイルだけを出す。知らないファイルはエラー | git diff と同じ / `fatal: ambiguous argument '…'`（3行） |
+| git restore ファイル名 / git restore . | 箱の外の変更を捨てて、箱の中身（なければ直前のコミット）に戻す。. は管理しているファイル全部。まだ知らないファイルは残す。--staged は作らない | なし / `error: pathspec '…' did not match any file(s) known to git` |
+| git reset --hard HEAD~N / コミットID | いまの道の印を戻し、箱を空にして、作業フォルダをその中身にする（まだ知らないファイルは残す）。HEAD~N は1つ目の親を N 回たどる。--soft・--mixed と、戻す先のない --hard は作らない | `HEAD is now at ID メモ` / `fatal: ambiguous argument '…'`（3行） |
+| git reflog | 記録を新しい順に出す | `ID HEAD@{n}: 文言` の行 |
+| git switch -c 道の名前 [起点] | 起点（コミットIDか道の名前。たどれないコミットも可）から新しい道を作って移る。起点を省くと、いまいる場所から。同じ名前があるとき、起点がないときはエラー | `Switched to a new branch '…'` / `fatal: invalid reference: …` |
+| git push（手元とリモートの道が分かれているとき） | 両方に、相手にないコミットがあるときは、台本（5-6）の4行で拒否する。リモートが先に進んでいるだけのとき（3章）は、本物の書き方のまま | `! [rejected]  道 -> 道` / `  (non-fast-forward)` / `error: failed to push some refs` / `hint: リモートに、手元にないコミットがあります` |
 
 衝突を解く関数（コマンドではない）：resolveConflictFile（記号を消して、head / theirs / both の行にする。both は今いる側が先）、hasConflictMarkers（記号が行の頭に残っているか）。merge の --no-ff・--squash、--continue、rebase、fetch などは作らない。
 
@@ -157,7 +177,9 @@ GitHubの画面でする操作（プルリクエストの作成、コメント�
 | dialogue | 台詞の並び。speaker は 野間／土井／茂木／上司／現場担当／地の文。chat が true なら、台詞をメッセージ画面（chat パネル）にも出す（地の文は出さない） |
 | miniwork | ミニワークを開始する。終わると次の場面へ進む |
 | show | グラフ（graph）、ターミナル出力（terminal）、ファイルの中身（files）、グラフとログを並べた履歴（history）、フォルダの一覧（folders）、Issueのカード（issues）、プルリクエスト（pullRequest）、メッセージ画面（chat）のどれかを、いまの状態から表示する。pullRequest に waitFor: "resolveConflicts" を付けると、Resolve conflicts を押すまで次へ進めない |
-| event | シミュレーターにコマンドを直接実行させる。台本で「野間がやったことにする」部分に使う。画面に止まらずに次へ進む。ほかに、edit（ファイルの書き換え）、repo（repos にある別のリポジトリへの切り替え。1-6、2-4、2-5。null なら、切り替える前の自分のリポジトリに戻る）、panels（右側に出すパネルの変更）、folders（フォルダの一覧の変更）、issues（Issueのカードの変更）、draft（プルリクエストの作成画面を出す）、github（GitHub側の操作。run のあとに反映する）を書ける |
+| command | 土井が画面に出すコマンドの書き方（例：git revert コミットID）。実行しない |
+| code | 画面に出すコードの一部（5-3の .gitignore、5-4の src/App.tsx）。file（ファイル名）と text。実行も保存もしない |
+| event | シミュレーターにコマンドを直接実行させる。台本で「野間がやったことにする」部分に使う。画面に止まらずに次へ進む。ほかに、edit（ファイルの書き換え）、repo（repos にある別のリポジトリへの切り替え。1-6、2-4、2-5。null なら、切り替える前の自分のリポジトリに戻る）、panels（右側に出すパネルの変更）、folders（フォルダの一覧の変更）、issues（Issueのカードの変更）、draft（プルリクエストの作成画面を出す）、notes（コミットグラフの点の下に出す注釈。コミットID → { text, bad }。bad なら赤。null で消す。5-1）、github（GitHub側の操作。run のあとに反映する）を書ける |
 
 話全体の設定には、次のものもある（どれも省略できる）。
 
@@ -204,6 +226,11 @@ Issueのカード（issues）は `{ "number": 1, "title": "…", "todo": "やる
 - グラフ操作（type が placeCommit）は、commit（宙に浮いたコミットのメモとファイルの変更）と targets（置き場所の候補の道）を持つ。道の先にドラッグして置く。正解すると、いまいる道にコミットする。違う道なら onWrong のヒントを出し、置き直せる。
 - onWrong は、よくある間違いに個別のヒントを出す。prefix が true なら、match で始まる並びすべてに出す（「git pull ～」など）。一致しない間違いは、共通の「もう一度考えてみよう」を出す。
 - 選択（choice）には、次の項目を足せる。onWrong（不正解の選択肢ごとの解説。{ option, message }）、shuffle（始めるたびに選択肢を並べ替える）、reply（正解した選択肢を、野間の返事としてメッセージ画面に出す）、graphs（2つ並べて見せる固定のグラフ。{ name, repo, rewritten }。左右は始めるたびに入れ替え、options は「左」「右」、answer は正解のグラフの name）。並べ替えと左右の入れ替えは、乱数の種から決める（startEpisode に種を渡すと固定できる）。
+- コマンド組み立ての then は、2つ目に組み立てるコマンド（5-1②・5-5②・5-7③）。answer を実行したら、カードを並べ直して then を組み立てる。2つとも実行すると正解。onWrong には step（0 なら1つ目、1 なら2つ目を組み立てているときだけ）と head（その道にいるときだけ。5-1 の main の上の revert）を書ける。
+- 仕分けには、cards の note（カードに出す説明）、wrongHints（間違えて入れた枠ごとのヒント。{ bin, message }。書くと、間違えたカードには解説の代わりにヒントを出す）、listAfter（全部正解したら、bin に入れたカードの text を、title というファイルの中身として出す。5-3の .gitignore）を足せる。
+- 並べ替え（type が order）は、cards（正しい順）と onWrong（{ card, position, message } か { card, before, message }。上から見て最初に合ったもの）と explanation を持つ。最初の並びは乱数の種でばらばらにする（正しい順にはしない）。カードの ↑ ↓ で動かし、「確認」で答え合わせをする。
+- reflog の行選び（type が reflog）は、answer（正解の行。HEAD@{n} の n）、onWrong（{ line, message }）、notes（正解したあとに行の横に出す説明。{ line, text }）を持つ。行は、いまの状態の git reflog と同じ。正解すると、その行のコミットを、グラフに点線の丸（と親への点線）で出す（たどれるようになったら、ふつうの点になる）。
+- 選択の graphs は、3つ並べてもよい（5-6）。そのときの options は「左」「中」「右」。
 - 競合解決（type が conflict）は、style（local：手元の merge の衝突／github：プルリクエストの衝突）、file、options（choice・label・hint）、answer、explanation、commitId（github だけ）を持つ。ボタンを押すとプレビューに結果が出て、間違いならヒントを出す。記号が残ったまま「決定」「Mark as resolved」を押すと「記号が残っています」。local は「決定」で作業フォルダに反映する。github は「Mark as resolved」のあと「Commit merge」で、GitHub側に合体のコミット（commitId）を足す。
 
 ## 4話の仕様
@@ -312,6 +339,21 @@ Issueのカード（issues）は `{ "number": 1, "title": "…", "todo": "やる
 - 4-5：茂木の台詞と、選んだ野間の返事、野間が茂木に向けて言う台詞をメッセージ画面に出す。間違いの選択肢には、台本の解説から、その選択肢の分を出す。終わりに、野間が話し合いの結果をコメントに書き（台本の台詞の文）、Merge pull request する。現場担当は電話の声なので、立たせずに名前と台詞だけ出す。
 - 茂木の立ち絵を入れた（枠4）。茂木が話す場面（3-5・3-6のコメント、4-4・4-5のメッセージ）だけ立たせる。
 - 地の文は、1〜3章と同じく、台本のト書きの括弧を外して使う。
+
+### 5章（5-1〜5-7）
+
+問題と正解は台本のミニワーク詳細のとおり。台本だけでは決まらず、ここで決めたことは次のとおり。
+
+- はじまりの状態：5-1、5-5、5-6、5-7 は台本の履歴に合わせて手で書いた（4章の終わりとはつながらない）。5-2〜5-4 は前の話の終わりの状態から始まる（5-3・5-4 はパネルを出さない）。5-5〜5-7 の 7c1e5d8 は、mainの履歴の代表として、親のない最初のコミットにした（5-1 の revert は反映しない）。
+- 5-1：d84a6f3 は親のない1点にし、中身は4章の終わりの main にした。5e2b790 は『勤務表画面』の幅、a3f9c21 は『打刻画面』に `<SmartphoneParts />` の行を足す（画面が真っ白になる、という仮の中身）。revert のコミットは仮の ID `6b0d2f4`、メモは本物どおり `Revert "スマホ表示の部品を足す（Issue #2）"`（台本の地の文の「Revert「…」」の表記は、解説の文ではそのまま）。push・プルリクエスト・merge は地の文だけ。
+- 5-5〜5-7 のファイルは src/App.tsx と src/App.css（中身は仮）。5-5 の amend のあとの ID は e3a58f0。
+- 5-5①：「git commit -m "…"」と「--amend を入れ忘れた」は同じ並びになるので、前者のヒントを出す。-m も入れ忘れた `git commit "…"` に「『直す』の目印がないね」を出す。②の `git restore .` と `git reset --hard` は実行せずにヒントだけ。1つ目で restore を組むと「消える内容を、先に見よう」。①と②のあいだで、台本どおり git status を実行する。
+- 5-6：手元は、リモートの a1d7e44 の位置を知っている（origin/feature/4-button-color が a1d7e44）ことにした。グラフで手元とリモートの違いを読むため。push の拒否は、台本の4行（hint は日本語）。②の3つのグラフは GitHub 側だけの固定のグラフで、名前は「e3a58f0とa1d7e44が消える」「全部残る」「何も変わらない（やはり拒否される）」。
+- 5-7：はじまりは reset の前（feature/4-button-color は 8f3e0b6、記録は3行）。話の中で git reset --hard HEAD~2 と git reflog を実行し、記録が台本の4行になる。reset の前はグラフを出さない。d3b7f10 のメモは「ボタンの文字色を読みやすくする（茂木）を取り込む」（親は 7c1e5d8）。①の正解のあと、2c8d5a1 を点線の丸で出す。間違いの行を選んだときは出さない。HEAD@{3}（pull）の行は、共通の「もう一度考えてみよう」。
+- 5-3 の仕分けの枠は「コミットする」「コミットしない（.gitignoreに書く）」。台本のミニワーク詳細の間違いのヒント2種類を、入れた枠で出し分ける。
+- 5-4 の並べ替えの間違い：「コードを直す」「記録に残す」を1番目に置いた、「無効にする」を「報告する」より前に置いた、の3つ（この順で見る）。
+- 2章では git switch -c を教えていない（git branch と git switch で教えた）が、5-1・5-7の台詞（「前にやった」「2章でやったっす」）は台本のままにした。
+- 天は 5-1〜5-7 に出てこない。
 
 ## 試作で確かめること、未決の点
 

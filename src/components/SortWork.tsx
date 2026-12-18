@@ -86,7 +86,11 @@ export function SortWork({ work, feedback, onSubmit }: Props) {
             {result && <span className="sort-card-mark">{result.correct ? '○ ' : '× '}</span>}
             {card.text}
           </div>
-          {result && <div className="sort-card-explanation">{card.explanation}</div>}
+          {card.note && <div className="sort-card-note">{card.note}</div>}
+          {result && (
+            // 間違えた枠に合わせたヒントがあれば、解説の代わりに出す（解説は、正しい枠に入れたときに出る）
+            <div className={result.hint ? 'sort-card-hint' : 'sort-card-explanation'}>{result.hint ?? card.explanation}</div>
+          )}
         </div>
       );
     });
@@ -133,6 +137,18 @@ export function SortWork({ work, feedback, onSubmit }: Props) {
       </div>
 
       <FeedbackBox feedback={feedback} />
+
+      {feedback?.correct && work.listAfter && (
+        <figure className="file-snippet" data-testid="sort-list-after">
+          <figcaption>{work.listAfter.title}</figcaption>
+          <pre>
+            {work.cards
+              .filter((c) => c.answer === work.listAfter!.bin)
+              .map((c) => c.text)
+              .join('\n')}
+          </pre>
+        </figure>
+      )}
     </section>
   );
 }

@@ -8,7 +8,9 @@ import {
   stash,
   stashPop,
   switchBranch,
+  switchCreate,
 } from './commands';
+import { amend, reflog, resetHard, resolveRevision, restore, revert } from './history';
 import { diff, log, status } from './inspect';
 import { commitMerge, merge, mergeAbort } from './merge';
 import { tokenize } from './parse';
@@ -54,6 +56,10 @@ export type { FileMerge, MarkerLabels } from './merge';
 export { completeRepo, isAncestor, mergeBase, refsByCommit, writeFile } from './repo';
 export type { CommitRefs } from './repo';
 export { WORKTREE_PATH } from './commands';
+export { resolveRevision } from './history';
+export { PUSH_DIVERGED } from './remote';
+
+const unquote = (token: string) => (token.length >= 2 && token.startsWith('"') && token.endsWith('"') ? token.slice(1, -1) : token);
 
 export const UNSUPPORTED_MESSAGE = 'このコマンドはまだ使えません';
 
@@ -66,7 +72,8 @@ export function createSession(repo: RepoState, commitIds: string[] = []): Sessio
  * command はカードの並び（トークン列）か、event 用の文字列。
  */
 export function execute(session: Session, command: string[] | string): ExecResult {
-  const tokens = typeof command === 'string' ? tokenize(command) : command;
+  // カードの並びでは、メモのカードが "…" のようにクォートつきのことがある（5-5）。外して渡す
+  const tokens = typeof command === 'string' ? tokenize(command) : command.map(unquote);
   const unsupported: ExecResult = { session, output: UNSUPPORTED_MESSAGE, status: 'unsupported' };
 
   if (tokens[0] !== 'git') return unsupported;
@@ -81,7 +88,23 @@ export function execute(session: Session, command: string[] | string): ExecResul
       // merge の途中は、-m なしで合体のコミットを作る。-m つきは扱わない（このコマンドはまだ使えません）
       if (session.repo.merge) return args.length === 0 ? commitMerge(session) : unsupported;
       if (args.length === 2 && args[0] === '-m') return commit(session, args[1]);
+      // --amend は -m つきだけ（-m なしでエディタを開く形は扱わない）
+      if (args.length === 3 && args[0] === '--amend' && args[1] === '-m') return amend(session, args[2]);
       return unsupported;
+    case 'revert':
+      // -m（merge のコミットの親を選ぶ）などのオプションは扱わない
+      if (session.repo.merge || args.length !== 1 || args[0].startsWith('-')) return unsupported;
+      return revert(session, args[0]);
+    case 'reset':
+      // --soft・--mixed は扱わない。--hard も、戻す先を書く形だけ
+      if (args.length === 2 && args[0] === '--hard' && !args[1].startsWith('-')) return resetHard(session, args[1]);
+      return unsupported;
+    case 'restore':
+      // --staged などのオプションは扱わない
+      if (args.length === 1 && !args[0].startsWith('-')) return restore(session, args[0]);
+      return unsupported;
+    case 'reflog':
+      return args.length === 0 ? reflog(session) : unsupported;
     case 'merge':
       if (args.length === 1 && args[0] === '--abort') return mergeAbort(session);
       if (args.length === 1 && !args[0].startsWith('-')) return merge(session, args[0]);
@@ -89,11 +112,17 @@ export function execute(session: Session, command: string[] | string): ExecResul
     case 'status':
       return args.length === 0 ? status(session) : unsupported;
     case 'diff':
-      return args.length === 0 ? diff(session) : unsupported;
+      if (args.length === 0) return diff(session);
+      if (args.length === 1 && !args[0].startsWith('-')) return diff(session, args[0]);
+      return unsupported;
     case 'log':
       return args.length === 0 ? log(session) : unsupported;
     case 'switch':
       if (args.length === 1 && !args[0].startsWith('-')) return switchBranch(session, args[0]);
+      if ((args.length === 2 || args.length === 3) && args[0] === '-c' && args.slice(1).every((a) => !a.startsWith('-'))) {
+        const start = args[2] ?? null;
+        return switchCreate(session, args[1], start, start === null ? null : resolveRevision(session.repo, start));
+      }
       return unsupported;
     case 'branch':
       if (args.length === 0) return listBranches(session);

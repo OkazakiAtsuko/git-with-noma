@@ -1,0 +1,138 @@
+{
+  "id": "5-2",
+  "title": "なぜ壊れたのか、確かめる仕組み",
+  "initialRepo": {
+    "workingTree": {
+      "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+      "勤務表画面": "<table style=\"max-width: 100%\">勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+      "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+      "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+    },
+    "staged": {},
+    "commits": {
+      "d84a6f3": {
+        "id": "d84a6f3",
+        "message": "Merge pull request #4 from feature/3-clock-out",
+        "author": "土井",
+        "parents": [],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "5e2b790": {
+        "id": "5e2b790",
+        "message": "スマホ用の幅を調整する（Issue #2）",
+        "parents": ["d84a6f3"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "勤務表画面": "<table style=\"max-width: 100%\">勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "a3f9c21": {
+        "id": "a3f9c21",
+        "message": "スマホ表示の部品を足す（Issue #2）",
+        "parents": ["5e2b790"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <SmartphoneParts />\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "勤務表画面": "<table style=\"max-width: 100%\">勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "7c1e5d8": {
+        "id": "7c1e5d8",
+        "message": "Merge pull request #2 from feature/2-smartphone-layout",
+        "author": "茂木",
+        "parents": ["d84a6f3", "a3f9c21"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <SmartphoneParts />\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "勤務表画面": "<table style=\"max-width: 100%\">勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "6b0d2f4": {
+        "id": "6b0d2f4",
+        "message": "Revert \"スマホ表示の部品を足す（Issue #2）\"",
+        "author": "茂木",
+        "parents": ["7c1e5d8"],
+        "files": {
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "勤務表画面": "<table style=\"max-width: 100%\">勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      }
+    },
+    "branches": {
+      "main": "7c1e5d8",
+      "hotfix/white-screen": "6b0d2f4"
+    },
+    "head": "hotfix/white-screen",
+    "stash": [],
+    "remoteUrls": {
+      "origin": "https://github.com/nomad-inc/attendance-system.git"
+    },
+    "remotes": {
+      "origin": {
+        "main": "7c1e5d8"
+      }
+    },
+    "remoteTracking": {
+      "origin/main": "7c1e5d8"
+    },
+    "reflog": [
+      { "commitId": "6b0d2f4", "message": "revert: Revert \"スマホ表示の部品を足す（Issue #2）\"" },
+      { "commitId": "7c1e5d8", "message": "checkout: moving from main to hotfix/white-screen" }
+    ]
+  },
+  "commitIds": [],
+  "panels": ["graph"],
+  "scenes": [
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "地の文", "text": "5-1の続き。上司が出ていったあと、野間と土井が、壊れた理由を振り返る" },
+        { "speaker": "野間", "text": "あのとき、スマホの画面は、ちゃんと確認したんすよ。細くしても、崩れなくて、いい感じだったっす。でも、打刻画面そのものは、開いてなかったっす……" },
+        { "speaker": "土井", "text": "うん。正直に話してくれて、ありがとう。じゃあ、どうして壊れたのか、一緒に考えよう。誰が悪いか、じゃなくて、なぜ気づけなかったのか、だよ" }
+      ]
+    },
+    { "type": "miniwork", "id": "5-2-a" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "確かめる決まりが、なかった、っす……。つまり、自分が注意しても、次の誰かが、同じ失敗をするかもしれないっすね" },
+        { "speaker": "土井", "text": "そう。人の注意力には、限りがあるからね。だから、気づける仕組みを作るんだ。野間は、どんな仕組みがあったら、気づけたと思う？" }
+      ]
+    },
+    { "type": "miniwork", "id": "5-2-b" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "確認した画面を、プルリクエストに書いて、チェックを付けてからmergeする、っすね。3-4で書いた『確認してほしいところ』と、つながるっす" },
+        { "speaker": "土井", "text": "うん。それを、毎回の書き方に入れておけば、茂木さんも、現場担当さんも、何を確認したのかが分かる。もっとあとで、機械に自動で確認させる方法も、学ぶよ。今は、人が見て、チェックを付ける形で十分だ" },
+        { "speaker": "野間", "text": "了解っす。確認して、確認したことを、書いておく。こんな感じっすね！" },
+        { "speaker": "地の文", "text": "翌日。野間は、確認した画面を書いたプルリクエストを、茂木に送った。茂木は、チェック欄を見て、すぐに状況が分かったようだ" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", "茂木"],
+      "lines": [
+        { "speaker": "茂木", "text": "お。何を見たのかが、書いてあるね。これなら、レビューも、早いや" },
+        { "speaker": "土井", "text": "……ね？　書いておくと、みんなが楽になるでしょう" },
+        { "speaker": "地の文", "text": "【お作法】壊れた理由は、人のせいにせず、確かめる仕組みの不足として考える。確認した画面を、プルリクエストに書いて、チェックしてからmergeする。" }
+      ]
+    }
+  ],
+  "miniworks": [
+    { "id": "5-2-a", "type": "choice", "prompt": "打刻画面が壊れたのは、なぜ？ 次に同じことを防ぐための、いちばん良い振り返りはどれ？", "options": ["野間の不注意だった。次から、もっと気をつけるように言う", "merge前に、打刻画面を開いて確認する決まりが、なかった。確かめる仕組みが足りなかった", "茂木のレビューが甘かった。次は、茂木にもっと見てもらう"], "answer": "merge前に、打刻画面を開いて確認する決まりが、なかった。確かめる仕組みが足りなかった", "explanation": "Bは、人ではなく、仕組みの不足として考えている。Aは、気をつけるだけでは、次の人が同じ失敗をするかもしれない。Cは、レビューする人に任せきりで、書いた本人が確認しないままになる", "shuffle": true },
+    { "id": "5-2-b", "type": "choice", "prompt": "同じ失敗を防ぐため、プルリクエストで、どんな仕組みを決める？", "options": ["プルリクエストの説明欄に、確認した画面を書き、チェックを付けてからmergeする", "各自が、気をつけて確認する、と決める", "mergeは、土井だけができる、と決める"], "answer": "プルリクエストの説明欄に、確認した画面を書き、チェックを付けてからmergeする", "explanation": "Aは、何を確認したのかが、プルリクエストに残る。レビューする人も、後から見る人も、確認した内容が分かる。Bは、書き残さないので、確認したかどうかが分からない。Cは、土井に作業が集まり、土井がいないときに困る", "shuffle": true }
+  ]
+}

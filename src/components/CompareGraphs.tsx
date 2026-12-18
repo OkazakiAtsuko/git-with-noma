@@ -1,20 +1,20 @@
 import type { ComparedGraph } from '../episodes';
+import { graphLabels } from '../episodes/validate';
 import { CommitGraph } from './CommitGraph';
 
 type Props = {
-  /** 左・右の順に並べたグラフ */
+  /** 左から順に並べたグラフ（2つか3つ） */
   graphs: ComparedGraph[];
-  /** true なら、どちらが merge / rebase かを見出しに出す（問題に答えたあと） */
+  /** true なら、それぞれのグラフの名前を見出しに出す（問題に答えたあと） */
   revealed: boolean;
 };
 
-const SIDES = ['左', '右'];
-
 /**
- * 固定のグラフを2つ、左右に並べる（4-3）。シミュレーターの状態とは関係のない、見せるだけのもの。
+ * 固定のグラフを、左から並べる（4-3は2つ、5-6は3つ）。シミュレーターの状態とは関係のない、見せるだけのもの。
  * 「作り直し」されたコミットは、IDの横にダッシュ（′）が付く
  */
 export function CompareGraphs({ graphs, revealed }: Props) {
+  const SIDES = graphLabels(graphs.length);
   return (
     <div className="compare-graphs" data-testid="compare-graphs">
       {graphs.map((g, i) => (

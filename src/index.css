@@ -916,3 +916,127 @@ code {
 .chat-message.is-mine .chat-bubble {
   background: #dcf3d6;
 }
+
+/* 5章：グラフの注釈と点線の丸（reflog から見つけたコミット） */
+.graph-note {
+  font-size: 12px;
+  fill: var(--ok);
+  font-weight: bold;
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+}
+.graph-note.is-bad {
+  fill: var(--ng);
+}
+.graph-dot.is-ghost {
+  fill: #fff;
+  stroke-dasharray: 3 3;
+}
+.graph-edge.is-ghost {
+  stroke-dasharray: 4 4;
+}
+
+/* 5章：コードの一部・.gitignore の中身 */
+.file-snippet {
+  margin: 8px 0 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.file-snippet figcaption {
+  padding: 4px 10px;
+  font-size: 12px;
+  background: #eceaf0;
+  color: var(--muted);
+}
+.file-snippet pre {
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--term-bg);
+  color: var(--term-text);
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+.code-display {
+  margin: 0;
+}
+
+/* 5章：仕分けのカードの説明とヒント */
+.sort-card-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+.sort-card-hint {
+  font-size: 12px;
+  color: var(--ng);
+}
+
+/* 5章：2つ組み立てるコマンドの、いま何番目か */
+.command-step {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--accent);
+}
+
+/* 5章：並べ替え */
+.order-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.order-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: #f1f4fb;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 14px;
+}
+.order-number {
+  font-weight: bold;
+  color: var(--accent);
+  min-width: 1.5em;
+}
+.order-text {
+  flex: 1;
+}
+.order-buttons {
+  display: flex;
+  gap: 4px;
+}
+
+/* 5章：reflog の行を選ぶ */
+.reflog-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.reflog-line {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  text-align: left;
+  padding: 6px 10px;
+  background: var(--term-bg);
+  color: var(--term-text);
+  border: 2px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.reflog-line:disabled {
+  cursor: default;
+}
+.reflog-line.is-answer {
+  border-color: var(--ok);
+}
+.reflog-note {
+  font-size: 12px;
+  color: #ffd27a;
+}

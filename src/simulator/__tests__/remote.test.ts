@@ -140,7 +140,7 @@ describe('git pull', () => {
     const { repo } = r.session;
     expect(repo.branches).toEqual({ ...s.repo.branches, main: 'aaa0007' });
     expect(repo.workingTree.休暇申請画面).toBe(休暇申請画面.日付あり);
-    expect(repo.reflog[0]).toEqual({ commitId: 'aaa0007', message: 'pull origin main: Fast-forward' });
+    expect(repo.reflog[0]).toEqual({ commitId: 'aaa0007', message: 'pull: Fast-forward' });
   });
 
   it('remoteTracking も最新になる（手元が古い位置を覚えているとき）', () => {

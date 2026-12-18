@@ -9,16 +9,20 @@ import {
   commitMergeOnGithub,
   confirmConflict,
   conflictView,
+  correctChoiceOption,
   currentMiniwork,
   currentScene,
   openConflictEditor,
   placeCommit,
+  selectReflog,
   startEpisode,
   submitCommand,
   submitFreeText,
+  submitOrder,
   submitSort,
 } from '../player/playback';
 import { castAt, speakerSlot } from '../player/cast';
+import { isAncestor } from '../simulator';
 import { CastStage } from './CastStage';
 import { ChatView } from './ChatView';
 import { ChoiceWork } from './ChoiceWork';
@@ -32,8 +36,10 @@ import { FolderView } from './FolderView';
 import { FreeTextWork } from './FreeTextWork';
 import { HistoryView } from './HistoryView';
 import { IssueView } from './IssueView';
+import { OrderWork } from './OrderWork';
 import { PlaceCommitWork } from './PlaceCommitWork';
 import { PullRequestView } from './PullRequestView';
+import { ReflogWork } from './ReflogWork';
 import { SortWork } from './SortWork';
 import { TerminalView } from './TerminalView';
 
@@ -134,6 +140,15 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
         <code className="command-display">{scene.text}</code>
       </DialogueWindow>
     );
+  } else if (scene?.type === 'code') {
+    stage = (
+      <DialogueWindow speaker={null} onNext={next}>
+        <figure className="file-snippet code-display">
+          <figcaption>{scene.file}</figcaption>
+          <pre>{scene.text}</pre>
+        </figure>
+      </DialogueWindow>
+    );
   } else if (scene?.type === 'show') {
     const waiting = !canAdvance(state);
     stage = (
@@ -153,7 +168,7 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
             key={work.id}
             work={work}
             order={state.choiceOrder}
-            correctOption={work.graphs && state.compared ? (state.compared[0].name === work.answer ? '左' : '右') : work.answer}
+            correctOption={correctChoiceOption(work, state.compared)}
             feedback={state.feedback}
             onAnswer={(o) => setState((s) => answerChoice(s, o))}
           />
@@ -191,12 +206,29 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
             feedback={state.feedback}
             onPlace={(target) => setState((s) => placeCommit(s, target))}
           />
+        ) : work.type === 'order' ? (
+          <OrderWork
+            key={work.id}
+            work={work}
+            initialOrder={state.choiceOrder ?? work.cards}
+            feedback={state.feedback}
+            onSubmit={(order) => setState((s) => submitOrder(s, order))}
+          />
+        ) : work.type === 'reflog' ? (
+          <ReflogWork
+            key={work.id}
+            work={work}
+            reflog={repo.reflog}
+            feedback={state.feedback}
+            onSelect={(line) => setState((s) => selectReflog(s, line))}
+          />
         ) : (
           <CommandBuilder
-            key={work.id}
+            key={`${work.id}-${state.commandStep}`}
             work={work}
             parts={commandParts(work, repo)}
             feedback={state.feedback}
+            step={state.commandStep}
             onSubmit={(tokens) => setState((s) => submitCommand(s, tokens))}
           />
         )}
@@ -263,10 +295,18 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
           <section className={panelClass('graph')}>
             <h3>コミットグラフ</h3>
             <div className="graph-scroll" ref={graphScroll}>
-              <CommitGraph repo={repo} hideBranchNames={episode.hideBranchNames === true} />
+              <CommitGraph
+                repo={repo}
+                hideBranchNames={episode.hideBranchNames === true}
+                notes={state.notes}
+                ghost={state.ghost}
+              />
             </div>
             {Object.keys(repo.remoteTracking).length > 0 && (
               <div className="graph-legend">☁ が付いた名前は、GitHubにある道の位置を示す印</div>
+            )}
+            {state.ghost && !Object.values(repo.branches).some((tip) => isAncestor(repo, state.ghost!, tip)) && (
+              <div className="graph-legend">点線の丸は、どの道からもたどれなくなったコミット（記録から見つけたもの）</div>
             )}
           </section>
         )}
