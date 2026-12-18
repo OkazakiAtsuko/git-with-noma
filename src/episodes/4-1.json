@@ -1,0 +1,292 @@
+{
+  "id": "4-1",
+  "title": "mergeさせてみよう",
+  "initialRepo": {
+    "workingTree": {
+      "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+      "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+      "休暇申請画面": "<form style=\"max-width: 480px\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+      "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+    },
+    "staged": {},
+    "commits": {
+      "a21c5f9": {
+        "id": "a21c5f9",
+        "message": "ボタンを大きくした",
+        "date": "12月10日 15:10",
+        "parents": [],
+        "files": {
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤</button>\n</div>"
+        }
+      },
+      "4b7d8e0": {
+        "id": "4b7d8e0",
+        "message": "退勤ボタンの文言を変更",
+        "date": "12月10日 15:20",
+        "parents": ["a21c5f9"],
+        "files": {
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>"
+        }
+      },
+      "5c8a1d7": {
+        "id": "5c8a1d7",
+        "message": "残りの画面とマニュアルを追加",
+        "parents": ["4b7d8e0"],
+        "files": {
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button>月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押しす。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "c4f7b29": {
+        "id": "c4f7b29",
+        "message": "ボタンの色を統一",
+        "parents": ["5c8a1d7"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押しす。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "1d9e6a3": {
+        "id": "1d9e6a3",
+        "message": "休暇申請に理由の入力欄を追加",
+        "parents": ["c4f7b29"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押しす。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "f60b8e5": {
+        "id": "f60b8e5",
+        "message": "マニュアルの誤字を修正",
+        "parents": ["1d9e6a3"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "d1e2f3a": {
+        "id": "d1e2f3a",
+        "message": "休暇申請画面に日付の入力欄を追加",
+        "parents": ["f60b8e5"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input type=\"date\">\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "e5a9c41": {
+        "id": "e5a9c41",
+        "message": "日付の入力欄にラベルを追加する",
+        "parents": ["d1e2f3a"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "9b2d7f6": {
+        "id": "9b2d7f6",
+        "message": "Merge pull request from feature/1-leave-request",
+        "parents": ["f60b8e5", "e5a9c41"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "c7e3a58": {
+        "id": "c7e3a58",
+        "message": "幅を調整する",
+        "parents": ["9b2d7f6"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form style=\"max-width: 480px\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "3d7f1b2": {
+        "id": "3d7f1b2",
+        "message": "退勤ボタンに時刻表示を追加する",
+        "parents": ["f60b8e5"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "8a4c6e0": {
+        "id": "8a4c6e0",
+        "message": "スマホで幅を画面に合わせる",
+        "parents": ["f60b8e5"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      }
+    },
+    "branches": {
+      "main": "c7e3a58",
+      "feature/1-leave-request": "e5a9c41",
+      "feature/2-smartphone-layout": "8a4c6e0",
+      "feature/3-clock-out": "3d7f1b2"
+    },
+    "head": "main",
+    "stash": [],
+    "remoteUrls": {
+      "origin": "https://github.com/nomad-inc/attendance-system.git"
+    },
+    "remotes": {
+      "origin": {
+        "main": "c7e3a58",
+        "feature/1-leave-request": "e5a9c41",
+        "feature/2-smartphone-layout": "8a4c6e0"
+      }
+    },
+    "remoteTracking": {
+      "origin/main": "c7e3a58",
+      "origin/feature/1-leave-request": "e5a9c41",
+      "origin/feature/2-smartphone-layout": "8a4c6e0"
+    },
+    "pullRequests": [
+      {
+        "number": 1,
+        "title": "休暇申請画面を追加する",
+        "from": "feature/1-leave-request",
+        "into": "main",
+        "description": "【何をしたか】\n休暇申請画面を作り、日付の入力欄を追加した\n\n【なぜしたか】\nIssue #1「休暇申請画面を作る」に対応するため\n\n【確認してほしいところ】\n日付の入力欄が、画面の見た目として自然な位置にあるか",
+        "reviewer": "茂木",
+        "conversation": [
+          { "type": "commit", "commitId": "d1e2f3a" },
+          { "type": "review", "author": "茂木", "result": "changes_requested" },
+          { "type": "comment", "author": "茂木", "text": "日付の入力欄に、ラベルがないね。何を入れる欄か分からないから、ラベルを付けてほしいな" },
+          { "type": "comment", "author": "茂木", "text": "休暇の種類（有給、特別休暇とか）は、今回は含めない予定かな？" },
+          { "type": "comment", "author": "茂木", "text": "画面がシンプルで、項目の並びが見やすいね。いい感じ" },
+          { "type": "commit", "commitId": "e5a9c41" },
+          { "type": "comment", "author": "野間", "text": "ラベルを付けました" },
+          { "type": "comment", "author": "野間", "text": "休暇の種類は、別のIssueにします" },
+          { "type": "review", "author": "茂木", "result": "approved" },
+          { "type": "comment", "author": "茂木", "text": "ラベル、付いてるね。ありがとう。これでOKだよ" },
+          { "type": "merged", "author": "野間" }
+        ],
+        "state": "merged"
+      },
+      {
+        "title": "スマホで見やすくする",
+        "description": "【何をしたか】\n休暇申請画面の幅を、画面の幅に合わせる（max-width: 100%）ようにした\n\n【なぜしたか】\nIssue #2「スマホで見やすくする」に対応するため\n\n【確認してほしいところ】\nスマホの画面で、横にはみ出さないか",
+        "from": "feature/2-smartphone-layout",
+        "into": "main",
+        "reviewer": "土井",
+        "number": 2,
+        "conversation": [
+          { "type": "commit", "commitId": "8a4c6e0" },
+          { "type": "review", "author": "土井", "result": "approved" }
+        ],
+        "state": "open",
+        "mergeable": false
+      }
+    ]
+  },
+  "commitIds": ["b1f5d93"],
+  "scenes": [
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "土井", "text": "さて、ここからは、道を合体させる話だよ" },
+        { "speaker": "野間", "text": "合体、っすね。休暇申請のとき、GitHubのボタンでやった、あれっすね" },
+        { "speaker": "土井", "text": "そう。あのボタンの名前を、思い出してみて" },
+        { "speaker": "野間", "text": "Merge pull requestっす。……merge？" },
+        { "speaker": "土井", "text": "そう。道を合体させることを、mergeと呼ぶんだ。GitHubのボタンを押すと、GitHubがやってくれる。それと同じことを、手元でもできるんだよ" },
+        { "speaker": "土井", "text": "今の野間にも、合体させる道があるよ。前に、別のIssueの道を作っていたよね。退勤ボタンの、feature/3-clock-outだ" },
+        { "speaker": "野間", "text": "あっ、ありましたっす。退勤ボタンを押すと、時刻が出るやつっすね。コミットも、してあるっす" },
+        { "speaker": "土井", "text": "うん。この道を、mainに合体させよう。まず、グラフで、今の状況を見てみて" }
+      ]
+    },
+    { "type": "show", "what": "graph" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "地の文", "text": "画面にグラフが出る。mainの先に、『幅を調整する』のコミットがある。そこから少し手前で分かれた、feature/3-clock-outの道もある" },
+        { "speaker": "野間", "text": "mainと、退勤ボタンの道が、別々に進んでいるっすね" },
+        { "speaker": "土井", "text": "そうだね。ここで、大事なことが一つある。mergeは、今いる道に、指定した道を取り込むコマンドなんだ。pullと同じで、今どの道にいるかが大事だよ" },
+        { "speaker": "野間", "text": "mainに、退勤ボタンを入れたいから、今いるのは、main。OKっすね。で、指定するのは、退勤ボタンの道っすね" },
+        { "speaker": "土井", "text": "そう。やってみよう" }
+      ]
+    },
+    { "type": "miniwork", "id": "4-1-a" },
+    { "type": "show", "what": "graph" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "あっ、グラフがつながったっす！ 道が、一つに、合流しているっすね" },
+        { "speaker": "土井", "text": "この、つながったところにできたコミットは、合体のコミットという。このコミットは、二つの道を、つなげているんだ" }
+      ]
+    },
+    { "type": "miniwork", "id": "4-1-b" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "合体のコミットは、二つの道の、つなぎ目っすね。でも、さっきの3-7で、pullしたときは、合体のコミット、できなかったっすよね" },
+        { "speaker": "土井", "text": "よく見ているね。あのとき、Fast-forwardと出たでしょ。あれは、道が分かれていなかったから、mainの印を、前に進めるだけでよかったんだ。今回は、mainも、退勤ボタンの道も、別々に進んでいた。だから、合体のコミットができた" },
+        { "speaker": "野間", "text": "分かれていないときは、印を進めるだけ。分かれているときは、合体のコミット。という感じっすね" },
+        { "speaker": "土井", "text": "そうだね。そして、pullは、実は、GitHubから持ってくることと、mergeを、まとめてやってくれるコマンドなんだよ" },
+        { "speaker": "野間", "text": "えっ、pullの中に、mergeがあったっすか！" },
+        { "speaker": "土井", "text": "うん。だから、mergeを理解すると、pullも、より分かるよ" },
+        { "speaker": "野間", "text": "退勤ボタンの道は、もう、消えるんすか？" },
+        { "speaker": "土井", "text": "消えないよ。名前は、残っている。合体させた道は、役目を終えたというだけで、消すかどうかは、あとで決める。削除は、前にやったね" },
+        { "speaker": "野間", "text": "じゃあ、退勤ボタンは、mainに入ったっすね！ だとすると、次は、スマホ対応の道を、合体っすね" },
+        { "speaker": "土井", "text": "そうだね。このコマンドを、打ってみて。さっきと同じ、mergeだよ" },
+        { "speaker": "野間", "text": "同じやり方っすね。さっきで、慣れたっすよ！ スマホ対応の道を、指定して……" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "地の文", "text": "野間は、git merge feature/2-smartphone-layout と、打ち込んだ。" }
+      ]
+    },
+    { "type": "event", "run": ["git merge feature/2-smartphone-layout"] },
+    { "type": "show", "what": "terminal" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "地の文", "text": "すると、画面に、赤い文字で『CONFLICT』と出た" },
+        { "speaker": "野間", "text": "えっ。赤いのが、出たっすよ！ さっきと、違うっす" },
+        { "speaker": "土井", "text": "……やっぱり、こうなったね。これは、失敗じゃないよ。でも、今のうちに、落ち着いて、何が起きたかを、見てみよう" },
+        { "speaker": "地の文", "text": "【お作法】mergeは、今いる道に、指定した道を取り込む。実行する前に、今どの道にいるかを確かめる。" }
+      ]
+    }
+  ],
+  "miniworks": [
+    {
+      "id": "4-1-a",
+      "type": "command",
+      "prompt": "退勤ボタンの道を、mainに合体させよう",
+      "parts": ["git", "merge", "feature/3-clock-out", "main", "switch", "pull"],
+      "answer": ["git", "merge", "feature/3-clock-out"],
+      "resetRepo": false,
+      "onWrong": [
+        { "match": ["git", "merge", "main"], "message": "今は、mainにいるよ。mainに、mainを合体させてしまうね。取り込みたいのは、どの道かな？" },
+        { "match": ["git", "switch", "feature/3-clock-out"], "message": "道を移るコマンドだよ。合体させるには、別のコマンドを使おう" },
+        { "match": ["git", "pull"], "prefix": true, "message": "今回は、GitHubからは持ってこなくていいよ。手元の道同士を合体させるんだ" }
+      ],
+      "explanation": "mergeは、今いる道に、指定した道を取り込む。実行する前に、今どの道にいるかを確かめる。"
+    },
+    { "id": "4-1-b", "type": "choice", "prompt": "グラフの合体のコミットは、何をつないでいる？", "options": ["幅を調整するコミットと、退勤ボタンのコミット", "休暇申請のコミットと、スマホ対応のコミット", "mainとGitHubのコミット"], "answer": "幅を調整するコミットと、退勤ボタンのコミット", "explanation": "合体のコミットは、分かれていた二つの道の先端をつなぐ。mainと退勤ボタンの道が、ここで一つになる。GitHubは関係しない（pushしていないので、この話では触れない）" }
+  ]
+}

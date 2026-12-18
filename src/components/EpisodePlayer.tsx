@@ -3,9 +3,15 @@ import type { Episode, Panel } from '../episodes';
 import {
   advance,
   answerChoice,
+  canAdvance,
+  chooseConflict,
   commandParts,
+  commitMergeOnGithub,
+  confirmConflict,
+  conflictView,
   currentMiniwork,
   currentScene,
+  openConflictEditor,
   placeCommit,
   startEpisode,
   submitCommand,
@@ -14,9 +20,12 @@ import {
 } from '../player/playback';
 import { castAt, speakerSlot } from '../player/cast';
 import { CastStage } from './CastStage';
+import { ChatView } from './ChatView';
 import { ChoiceWork } from './ChoiceWork';
 import { CommandBuilder } from './CommandBuilder';
 import { CommitGraph } from './CommitGraph';
+import { CompareGraphs } from './CompareGraphs';
+import { ConflictWork } from './ConflictWork';
 import { DialogueWindow } from './DialogueWindow';
 import { FileView } from './FileView';
 import { FolderView } from './FolderView';
@@ -45,6 +54,7 @@ const PANEL_LABEL: Record<Panel, string> = {
   folders: 'フォルダ',
   issues: 'Issue',
   pullRequest: 'プルリクエスト',
+  chat: 'メッセージ',
 };
 
 /** 話データの scenes を順に再生する画面 */
@@ -125,16 +135,40 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
       </DialogueWindow>
     );
   } else if (scene?.type === 'show') {
+    const waiting = !canAdvance(state);
     stage = (
-      <DialogueWindow speaker={null} onNext={next}>
-        <span className="show-hint">→ 右の「{PANEL_LABEL[scene.what]}」を見てみよう</span>
+      <DialogueWindow speaker={null} onNext={next} disabled={waiting}>
+        <span className="show-hint">
+          {scene.waitFor === 'resolveConflicts' && waiting
+            ? `→ 右の「${PANEL_LABEL[scene.what]}」の、Resolve conflicts を押してみよう`
+            : `→ 右の「${PANEL_LABEL[scene.what]}」を見てみよう`}
+        </span>
       </DialogueWindow>
     );
   } else if (work) {
     stage = (
       <>
         {work.type === 'choice' ? (
-          <ChoiceWork work={work} feedback={state.feedback} onAnswer={(o) => setState((s) => answerChoice(s, o))} />
+          <ChoiceWork
+            key={work.id}
+            work={work}
+            order={state.choiceOrder}
+            correctOption={work.graphs && state.compared ? (state.compared[0].name === work.answer ? '左' : '右') : work.answer}
+            feedback={state.feedback}
+            onAnswer={(o) => setState((s) => answerChoice(s, o))}
+          />
+        ) : work.type === 'conflict' ? (
+          <ConflictWork
+            key={work.id}
+            work={work}
+            view={conflictView(repo, work)}
+            head={repo.head}
+            progress={state.conflict}
+            feedback={state.feedback}
+            onChoose={(choice) => setState((s) => chooseConflict(s, choice))}
+            onConfirm={() => setState((s) => confirmConflict(s))}
+            onCommitMerge={() => setState((s) => commitMergeOnGithub(s))}
+          />
         ) : work.type === 'sort' ? (
           <SortWork
             key={work.id}
@@ -192,6 +226,21 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
       </main>
 
       <aside className="panels" ref={panels}>
+        {state.compared && (
+          <section className={`panel${work?.type === 'choice' && work.graphs ? ' is-focused' : ''}`}>
+            <h3>グラフを比べる</h3>
+            <CompareGraphs
+              graphs={state.compared}
+              revealed={!(work?.type === 'choice' && work.graphs && !state.feedback?.correct)}
+            />
+          </section>
+        )}
+        {shows('chat') && (
+          <section className={panelClass('chat')}>
+            <h3>メッセージ</h3>
+            <ChatView messages={state.chat} />
+          </section>
+        )}
         {shows('folders') && state.folders.length > 0 && (
           <section className={panelClass('folders')}>
             <h3>フォルダ</h3>
@@ -224,7 +273,13 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
         {shows('pullRequest') && (state.draft || pullRequest) && (
           <section className={panelClass('pullRequest')}>
             <h3>GitHub：プルリクエスト</h3>
-            <PullRequestView repo={repo} pullRequest={pullRequest} draft={state.draft} />
+            <PullRequestView
+              repo={repo}
+              pullRequest={pullRequest}
+              draft={state.draft}
+              conflictEditor={state.conflictEditor}
+              onResolveConflicts={() => setState((s) => openConflictEditor(s))}
+            />
           </section>
         )}
         {shows('terminal') && (

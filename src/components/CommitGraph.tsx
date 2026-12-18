@@ -5,6 +5,14 @@ type Props = {
   repo: RepoState;
   /** true ならブランチ名と「いまここ」を出さない（1章） */
   hideBranchNames: boolean;
+  /** true なら、点のメモの下にコミットIDを出す（4-3の、2つ並べるグラフ） */
+  showIds?: boolean;
+  /** 「作り直し」の印（IDの横のダッシュ）を付けるコミット。showIds のときだけ出る */
+  rewritten?: string[];
+  /** true なら「いまここ」を出さない（固定のグラフ） */
+  hideHead?: boolean;
+  /** true なら、置き場所の幅に合わせて縮める（2つ並べるとき） */
+  fit?: boolean;
 };
 
 const X0 = 60; // 左端の点のメモが切れない余白
@@ -68,7 +76,7 @@ function stackMarks(
  * リモート追跡の印（origin/main など）は、同じ点の手元のブランチ名の上に積み、☁ と色で区別する。
  * 右隣の名前を避けて上げた印は、どの点のものか分かるように、点と細い線でつなぐ。
  */
-export function CommitGraph({ repo, hideBranchNames }: Props) {
+export function CommitGraph({ repo, hideBranchNames, showIds = false, rewritten = [], hideHead = false, fit = false }: Props) {
   const layout = layoutGraph(repo);
   const names = new Map<string, Pick<Mark, 'name' | 'remote'>[]>();
   if (!hideBranchNames) {
@@ -80,7 +88,7 @@ export function CommitGraph({ repo, hideBranchNames }: Props) {
       names.set(label.commitId, [...(names.get(label.commitId) ?? []), ...remote]);
     }
   }
-  const marks = stackMarks(layout, names, repo.head);
+  const marks = stackMarks(layout, names, hideHead ? '' : repo.head);
 
   const inLane = (lane: number) => layout.nodes.filter((n) => n.lane === lane);
   const maxNames = (lane: number) =>
@@ -98,10 +106,13 @@ export function CommitGraph({ repo, hideBranchNames }: Props) {
   // 右の余白は名前の長さに合わせる（広すぎると、右端を見せたときに手前の点が隠れる）
   const labelEnd = Math.max(0, ...[...marks.values()].flat().map((mark) => mark.to));
   const width = X0 + Math.max(maxX * DX + 80, labelEnd + 8);
-  const height = laneY[laneY.length - 1] + 56;
+  const height = laneY[laneY.length - 1] + 56 + (showIds ? LINE_H : 0);
+  const size = fit
+    ? { width: '100%', viewBox: `0 0 ${width} ${height}`, style: { maxWidth: width } }
+    : { width, height };
 
   return (
-    <svg className="graph" width={width} height={height} role="img" aria-label="コミットグラフ">
+    <svg className="graph" {...size} role="img" aria-label="コミットグラフ">
       {layout.edges.map(({ from, to }) => {
         const a = pos.get(from)!;
         const b = pos.get(to)!;
@@ -109,7 +120,7 @@ export function CommitGraph({ repo, hideBranchNames }: Props) {
           a.y === b.y
             ? `M ${a.x} ${a.y} L ${b.x} ${b.y}`
             : `M ${a.x} ${a.y} C ${a.x + DX / 2} ${a.y}, ${b.x - DX / 2} ${b.y}, ${b.x} ${b.y}`;
-        return <path key={`${from}-${to}`} d={d} className="graph-edge" />;
+        return <path key={`${from}-${to}`} d={d} className="graph-edge" data-from={from} data-to={to} />;
       })}
 
       {[...marks].map(([commitId, stacked]) => {
@@ -121,18 +132,33 @@ export function CommitGraph({ repo, hideBranchNames }: Props) {
 
       {layout.nodes.map((node) => {
         const { x, y } = pos.get(node.id)!;
-        const isHead = node.id === layout.headCommit;
+        const isHead = node.id === layout.headCommit && !hideHead;
+        const messageLines = wrap(node.message);
+        const isRewritten = rewritten.includes(node.id);
         return (
           <g key={node.id} data-testid="graph-node" data-id={node.id}>
             <title>{`${node.id} ${node.message}`}</title>
             <circle cx={x} cy={y} r={8} className={`graph-dot${isHead && !hideBranchNames ? ' is-head' : ''}`} />
             <text x={x} y={y + 24} className="graph-message" textAnchor="middle">
-              {wrap(node.message).map((line, i) => (
+              {messageLines.map((line, i) => (
                 <tspan key={i} x={x} dy={i === 0 ? 0 : LINE_H}>
                   {line}
                 </tspan>
               ))}
             </text>
+            {showIds && (
+              <text
+                x={x}
+                y={y + 24 + messageLines.length * LINE_H}
+                className="graph-id"
+                textAnchor="middle"
+                data-testid="graph-id"
+                data-rewritten={isRewritten}
+              >
+                {node.id}
+                {isRewritten && <tspan className="graph-rewritten">′</tspan>}
+              </text>
+            )}
           </g>
         );
       })}
@@ -141,7 +167,7 @@ export function CommitGraph({ repo, hideBranchNames }: Props) {
         const p = pos.get(commitId);
         if (!p) return null;
         return stacked.map(({ name, remote, row }) => {
-          const isHead = !remote && name === repo.head;
+          const isHead = !remote && !hideHead && name === repo.head;
           return (
             <text
               key={name}

@@ -56,8 +56,15 @@ type Commit = {
 
 type MergeState = {
   branch: string;                      // 取り込もうとした道
-  conflicts: Record<string, { ours: string; theirs: string }>; // 衝突しているファイル名 → 今いる側の中身・取り込む側の中身
+  commitId: string;                    // 取り込もうとした道の先端
+  conflicts: string[];                 // 衝突していて、まだ add していないファイル（add すると外れる）
+  parts: Record<string, ConflictPart[]>; // 衝突したファイル → 中身を、共通の部分と衝突の部分に分けたもの
 };
+
+// 両側の内容は、作業フォルダの記号つきの文字列とは別に、データとして持つ（GitHubの画面では上下が逆になるため）
+type ConflictPart =
+  | { type: 'same'; lines: string[] }
+  | { type: 'conflict'; ours: string[]; theirs: string[] }; // ours：今いる側、theirs：取り込む側
 
 type ReflogEntry = {
   commitId: string;                    // 操作のあとに HEAD が指したコミットID
@@ -78,6 +85,7 @@ type PullRequest = {
     | { type: 'merged'; author: string }
   )[];
   state: 'open' | 'merged';
+  mergeable?: boolean;                 // false なら、入れる道と入れ先が衝突している。省略は「衝突なし」
 };
 ```
 
@@ -85,7 +93,7 @@ remoteUrls・remotes・remoteTracking・merge・reflog・pullRequests は、話�
 
 reflog には、成功した commit と switch が記録を足す（これから作る merge と reset も足す）。文言は本物の git に合わせる（例：`commit: メモ`、最初のコミットは `commit (initial): メモ`、switch は `checkout: moving from main to leave-request`）。git stash は記録しない（本物は記録するが、reflog を使う5-7では不要なため）。
 
-対応するコマンドは、1章〜3章に出るものだけ。
+対応するコマンドは、1章〜4章に出るものだけ。
 
 | コマンド | 動き | 出力 |
 | --- | --- | --- |
@@ -106,10 +114,21 @@ reflog には、成功した commit と switch が記録を足す（これから
 | git push 名前 ブランチ | リモートのそのブランチを、手元の先頭まで進め、origin/… の印も進める。開いているプルリクエストの会話欄に、新しいコミットを足す。リモートが先に進んでいるときはエラー（rejected）。-u と --force はない | To 住所 と、新しいブランチなら `* [new branch]`、進めたときは `古いID..新しいID`。同じなら Everything up-to-date |
 | git push（行き先なし） | エラー。本物の文は出さず、「どこへ、何を送るのか、決まらないよ。行き先まで書こう」とする | 左の文 |
 | git pull 名前 ブランチ | いまいるブランチがリモートのブランチの先祖なら、Fast-forward で進める。origin/… の印も最新にする。道が分かれているときは「4章で扱います」のエラー | From … / Updating ブランチ名 / Fast-forward（台本の簡略版）。最新なら Already up to date. |
+| git merge 道の名前 | 今いる道に、指定した道を取り込む。① 道がない → エラー ② 取り込む道がもう入っている → 何もしない ③ 未コミットの変更がある → エラー ④ 今いる道が取り込む道の先祖 → Fast-forward（印を進めるだけ）⑤ それ以外は3方向の合体（基準は mergeBase。ファイルごと・行ごとに diffLines で比べ、片側だけの変更はその側、両側が同じ変更はそのまま、両側が重なるか隣り合う行を別々に変えたら衝突）。衝突がなければ、親が2つ（今いる道、取り込む道の順）のコミットを作る。衝突したら、コミットは作らず、merge に MergeState を入れ、衝突したファイルに記号（<<<<<<< HEAD / ======= / >>>>>>> 道の名前。今いる道が上）を書き込む。衝突しなかったファイルの変更は箱に入れる。merge の途中にもう一度 merge するとエラー | `merge: 名前 - not something we can merge` / `Already up to date.` / `error: Your local changes would be overwritten by merge.`（簡略）/ `Updating 古いID..新しいID` と `Fast-forward` / `Merge made by the 'ort' strategy.`（1行だけ）/ `CONFLICT` と `Automatic merge failed; fix conflicts and then commit the result.`（CONFLICT の行は赤字。ファイル名は出さない） |
+| git merge --abort | merge を始める前の状態に戻し、merge を null にする | なし / `fatal: There is no merge to abort (MERGE_HEAD missing).` |
+| git add（merge の途中） | いつもの add に加えて、add したファイルを衝突の一覧から外す。記号が残っていても止めない（本物どおり） | なし |
+| git commit（-m なし。merge の途中だけ） | 衝突の一覧が空なら、親が2つのコミットを作り、merge を null にする。メッセージは Merge branch '道の名前'。一覧が残っていればエラー。merge の途中の commit -m と、merge の途中でない -m なしの commit は「このコマンドはまだ使えません」 | `[main ID] Merge branch '…'` / `error: Committing is not possible because you have unmerged files.`（簡略） |
+| git status（merge の途中） | 先頭に You have unmerged paths.（全部 add したら All conflicts fixed but you are still merging.）。まだ add していない衝突は、箱の外ではなく Unmerged paths に出す | `Unmerged paths:` / `both modified:   ファイル名` |
+
+衝突を解く関数（コマンドではない）：resolveConflictFile（記号を消して、head / theirs / both の行にする。both は今いる側が先）、hasConflictMarkers（記号が行の頭に残っているか）。merge の --no-ff・--squash、--continue、rebase、fetch などは作らない。
 
 エラー文は本物の git の英語の出力に合わせる。対応していないコマンドを組み立ててしまったときは、「このコマンドはまだ使えません」と表示する。
 
 GitHubの画面でする操作（プルリクエストの作成、コメント、レビュー、Merge pull request）は、コマンドではなく、話データの event の github に書く。Merge pull request は、GitHub側の入れ先に親が2つのコミットを足し、origin/… の印も一緒に進める（本物は fetch か pull まで動かないが、台本に合わせる）。
+
+プルリクエストの mergeable は、GitHub側の入れる道と入れ先の3方向の合体で計算する（作ったとき、push したとき、GitHub側で衝突を解いたとき、Merge したとき）。衝突を GitHub の画面で解く（Resolve conflicts → Mark as resolved → Commit merge）と、入れる道に、親が2つ（入れる道の先端、入れ先の先端）のコミットが1つ増え、メッセージは Merge branch '入れ先' into 入れる道 になる。これは競合解決のミニワーク（github）が行う。
+
+コミットグラフに描くのは、すべての道の先端と origin/… の印から、親をたどって届くコミット全部（合体のコミットは2つ目の親もたどる）。合体のコミットからは2本の線を引く。合体済みの道は、名前を消してもコミットが残り、合体していない道の名前を消したときだけ、その先が消える。
 
 ## 話データの形
 
@@ -135,9 +154,9 @@ GitHubの画面でする操作（プルリクエストの作成、コメント�
 
 | 場面の種類 | 内容 |
 | --- | --- |
-| dialogue | 台詞の並び。speaker は 野間／土井／茂木／上司／地の文。キャラ画像は試作では使わない（名前だけ表示） |
+| dialogue | 台詞の並び。speaker は 野間／土井／茂木／上司／現場担当／地の文。chat が true なら、台詞をメッセージ画面（chat パネル）にも出す（地の文は出さない） |
 | miniwork | ミニワークを開始する。終わると次の場面へ進む |
-| show | グラフ（graph）、ターミナル出力（terminal）、ファイルの中身（files）、グラフとログを並べた履歴（history）、フォルダの一覧（folders）、Issueのカード（issues）、プルリクエスト（pullRequest）のどれかを、いまの状態から表示する |
+| show | グラフ（graph）、ターミナル出力（terminal）、ファイルの中身（files）、グラフとログを並べた履歴（history）、フォルダの一覧（folders）、Issueのカード（issues）、プルリクエスト（pullRequest）、メッセージ画面（chat）のどれかを、いまの状態から表示する。pullRequest に waitFor: "resolveConflicts" を付けると、Resolve conflicts を押すまで次へ進めない |
 | event | シミュレーターにコマンドを直接実行させる。台本で「野間がやったことにする」部分に使う。画面に止まらずに次へ進む。ほかに、edit（ファイルの書き換え）、repo（repos にある別のリポジトリへの切り替え。1-6、2-4、2-5。null なら、切り替える前の自分のリポジトリに戻る）、panels（右側に出すパネルの変更）、folders（フォルダの一覧の変更）、issues（Issueのカードの変更）、draft（プルリクエストの作成画面を出す）、github（GitHub側の操作。run のあとに反映する）を書ける |
 
 話全体の設定には、次のものもある（どれも省略できる）。
@@ -184,6 +203,8 @@ Issueのカード（issues）は `{ "number": 1, "title": "…", "todo": "やる
 - 自由入力（type が freeText）は、fields（label・sample・multiline）と checks（見比べる項目）を持つ。採点はしない。全部の欄に書くと送れて、自分の文章と見本を並べて見せる。書いた文章は、event の github の openPullRequest で、プルリクエストのタイトルと説明になる。
 - グラフ操作（type が placeCommit）は、commit（宙に浮いたコミットのメモとファイルの変更）と targets（置き場所の候補の道）を持つ。道の先にドラッグして置く。正解すると、いまいる道にコミットする。違う道なら onWrong のヒントを出し、置き直せる。
 - onWrong は、よくある間違いに個別のヒントを出す。prefix が true なら、match で始まる並びすべてに出す（「git pull ～」など）。一致しない間違いは、共通の「もう一度考えてみよう」を出す。
+- 選択（choice）には、次の項目を足せる。onWrong（不正解の選択肢ごとの解説。{ option, message }）、shuffle（始めるたびに選択肢を並べ替える）、reply（正解した選択肢を、野間の返事としてメッセージ画面に出す）、graphs（2つ並べて見せる固定のグラフ。{ name, repo, rewritten }。左右は始めるたびに入れ替え、options は「左」「右」、answer は正解のグラフの name）。並べ替えと左右の入れ替えは、乱数の種から決める（startEpisode に種を渡すと固定できる）。
+- 競合解決（type が conflict）は、style（local：手元の merge の衝突／github：プルリクエストの衝突）、file、options（choice・label・hint）、answer、explanation、commitId（github だけ）を持つ。ボタンを押すとプレビューに結果が出て、間違いならヒントを出す。記号が残ったまま「決定」「Mark as resolved」を押すと「記号が残っています」。local は「決定」で作業フォルダに反映する。github は「Mark as resolved」のあと「Commit merge」で、GitHub側に合体のコミット（commitId）を足す。
 
 ## 4話の仕様
 
@@ -276,6 +297,21 @@ Issueのカード（issues）は `{ "number": 1, "title": "…", "todo": "やる
 - プルリクエストの番号は、台本にないので画面に出さない。3-5からの本文は、3-4の見本にする（自由入力の文章は、話をまたいで保存しない）。
 - 茂木は画像がないので、立たせずに名前と台詞だけを出す。
 - グラフの origin/… の印は、☁ と紫色で手元の名前と区別する。右隣の名前と重なるときは上へ上げ、点と細い線でつなぐ。
+
+### 4章（4-1〜4-5）
+
+問題と正解は台本のミニワーク詳細のとおり。リポジトリの状態は、4-1から4-5まで続いている（4-2の初期状態は4-1の終わりと同じ、merge の途中から始まる）。台本だけでは決まらず、ここで決めたことは次のとおり。
+
+- 衝突するファイル：台本の src/App.css ではなく、3-8で幅を調整した『休暇申請画面』の1行目にした（main は `<form style="max-width: 480px">`、スマホ対応の道は `<form style="max-width: 100%">`）。台本で src/App.css を指す問題文とカードは、休暇申請画面に変えた。
+- 4-1のはじまりの状態：3-9の終わりに、次を足した。退勤ボタンの道（feature/3-clock-out。f60b8e5 から分かれて、『打刻画面』に時刻表示を足した `3d7f1b2`『退勤ボタンに時刻表示を追加する』）。スマホ対応の道のコミット（`8a4c6e0`『スマホで幅を画面に合わせる』。2-6で預けた幅の変更を、台本の値に合わせて max-width: 100% にした。stash は空にした）。スマホ対応の道は GitHub に送ってあり、プルリクエスト（タイトル「スマホで見やすくする」、レビューする人は土井、承認済み）が開いている。
+- 仮のコミットID：4-1の合体 `b1f5d93`、4-2の合体 `e2c8a47`、4-4の GitHub での合体 `5f9e3c1`、4-5の Merge pull request `7c2b8d4`。
+- 4-1の終わりの `git merge feature/2-smartphone-layout` は、event で本物のシミュレーターを動かす（ターミナルにコマンドと出力が出る）。4-2のはじめのターミナルは、その2行を決まった文で出す。
+- 4-2③は、2つのミニワーク（git add 休暇申請画面 → git commit）に分けた。
+- 4-3：左右を毎回入れ替えるので、土井の「左が…右が…」と野間の「右のグラフは…」の2行を、左右を言わない文に変えた。並べるグラフは f60b8e5 から先だけで、休暇申請の道は省いた。rebase の方は、main と feature/3-clock-out がどちらも作り直したコミット（IDの横に ′）を指す。
+- 4-4：はじめは、プルリクエスト画面の Resolve conflicts を押すと、GitHub風の編集画面（記号つき、読むだけ）が開く。①の問題文の「max-width: 480px;」は「max-width: 480px の行」にした。終わりに、野間のコメント（衝突を解決しました。幅は100%を残しています）を event で足す。茂木のメッセージはメッセージ画面にも出す。
+- 4-5：茂木の台詞と、選んだ野間の返事、野間が茂木に向けて言う台詞をメッセージ画面に出す。間違いの選択肢には、台本の解説から、その選択肢の分を出す。終わりに、野間が話し合いの結果をコメントに書き（台本の台詞の文）、Merge pull request する。現場担当は電話の声なので、立たせずに名前と台詞だけ出す。
+- 茂木の立ち絵を入れた（枠4）。茂木が話す場面（3-5・3-6のコメント、4-4・4-5のメッセージ）だけ立たせる。
+- 地の文は、1〜3章と同じく、台本のト書きの括弧を外して使う。
 
 ## 試作で確かめること、未決の点
 

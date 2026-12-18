@@ -2,9 +2,9 @@
  * 話データの型（prototype-spec.md「話データの形」）。
  * 1話を1つのJSONにし、scenes を順に再生する。ミニワークは miniworks に置いて id で呼ぶ。
  */
-import type { RepoState, ReviewResult } from '../simulator';
+import type { ConflictChoice, RepoState, ReviewResult } from '../simulator';
 
-export const SPEAKERS = ['野間', '土井', '茂木', '上司', '地の文'] as const;
+export const SPEAKERS = ['野間', '土井', '茂木', '上司', '現場担当', '地の文'] as const;
 export type Speaker = (typeof SPEAKERS)[number];
 
 export type Line = {
@@ -22,7 +22,13 @@ export type Cast = [CastMember | null, CastMember | null, CastMember | null, Cas
  * 台詞の並び。cast を指定しない場面は、前の場面の cast を引き継ぐ。
  * 最初の場面で指定がなければ、誰も立たせない
  */
-export type DialogueScene = { type: 'dialogue'; cast?: Cast; lines: Line[] };
+export type DialogueScene = {
+  type: 'dialogue';
+  cast?: Cast;
+  /** true なら、台詞をメッセージ画面（chat パネル）にも出す（4-4、4-5の茂木とのやりとり） */
+  chat?: boolean;
+  lines: Line[];
+};
 
 /** ミニワークを開始する。終わると次の場面へ進む */
 export type MiniworkScene = { type: 'miniwork'; id: string };
@@ -32,8 +38,9 @@ export type MiniworkScene = { type: 'miniwork'; id: string };
  * graph：コミットグラフ（コミットがあるときだけ出る）／terminal：ターミナル／files：作業フォルダのファイルと中身
  * history：グラフとログを並べた履歴（見るだけ。1-6）／folders：フォルダの一覧（1-1、1-2）
  * issues：Issueのカード（2-3）／pullRequest：プルリクエスト（3-4〜。作る前は、作成画面）
+ * chat：メッセージ画面（4-4、4-5。茂木とのやりとり）
  */
-export const PANELS = ['graph', 'terminal', 'files', 'history', 'folders', 'issues', 'pullRequest'] as const;
+export const PANELS = ['graph', 'terminal', 'files', 'history', 'folders', 'issues', 'pullRequest', 'chat'] as const;
 export type Panel = (typeof PANELS)[number];
 
 /** フォルダの一覧に出す1行 */
@@ -70,6 +77,11 @@ export type ShowScene = {
   text?: string;
   /** what が files のときだけ使える。直前のコマンドを実行する前と今の作業フォルダを並べて見せる */
   compare?: boolean;
+  /**
+   * what が pullRequest のときだけ使える。'resolveConflicts' なら、プルリクエスト画面の
+   * Resolve conflicts を押すまで次へ進めない（押すと、GitHub風の編集画面が開く。4-4）
+   */
+  waitFor?: 'resolveConflicts';
 };
 
 /** プルリクエストの作成画面に出す、入れ先・入れる道・レビューする人 */
@@ -152,6 +164,43 @@ export type ChoiceMiniwork = {
   options: string[];
   answer: string;
   explanation: string;
+  /** 不正解の選択肢ごとの解説。書いていない選択肢は、共通の「もう一度考えてみよう」 */
+  onWrong?: { option: string; message: string }[];
+  /** true なら、始めるたびに選択肢をばらばらに並べる（4-5。正解がいつも同じ位置にならないように） */
+  shuffle?: boolean;
+  /** true なら、正解した選択肢を、野間の返事としてメッセージ画面に出す（4-5） */
+  reply?: boolean;
+  /**
+   * 2つ並べて見せる固定のグラフ（4-3）。シミュレーターは動かさない。
+   * 左右は始めるたびにばらばらにし、options は「左」「右」、answer は正解のグラフの name にする
+   */
+  graphs?: ComparedGraph[];
+};
+
+/** 並べて見せる固定のグラフ。rewritten は「作り直し」の印（ダッシュ）を付けるコミット */
+export type ComparedGraph = { name: string; repo: RepoState; rewritten?: string[] };
+
+/** 競合解決の画面のボタン1つ。choice は残す側（head は記号の ours 側、theirs は取り込む側） */
+export type ConflictOption = { choice: ConflictChoice; label: string; hint?: string };
+
+/**
+ * 競合解決：衝突したファイルの両側から、残す側を選ぶ。
+ * local（4-2）：手元の merge の衝突。記号は HEAD と道の名前で、今いる道が上。「決定」で作業フォルダに反映する。
+ * github（4-4）：プルリクエストの衝突。記号は道の名前で、プルリクエストの道が上、入れ先が下。
+ * 「Mark as resolved」のあと「Commit merge」で、プルリクエストの道に合体のコミット（commitId）を足す
+ */
+export type ConflictMiniwork = {
+  id: string;
+  type: 'conflict';
+  prompt: string;
+  style: 'local' | 'github';
+  file: string;
+  /** ボタン（画面に並べる順） */
+  options: ConflictOption[];
+  answer: ConflictChoice;
+  explanation: string;
+  /** github のときだけ。Commit merge で足すコミットのID */
+  commitId?: string;
 };
 
 export type SortCard = {
@@ -200,7 +249,13 @@ export type PlaceCommitMiniwork = {
   explanation: string;
 };
 
-export type Miniwork = CommandMiniwork | ChoiceMiniwork | SortMiniwork | FreeTextMiniwork | PlaceCommitMiniwork;
+export type Miniwork =
+  | CommandMiniwork
+  | ChoiceMiniwork
+  | SortMiniwork
+  | FreeTextMiniwork
+  | PlaceCommitMiniwork
+  | ConflictMiniwork;
 
 export type Episode = {
   id: string;

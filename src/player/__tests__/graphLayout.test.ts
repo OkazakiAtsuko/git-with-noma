@@ -37,3 +37,30 @@ it('親が2つあるコミットには、両方の親から線を引く。横の
   expect(layout.edges).toContainEqual({ from: 'f60b8e5', to: 'm' });
   expect(layout.edges).toContainEqual({ from: 'd1e2f3a', to: 'm' });
 });
+
+it('合体済みの道は、名前を消しても、合体のコミットの2つ目の親からたどって描く（自分の段に置く）', () => {
+  const base = episodes.find((e) => e.id === '2-6')!.initialRepo;
+  const m = { id: 'm', message: '合体', author: '', date: '', parents: ['f60b8e5', 'd1e2f3a'], files: {} };
+  const branches = { main: 'm' }; // feature/1-leave-request などの名前は消した
+  const layout = layoutGraph({ ...base, commits: { ...base.commits, m }, branches });
+  expect(layout.nodes.find((n) => n.id === 'd1e2f3a')).toMatchObject({ x: 6, lane: 1 });
+  expect(layout.lanes).toBe(2);
+  expect(layout.edges).toContainEqual({ from: 'd1e2f3a', to: 'm' });
+  expect(layout.labels).toEqual([{ commitId: 'm', names: ['main'] }]);
+});
+
+it('合体していない道の名前を消すと、その道の先のコミットは描かない', () => {
+  const base = episodes.find((e) => e.id === '2-6')!.initialRepo;
+  const { 'feature/1-leave-request': _, ...branches } = base.branches;
+  const layout = layoutGraph({ ...base, branches });
+  expect(layout.nodes.map((n) => n.id)).not.toContain('d1e2f3a');
+  expect(layout.lanes).toBe(1);
+});
+
+it('origin/… の印からも、親をたどって描く', () => {
+  const base = episodes.find((e) => e.id === '2-6')!.initialRepo;
+  const { 'feature/1-leave-request': _, ...branches } = base.branches;
+  const layout = layoutGraph({ ...base, branches, remoteTracking: { 'origin/feature/1-leave-request': 'd1e2f3a' } });
+  expect(layout.nodes.map((n) => n.id)).toContain('d1e2f3a');
+  expect(layout.remoteLabels).toEqual([{ commitId: 'd1e2f3a', names: ['origin/feature/1-leave-request'] }]);
+});

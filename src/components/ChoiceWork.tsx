@@ -4,22 +4,27 @@ import { FeedbackBox } from './FeedbackBox';
 
 type Props = {
   work: ChoiceMiniwork;
+  /** 画面に並べる選択肢の順（並べ替えたとき）。省略すると、データに書いた順 */
+  order?: string[] | null;
+  /** 正解の選択肢（グラフを並べる問題では、正解のグラフがある側）。正解したあとに印を付ける */
+  correctOption?: string;
   feedback: Feedback | null;
   onAnswer: (option: string) => void;
 };
 
 /** 選択のミニワーク */
-export function ChoiceWork({ work, feedback, onAnswer }: Props) {
+export function ChoiceWork({ work, order, correctOption = work.answer, feedback, onAnswer }: Props) {
   const solved = feedback?.correct === true;
+  const options = order ?? work.options;
   return (
     <section className="miniwork" data-testid="miniwork" data-id={work.id}>
       <h2 className="miniwork-prompt">{work.prompt}</h2>
       <div className="choice-options">
-        {work.options.map((option) => (
+        {options.map((option) => (
           <button
             key={option}
             type="button"
-            className={`choice-option${solved && option === work.answer ? ' is-answer' : ''}`}
+            className={`choice-option${solved && option === correctOption ? ' is-answer' : ''}`}
             disabled={solved}
             onClick={() => onAnswer(option)}
           >

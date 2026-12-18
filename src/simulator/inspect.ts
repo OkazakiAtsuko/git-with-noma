@@ -22,6 +22,8 @@ export function status(session: Session): ExecResult {
   const head = headFiles(repo);
   const unborn = headCommitId(repo) === null;
 
+  // merge の途中で、まだ add していない衝突のファイル（「箱の外」ではなく Unmerged paths に出す）
+  const unmerged = repo.merge?.conflicts ?? [];
   const block = (title: string, lines: string[]) =>
     lines.length === 0 ? [] : [[title, ...lines.map((line) => `\t${line}`)].join('\n')];
   const blocks = [
@@ -30,12 +32,18 @@ export function status(session: Session): ExecResult {
       inDataOrder(repo, stagedChanges(repo)).map((path) => `${path in head ? 'modified:' : 'new file:'}   ${path}`),
     ),
     ...block(
+      'Unmerged paths:',
+      unmerged.map((path) => `both modified:   ${path}`),
+    ),
+    ...block(
       'Changes not staged for commit:',
-      unstagedChanges(repo).map((path) => `${path in repo.workingTree ? 'modified:' : 'deleted: '}   ${path}`),
+      unstagedChanges(repo)
+        .filter((path) => !unmerged.includes(path))
+        .map((path) => `${path in repo.workingTree ? 'modified:' : 'deleted: '}   ${path}`),
     ),
     ...block('Untracked files:', inDataOrder(repo, untrackedFiles(repo))),
   ];
-  if (blocks.length === 0) {
+  if (blocks.length === 0 && !repo.merge) {
     blocks.push(
       unborn
         ? 'nothing to commit (create/copy files and use "git add" to track)'
@@ -43,7 +51,11 @@ export function status(session: Session): ExecResult {
     );
   }
 
-  const header = `On branch ${repo.head}\n${unborn ? '\nNo commits yet\n\n' : ''}`;
+  let header = `On branch ${repo.head}\n${unborn ? '\nNo commits yet\n\n' : ''}`;
+  if (repo.merge) {
+    // 本物は、続けて（fix conflicts and run "git commit"）などの案内も出すが、省く
+    header += unmerged.length > 0 ? 'You have unmerged paths.\n\n' : 'All conflicts fixed but you are still merging.\n\n';
+  }
   return { session, output: header + blocks.join('\n\n'), status: 'ok' };
 }
 

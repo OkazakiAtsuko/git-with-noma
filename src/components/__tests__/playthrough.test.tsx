@@ -70,7 +70,14 @@ function playToEnd(episode: Episode, hooks: Hooks = {}) {
       const work = episode.miniworks.find((m) => m.id === id)!;
       hooks.beforeSolve?.(id, miniwork);
       if (work.type === 'choice') {
-        click(within(miniwork).getByRole('button', { name: work.answer }));
+        click(within(miniwork).getByRole('button', { name: work.graphs ? rebaseSide() : work.answer }));
+      } else if (work.type === 'conflict') {
+        click(within(miniwork).getByRole('button', { name: work.options.find((o) => o.choice === work.answer)!.label }));
+        if (work.style === 'local') click(within(miniwork).getByRole('button', { name: '決定' }));
+        else {
+          click(within(miniwork).getByRole('button', { name: 'Mark as resolved' }));
+          click(within(miniwork).getByRole('button', { name: 'Commit merge' }));
+        }
       } else if (work.type === 'sort') {
         for (const el of within(miniwork).getAllByTestId('sort-card')) {
           if (el.getAttribute('draggable') === 'false') continue; // 正解して動かせなくなったカード
@@ -99,6 +106,11 @@ function playToEnd(episode: Episode, hooks: Hooks = {}) {
 
     const next = nextButton();
     if (!next) throw new Error(`${episode.id}: 進めるボタンがありません`);
+    // Resolve conflicts を押すまで進めない場面（4-4）
+    if ((next as HTMLButtonElement).disabled) {
+      click(screen.getByRole('button', { name: 'Resolve conflicts' }));
+      continue;
+    }
     click(next);
   }
   throw new Error(`${episode.id}: 最後まで進みませんでした`);
@@ -106,22 +118,32 @@ function playToEnd(episode: Episode, hooks: Hooks = {}) {
 
 /**
  * 立ち絵：野間は枠2、土井は枠3に立つ（1-1で上司が来ているあいだは、上司が枠1）。台詞の話し手だけが上がって明るく、
- * 地の文・ミニワーク・show などでは誰も話していない。茂木は画像がないので、名前と台詞だけが出る
+ * 地の文・ミニワーク・show などでは誰も話していない。茂木は話す場面だけ枠4に立つ。
+ * 現場担当（電話の声）は立ち絵がないので、名前と台詞だけが出る
  */
 function checkCast() {
   const figures = screen.getAllByRole('img').filter((el) => el.closest('.cast-figure'));
-  const boss = figures.length === 3 ? [['cast-frame-1', '上司']] : [];
+  const names = figures.map((img) => img.getAttribute('alt'));
+  const boss = names.includes('上司') ? [['cast-frame-1', '上司']] : [];
+  const mogi = names.includes('茂木') ? [['cast-frame-4', '茂木']] : [];
   expect(figures.map((img) => [img.closest('[data-testid^="cast-frame-"]')!.getAttribute('data-testid'), img.getAttribute('alt')])).toEqual([
     ...boss,
     ['cast-frame-2', '野間'],
     ['cast-frame-3', '土井'],
+    ...mogi,
   ]);
   const speaker = document.querySelector('.dialogue-speaker')?.textContent ?? null;
   const speaking = [...document.querySelectorAll('.cast-figure[data-speaking="true"]')].map((f) => f.getAttribute('data-name'));
-  expect(speaking).toEqual(speaker === null || speaker === '茂木' ? [] : [speaker]);
+  expect(speaking).toEqual(speaker === null || speaker === '現場担当' ? [] : [speaker]);
   castChecks++;
 }
 let castChecks = 0;
+
+/** 2つ並べたグラフのうち、「作り直し」の印があるほう（rebase）の側 */
+function rebaseSide(): string {
+  const left = within(screen.getByTestId('compare-左')).getAllByTestId('graph-id');
+  return left.some((id) => id.getAttribute('data-rewritten') === 'true') ? '左' : '右';
+}
 
 const terminalText = () => screen.getByTestId('terminal').textContent ?? '';
 const graphLabels = () => screen.queryAllByTestId('graph-label').map((l) => l.textContent);
@@ -163,6 +185,11 @@ it('話の一覧から全話を順に最後まで遊べて、進み具合が保�
     '3-7pullでソースコードを手元に',
     '3-8mainへ直接pushしちゃった！？',
     '3-9すでにあるプロジェクトに参加する場合はどうすればいいの？',
+    '4-1mergeさせてみよう',
+    '4-2衝突してしまったソースコード',
+    '4-3mergeとrebaseの違いは？',
+    '4-4プルリクエストで衝突！？',
+    '4-5話し合いで解決できそう？',
   ]);
 
   // ── 1-1 ──
@@ -470,12 +497,127 @@ it('話の一覧から全話を順に最後まで遊べて、進み具合が保�
   // ── 3-9（読むだけ） ──
   nextEpisode('3-9');
   playToEnd(ep('3-9'));
+
+  // ── 4-1 ──
+  nextEpisode('4-1');
+  // 合体していない道が3本、mainから分かれて見える。origin の印は main と スマホ対応の道
+  expect(graphLabels()).toEqual(['main ← いまここ', 'feature/1-leave-request', 'feature/2-smartphone-layout', 'feature/3-clock-out']);
+  playToEnd(ep('4-1'), {
+    beforeSolve: (id, miniwork) => {
+      if (id !== '4-1-a') return;
+      clickCard(miniwork, 'git');
+      clickCard(miniwork, 'switch');
+      clickCard(miniwork, 'feature/3-clock-out');
+      click(within(miniwork).getByRole('button', { name: '実行' }));
+      expect(within(miniwork).getByText('道を移るコマンドだよ。合体させるには、別のコマンドを使おう')).toBeTruthy();
+      expect(terminalText()).not.toContain('git switch'); // 間違いは実行しない
+      click(within(miniwork).getByRole('button', { name: 'クリア' }));
+    },
+    afterSolve: (id) => {
+      if (id !== '4-1-a') return;
+      // 合体のコミットからは2本の線。退勤ボタンの道の名前は残る
+      expect(document.querySelectorAll('.graph-edge[data-to="b1f5d93"]')).toHaveLength(2);
+      expect(graphLabels()).toContain('feature/3-clock-out');
+      expect(screen.getByText(/退勤した時刻/)).toBeTruthy();
+    },
+  });
+  // 終わりの merge は衝突し、CONFLICT の行だけが赤字
+  expect([...document.querySelectorAll('.terminal-red')].map((e) => e.textContent)).toEqual(['CONFLICT']);
+
+  // ── 4-2 ──
+  nextEpisode('4-2');
+  playToEnd(ep('4-2'), {
+    beforeSolve: (id, miniwork) => {
+      if (id === '4-2-a') {
+        // 記号つきのファイルを、色分けせずに見せる
+        const file = screen.getByText(/<<<<<<< HEAD/, { selector: '.file-content' });
+        expect(file.textContent).toContain('>>>>>>> feature/2-smartphone-layout');
+        expect(file.querySelector('span')).toBeNull();
+      }
+      if (id !== '4-2-b') return;
+      const preview = () => within(miniwork).getByTestId('conflict-preview').textContent!;
+      expect(preview()).toContain('<<<<<<< HEAD');
+      click(within(miniwork).getByRole('button', { name: '決定' }));
+      expect(within(miniwork).getByText('記号が残っています')).toBeTruthy();
+      click(within(miniwork).getByRole('button', { name: '両方残す' }));
+      expect(within(miniwork).getByText('同じ項目の値を、二つ書くことになるよ。どちらかを選ぼう')).toBeTruthy();
+      expect(preview()).toContain('max-width: 480px');
+      expect(preview()).toContain('max-width: 100%');
+      // 上が今いる道（main）、下が取り込もうとした道
+      expect(within(miniwork).getByTestId('conflict-side-top').textContent).toContain('今いる道（main）');
+      expect(within(miniwork).getByTestId('conflict-side-top').textContent).toContain('480px');
+    },
+    afterSolve: (id, miniwork) => {
+      if (id === '4-2-b') {
+        expect(within(miniwork).getByTestId('conflict-preview').textContent).not.toContain('480px');
+        expect(screen.queryByText(/<<<<<<< HEAD/, { selector: '.file-content' })).toBeNull(); // 作業フォルダから記号が消えた
+      }
+      if (id === '4-2-c2') expect(terminalText()).toContain("[main e2c8a47] Merge branch 'feature/2-smartphone-layout'");
+    },
+  });
+
+  // ── 4-3 ──
+  nextEpisode('4-3');
+  playToEnd(ep('4-3'), {
+    beforeSolve: (id, miniwork) => {
+      if (id !== '4-3-a') return;
+      expect(screen.getByTestId('compare-graphs').textContent).not.toContain('rebase'); // 答える前は、どちらか出さない
+      click(within(miniwork).getByRole('button', { name: rebaseSide() === '左' ? '右' : '左' }));
+      expect(within(miniwork).getByText('もう一度考えてみよう')).toBeTruthy();
+    },
+    afterSolve: (id) => {
+      if (id === '4-3-a') expect(screen.getByTestId('compare-graphs').textContent).toContain('（rebase）');
+    },
+  });
+
+  // ── 4-4 ──
+  nextEpisode('4-4');
+  expect(pullRequest()).toContain('このブランチには、解決が必要な衝突があります');
+  expect((screen.getByRole('button', { name: 'Merge pull request' }) as HTMLButtonElement).disabled).toBe(true);
+  playToEnd(ep('4-4'), {
+    beforeSolve: (id, miniwork) => {
+      if (id === '4-4-a') {
+        // 編集画面の記号は道の名前で、プルリクエストの道が上
+        const editor = screen.getByTestId('pr-conflict-editor').textContent!;
+        expect(editor.indexOf('<<<<<<< feature/2-smartphone-layout')).toBeLessThan(editor.indexOf('>>>>>>> main'));
+      }
+      if (id !== '4-4-b') return;
+      expect((within(miniwork).getByRole('button', { name: 'Commit merge' }) as HTMLButtonElement).disabled).toBe(true);
+      click(within(miniwork).getByRole('button', { name: 'Mark as resolved' }));
+      expect(within(miniwork).getByText('記号が残っています')).toBeTruthy();
+    },
+    afterSolve: (id) => {
+      if (id !== '4-4-b') return;
+      expect(pullRequest()).not.toContain('解決が必要な衝突');
+      expect(pullRequest()).toContain("Merge branch 'main' into feature/2-smartphone-layout");
+      expect(remoteLabels()['☁ origin/feature/2-smartphone-layout']).toBe('5f9e3c1');
+    },
+  });
+  expect(pullRequest()).toContain('衝突を解決しました。幅は100%を残しています');
+  expect(screen.getAllByTestId('chat-message').map((m) => m.textContent)).toEqual([
+    expect.stringMatching(/^茂木野間、さっきのスマホ対応のプルリクエスト/),
+  ]);
+
+  // ── 4-5 ──
+  nextEpisode('4-5');
+  expect(screen.queryByRole('img', { name: 'コミットグラフ' })).toBeNull(); // グラフは出さない
+  playToEnd(ep('4-5'), {
+    beforeSolve: (id, miniwork) => {
+      if (id !== '4-5-a') return;
+      click(within(miniwork).getByRole('button', { name: '僕の変更はスマホ対応です。こちらを残してください' }));
+      expect(within(miniwork).getByText('一方的で、相手の目的を聞いていないよ')).toBeTruthy();
+    },
+    afterSolve: (id) => {
+      if (id === '4-5-a') expect(screen.getAllByTestId('chat-message').at(-1)!.textContent).toContain('茂木さんの変更は、何のためですか？');
+    },
+  });
+  expect(pullRequest()).toContain('Merged');
   expect(screen.queryByRole('button', { name: /次の話へ/ })).toBeNull(); // 最後の話
 
   // 一覧に戻ると、全部に「済」
   click(screen.getByRole('button', { name: '話の一覧へ' }));
   expect(screen.getAllByText('済')).toHaveLength(episodes.length);
-  expect(JSON.parse(localStorage.getItem('git-with-noma:progress')!)).toEqual({ lastCleared: '3-9' });
+  expect(JSON.parse(localStorage.getItem('git-with-noma:progress')!)).toEqual({ lastCleared: '4-5' });
   // 台詞・show などの場面ごとに、立ち絵を確かめた
   expect(castChecks).toBeGreaterThan(100);
 });

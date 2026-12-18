@@ -1,0 +1,375 @@
+{
+  "id": "4-5",
+  "title": "話し合いで解決できそう？",
+  "initialRepo": {
+    "workingTree": {
+      "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+      "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+      "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+      "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+    },
+    "staged": {},
+    "commits": {
+      "a21c5f9": {
+        "id": "a21c5f9",
+        "message": "ボタンを大きくした",
+        "date": "12月10日 15:10",
+        "parents": [],
+        "files": {
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤</button>\n</div>"
+        }
+      },
+      "4b7d8e0": {
+        "id": "4b7d8e0",
+        "message": "退勤ボタンの文言を変更",
+        "date": "12月10日 15:20",
+        "parents": ["a21c5f9"],
+        "files": {
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>"
+        }
+      },
+      "5c8a1d7": {
+        "id": "5c8a1d7",
+        "message": "残りの画面とマニュアルを追加",
+        "parents": ["4b7d8e0"],
+        "files": {
+          "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button>月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押しす。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "c4f7b29": {
+        "id": "c4f7b29",
+        "message": "ボタンの色を統一",
+        "parents": ["5c8a1d7"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押しす。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "1d9e6a3": {
+        "id": "1d9e6a3",
+        "message": "休暇申請に理由の入力欄を追加",
+        "parents": ["c4f7b29"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押しす。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "f60b8e5": {
+        "id": "f60b8e5",
+        "message": "マニュアルの誤字を修正",
+        "parents": ["1d9e6a3"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "d1e2f3a": {
+        "id": "d1e2f3a",
+        "message": "休暇申請画面に日付の入力欄を追加",
+        "parents": ["f60b8e5"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input type=\"date\">\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "e5a9c41": {
+        "id": "e5a9c41",
+        "message": "日付の入力欄にラベルを追加する",
+        "parents": ["d1e2f3a"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "9b2d7f6": {
+        "id": "9b2d7f6",
+        "message": "Merge pull request from feature/1-leave-request",
+        "parents": ["f60b8e5", "e5a9c41"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "c7e3a58": {
+        "id": "c7e3a58",
+        "message": "幅を調整する",
+        "parents": ["9b2d7f6"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form style=\"max-width: 480px\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "3d7f1b2": {
+        "id": "3d7f1b2",
+        "message": "退勤ボタンに時刻表示を追加する",
+        "parents": ["f60b8e5"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form>\n  <h1>休暇申請</h1>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "8a4c6e0": {
+        "id": "8a4c6e0",
+        "message": "スマホで幅を画面に合わせる",
+        "parents": ["f60b8e5"],
+        "files": {
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <input name=\"reason\" required>\n</form>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "b1f5d93": {
+        "id": "b1f5d93",
+        "message": "Merge branch 'feature/3-clock-out'",
+        "parents": ["c7e3a58", "3d7f1b2"],
+        "files": {
+          "休暇申請画面": "<form style=\"max-width: 480px\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "e2c8a47": {
+        "id": "e2c8a47",
+        "message": "Merge branch 'feature/2-smartphone-layout'",
+        "parents": ["b1f5d93", "8a4c6e0"],
+        "files": {
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      },
+      "5f9e3c1": {
+        "id": "5f9e3c1",
+        "message": "Merge branch 'main' into feature/2-smartphone-layout",
+        "parents": ["8a4c6e0", "c7e3a58"],
+        "files": {
+          "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",
+          "勤務表画面": "<table>勤務表</table>\n<button class=\"blue\">月を選ぶ</button>",
+          "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
+          "操作マニュアル": "出勤したら「出勤する」を押す。\n帰るときは「退勤する」を押す。"
+        }
+      }
+    },
+    "branches": {
+      "main": "e2c8a47",
+      "feature/1-leave-request": "e5a9c41",
+      "feature/2-smartphone-layout": "8a4c6e0",
+      "feature/3-clock-out": "3d7f1b2"
+    },
+    "head": "main",
+    "stash": [],
+    "remoteUrls": {
+      "origin": "https://github.com/nomad-inc/attendance-system.git"
+    },
+    "remotes": {
+      "origin": {
+        "main": "c7e3a58",
+        "feature/1-leave-request": "e5a9c41",
+        "feature/2-smartphone-layout": "5f9e3c1"
+      }
+    },
+    "remoteTracking": {
+      "origin/main": "c7e3a58",
+      "origin/feature/1-leave-request": "e5a9c41",
+      "origin/feature/2-smartphone-layout": "5f9e3c1"
+    },
+    "reflog": [
+      { "commitId": "e2c8a47", "message": "commit (merge): Merge branch 'feature/2-smartphone-layout'" },
+      { "commitId": "b1f5d93", "message": "merge feature/3-clock-out: Merge made by the 'ort' strategy." }
+    ],
+    "pullRequests": [
+      {
+        "number": 1,
+        "title": "休暇申請画面を追加する",
+        "from": "feature/1-leave-request",
+        "into": "main",
+        "description": "【何をしたか】\n休暇申請画面を作り、日付の入力欄を追加した\n\n【なぜしたか】\nIssue #1「休暇申請画面を作る」に対応するため\n\n【確認してほしいところ】\n日付の入力欄が、画面の見た目として自然な位置にあるか",
+        "reviewer": "茂木",
+        "conversation": [
+          { "type": "commit", "commitId": "d1e2f3a" },
+          { "type": "review", "author": "茂木", "result": "changes_requested" },
+          { "type": "comment", "author": "茂木", "text": "日付の入力欄に、ラベルがないね。何を入れる欄か分からないから、ラベルを付けてほしいな" },
+          { "type": "comment", "author": "茂木", "text": "休暇の種類（有給、特別休暇とか）は、今回は含めない予定かな？" },
+          { "type": "comment", "author": "茂木", "text": "画面がシンプルで、項目の並びが見やすいね。いい感じ" },
+          { "type": "commit", "commitId": "e5a9c41" },
+          { "type": "comment", "author": "野間", "text": "ラベルを付けました" },
+          { "type": "comment", "author": "野間", "text": "休暇の種類は、別のIssueにします" },
+          { "type": "review", "author": "茂木", "result": "approved" },
+          { "type": "comment", "author": "茂木", "text": "ラベル、付いてるね。ありがとう。これでOKだよ" },
+          { "type": "merged", "author": "野間" }
+        ],
+        "state": "merged"
+      },
+      {
+        "title": "スマホで見やすくする",
+        "description": "【何をしたか】\n休暇申請画面の幅を、画面の幅に合わせる（max-width: 100%）ようにした\n\n【なぜしたか】\nIssue #2「スマホで見やすくする」に対応するため\n\n【確認してほしいところ】\nスマホの画面で、横にはみ出さないか",
+        "from": "feature/2-smartphone-layout",
+        "into": "main",
+        "reviewer": "土井",
+        "number": 2,
+        "conversation": [
+          { "type": "commit", "commitId": "8a4c6e0" },
+          { "type": "review", "author": "土井", "result": "approved" },
+          { "type": "commit", "commitId": "5f9e3c1" },
+          { "type": "comment", "author": "野間", "text": "衝突を解決しました。幅は100%を残しています" }
+        ],
+        "state": "open"
+      }
+    ]
+  },
+  "commitIds": [],
+  "panels": ["chat"],
+  "scenes": [
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "野間", "text": "先輩、茂木先輩から、同じ場所を直しているって来たっす。どうしたらいいんすか？　お互いの道を、見比べて、どっちかを選ぶんすか？" },
+        { "speaker": "土井", "text": "今回は、画面だけでは、決められないと思うよ。野間は、茂木が、なぜ直しているのか、知っている？" },
+        { "speaker": "野間", "text": "……知らないっす" },
+        { "speaker": "土井", "text": "だとしたら、まず、聞くことからだね。ここからは、野間が、茂木と話してみよう。僕は、横で見ているね" },
+        { "speaker": "地の文", "text": "茂木のメッセージが、画面に表示される" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", "茂木"],
+      "chat": true,
+      "lines": [
+        { "speaker": "茂木", "text": "野間、スマホ対応のプルリクエストと、僕のプルリクエストが、同じ幅のところで、衝突しているみたいでさ。ちょっと、話せる？" }
+      ]
+    },
+    { "type": "miniwork", "id": "4-5-a" },
+    {
+      "type": "dialogue",
+      "chat": true,
+      "lines": [
+        { "speaker": "茂木", "text": "助かる。じゃあ、僕のやっていることを、説明するね。僕の道は、Issue #5。大きなPCの画面で見ると、横に広がりすぎて読みにくいから、幅の上限を、960pxにする、という変更だよ" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "あっ、だから、同じ幅のところを、直していたっすね。でも、スマホ対応は、画面の幅に合わせる『100%』にしているっす。逆の方向っすね……" },
+        { "speaker": "土井", "text": "ここで、考えてみて。野間の目的と、茂木の目的は、本当に、ぶつかっている？" },
+        { "speaker": "野間", "text": "……あれ。スマホでは、画面に合わせて狭くしたい。PCでは、広がりすぎないようにしたい。これ、両方、叶えられるかもしれないっすね？" },
+        { "speaker": "土井", "text": "いい気づきだね。では、野間は、どう提案する？" }
+      ]
+    },
+    { "type": "miniwork", "id": "4-5-b" },
+    {
+      "type": "dialogue",
+      "chat": true,
+      "lines": [
+        { "speaker": "茂木", "text": "なるほど。『画面に合わせて、でも、960pxよりは広がらない』ってことだね。それなら、僕の目的も、野間の目的も、満たせる。いいね、そのやり方で行こう" },
+        { "speaker": "野間", "text": "やったっす！ でも、どっちのプルリクエストを、先にmainに入れるんすか？" },
+        { "speaker": "茂木", "text": "そこも、決めておかないと、また、迷うね。どうしようか" }
+      ]
+    },
+    { "type": "miniwork", "id": "4-5-c" },
+    {
+      "type": "dialogue",
+      "chat": true,
+      "lines": [
+        { "speaker": "茂木", "text": "じゃあ、そうしよう。野間のプルリクエストを先にmainに入れて、僕は、そのあとで、mainを取り込んで、960pxの上限を足すよ" },
+        { "speaker": "野間", "text": "了解っす。あと、この話し合いの結果、プルリクエストに、書いておくっすね。『茂木さんと相談して、幅は100%を残します。上限の960pxは、茂木さんのプルリクエストで足します』って" },
+        { "speaker": "茂木", "text": "お。気が利くね。それを見れば、あとから見る人も、理由が分かるよ" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "土井", "text": "野間、とてもいい話し合いだったよ。衝突は、コードの問題だけではなくて、人と人の目的のすれ違いのこともある。だから、相談するのを、怖がらなくていいんだ" },
+        { "speaker": "野間", "text": "相談すると、目的が見えて、両方、叶えられる。聞いて、組み合わせて、両立する、な感じっすね！" },
+        { "speaker": "土井", "text": "うん、いいね。これで、道を合体させる話は、おしまいだ" }
+      ]
+    },
+    {
+      "type": "event",
+      "panels": ["chat", "pullRequest"],
+      "github": [
+        { "do": "comment", "author": "野間", "text": "茂木さんと相談して、幅は100%を残します。上限の960pxは、茂木さんのプルリクエストで足します" },
+        { "do": "merge", "commitId": "7c2b8d4" }
+      ],
+      "run": []
+    },
+    { "type": "show", "what": "pullRequest" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "地の文", "text": "野間のスマホプルリクエストをmergeした直後、部屋の電話が鳴った" },
+        { "speaker": "現場担当", "text": "あの……すみません。さっきの更新のあと、打刻画面が、真っ白になってしまって……。私のやり方が、悪いのでしょうか……" },
+        { "speaker": "野間", "text": "えっ。真っ白っすか！？" },
+        { "speaker": "土井", "text": "……やれやれ。今度は、これの話かな" },
+        { "speaker": "地の文", "text": "【お作法】同じ場所で自分と人の変更が衝突したときは、自分だけで決めない。相手の目的を聞き、両立できる案を考え、決まったことをプルリクエストに残す。" }
+      ]
+    }
+  ],
+  "miniworks": [
+    {
+      "id": "4-5-a",
+      "type": "choice",
+      "prompt": "茂木の「話せる？」に、どう返事をする？",
+      "options": ["はい。幅のところの目的を、お互いに確認させてください。茂木さんの変更は、何のためですか？", "僕の変更はスマホ対応です。こちらを残してください", "どちらでもいいです。茂木さんの好きなほうで"],
+      "answer": "はい。幅のところの目的を、お互いに確認させてください。茂木さんの変更は、何のためですか？",
+      "explanation": "Aは、相手の目的を聞いている。Bは、一方的で、相手の目的を聞かない。Cは、判断を相手に任せている。理由も決め手も、定まらない",
+      "onWrong": [
+        { "option": "僕の変更はスマホ対応です。こちらを残してください", "message": "一方的で、相手の目的を聞いていないよ" },
+        { "option": "どちらでもいいです。茂木さんの好きなほうで", "message": "判断を相手に任せているよ。理由も決め手も、定まらないね" }
+      ],
+      "shuffle": true,
+      "reply": true
+    },
+    {
+      "id": "4-5-b",
+      "type": "choice",
+      "prompt": "茂木の目的（PCで広がりすぎないようにする）と、野間の目的（スマホで画面に合わせる）を、両方満たす提案はどれ？",
+      "options": ["画面の幅に合わせつつ、上限を960pxにする", "480pxに固定する", "100%にして、上限はつけない"],
+      "answer": "画面の幅に合わせつつ、上限を960pxにする",
+      "explanation": "Aは、スマホでは画面に合わせて狭く、PCでは上限で止まる。両方の目的を満たす。Bは、スマホではみ出し、PCでは狭すぎる。Cは、PCで広がりすぎる",
+      "onWrong": [
+        { "option": "480pxに固定する", "message": "スマホではみ出し、PCでは狭すぎるよ" },
+        { "option": "100%にして、上限はつけない", "message": "PCで広がりすぎるよ" }
+      ],
+      "shuffle": true,
+      "reply": true
+    },
+    {
+      "id": "4-5-c",
+      "type": "choice",
+      "prompt": "どちらのプルリクエストを先にmainに入れる？どうやって決める？",
+      "options": ["どちらかを先にmergeする順番を、茂木と相談して決め、プルリクエストにも記録する", "先にmergeボタンを押した人が、先に入る", "どちらも、こっそりmainに直接pushしてしまう"],
+      "answer": "どちらかを先にmergeする順番を、茂木と相談して決め、プルリクエストにも記録する",
+      "explanation": "Aは、順番を相談して決め、記録を残す。Bは、早い者勝ちで、不具合が起きやすい。Cは、さっき学んだ、やってはいけないこと",
+      "onWrong": [
+        { "option": "先にmergeボタンを押した人が、先に入る", "message": "早い者勝ちで、不具合が起きやすいよ" },
+        { "option": "どちらも、こっそりmainに直接pushしてしまう", "message": "さっき学んだ、やってはいけないことだよ" }
+      ],
+      "shuffle": true,
+      "reply": true
+    }
+  ]
+}

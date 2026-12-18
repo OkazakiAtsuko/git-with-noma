@@ -10,13 +10,15 @@ import {
   switchBranch,
 } from './commands';
 import { diff, log, status } from './inspect';
+import { commitMerge, merge, mergeAbort } from './merge';
 import { tokenize } from './parse';
 import { addRemote, listRemotes, pull, push, pushWithoutDestination } from './remote';
 import type { ExecResult, RepoState, Session } from './types';
 
 export type {
   Commit,
-  Conflict,
+  ConflictChoice,
+  ConflictPart,
   ConversationItem,
   ExecResult,
   ExecStatus,
@@ -33,7 +35,22 @@ export { diffLines } from './diff';
 export { log, logOrder } from './inspect';
 export type { DiffLine } from './diff';
 export { tokenize } from './parse';
-export { addComment, addReview, mergePullRequest, openPullRequest } from './github';
+export {
+  addComment,
+  addReview,
+  mergePullRequest,
+  openPullRequest,
+  pullRequestConflicts,
+  resolvePullRequestConflicts,
+} from './github';
+export {
+  hasConflictMarkers,
+  renderConflict,
+  resolveConflictFile,
+  resolveParts,
+  threeWayMerge,
+} from './merge';
+export type { FileMerge, MarkerLabels } from './merge';
 export { completeRepo, isAncestor, mergeBase, refsByCommit, writeFile } from './repo';
 export type { CommitRefs } from './repo';
 export { WORKTREE_PATH } from './commands';
@@ -61,7 +78,13 @@ export function execute(session: Session, command: string[] | string): ExecResul
       if (args.some((arg) => arg.startsWith('-'))) return unsupported;
       return add(session, args);
     case 'commit':
+      // merge の途中は、-m なしで合体のコミットを作る。-m つきは扱わない（このコマンドはまだ使えません）
+      if (session.repo.merge) return args.length === 0 ? commitMerge(session) : unsupported;
       if (args.length === 2 && args[0] === '-m') return commit(session, args[1]);
+      return unsupported;
+    case 'merge':
+      if (args.length === 1 && args[0] === '--abort') return mergeAbort(session);
+      if (args.length === 1 && !args[0].startsWith('-')) return merge(session, args[0]);
       return unsupported;
     case 'status':
       return args.length === 0 ? status(session) : unsupported;

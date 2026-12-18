@@ -87,7 +87,9 @@ export function add(session: Session, paths: string[]): ExecResult {
       staged[path] = content;
     }
   }
-  return ok(withRepo(session, { ...repo, staged }));
+  // merge の途中なら、add したファイルを衝突の一覧から外す（記号が残っていても止めない。本物の git と同じ）
+  const merge = repo.merge && { ...repo.merge, conflicts: repo.merge.conflicts.filter((path) => !targets.has(path)) };
+  return ok(withRepo(session, { ...repo, staged, merge }));
 }
 
 // git commit -m "メモ"

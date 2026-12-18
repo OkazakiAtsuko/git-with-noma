@@ -22,7 +22,7 @@ export function castAt(episode: Episode, sceneIndex: number): Cast {
 export type SpeakerSlot = {
   /** 話しているキャラの枠（0〜3）。話し手がいない・立っていないときは null */
   slot: number | null;
-  /** 話し手が cast にいない（地の文と、まだ立ち絵がない茂木を除く）。画面では立たせずに台詞だけ出し、警告する */
+  /** 話し手が cast にいない（地の文と、立ち絵がない話し手（現場担当）を除く）。画面では立たせずに台詞だけ出し、警告する */
   missing: boolean;
 };
 

@@ -5,17 +5,20 @@ type Props = {
   speaker: string | null;
   children: ReactNode;
   onNext: () => void;
+  /** true なら「次へ」を押せない（4-4で、Resolve conflicts を押すのを待つあいだ） */
+  disabled?: boolean;
 };
 
 /** 台詞ウィンドウ。キャラ画像は使わず、名前だけを出す。「次へ」は Enter でも押せる（フォーカスを置く） */
-export function DialogueWindow({ speaker, children, onNext }: Props) {
+export function DialogueWindow({ speaker, children, onNext, disabled = false }: Props) {
   return (
-    <div className="dialogue" onClick={onNext}>
+    <div className="dialogue" onClick={disabled ? undefined : onNext}>
       {speaker !== null && <div className="dialogue-speaker">{speaker}</div>}
       <div className="dialogue-text">{children}</div>
       <button
         type="button"
         className="next-button"
+        disabled={disabled}
         // 表示が変わるたびにフォーカスを置き直し、Enter で続けて進めるようにする
         ref={(el) => el?.focus()}
         onClick={(e) => {

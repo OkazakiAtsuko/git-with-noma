@@ -4,7 +4,9 @@
  */
 import type {
   ChoiceMiniwork,
+  ComparedGraph,
   CommandMiniwork,
+  ConflictMiniwork,
   Episode,
   Folder,
   GithubAction,
@@ -13,6 +15,7 @@ import type {
   Panel,
   PullRequestDraft,
   Scene,
+  Speaker,
 } from '../episodes';
 import {
   UNSUPPORTED_MESSAGE,
@@ -20,14 +23,27 @@ import {
   addReview,
   createSession,
   execute,
+  hasConflictMarkers,
   mergePullRequest,
   openPullRequest,
+  pullRequestConflicts,
+  resolveConflictFile,
+  resolveParts,
+  resolvePullRequestConflicts,
   writeFile,
 } from '../simulator';
-import type { ExecStatus, RepoState, Session } from '../simulator';
+import type { ConflictChoice, ConflictPart, ExecStatus, MarkerLabels, RepoState, Session } from '../simulator';
 import { sortPaths } from '../simulator/repo';
 
 export const TRY_AGAIN_MESSAGE = 'もう一度考えてみよう';
+/** 競合解決で、記号が残ったまま 決定 / Mark as resolved を押したとき */
+export const MARKERS_LEFT_MESSAGE = '記号が残っています';
+
+/** メッセージ画面の吹き出し1つ */
+export type ChatMessage = { speaker: Speaker; text: string };
+
+/** 競合解決のミニワークの途中の状態。choice は最後に押したボタン、marked は Mark as resolved を押したか（github） */
+export type ConflictProgress = { choice: ConflictChoice | null; marked: boolean };
 
 export type TerminalEntry =
   | { kind: 'command'; command: string; output: string; status: ExecStatus }
@@ -73,7 +89,44 @@ export type PlayerState = {
   /** いまのミニワークの結果（正解するまで、最後に答えたものの結果） */
   feedback: Feedback | null;
   done: boolean;
+  /** 乱数の種（選択肢の並べ替え、グラフの左右）。使うたびに次の値に進む。テストでは startEpisode で固定する */
+  seed: number;
+  /** 選択のミニワークで、画面に並べる選択肢の順（shuffle のときだけ。ほかは null） */
+  choiceOrder: string[] | null;
+  /**
+   * グラフを2つ並べる選択（4-3）で、左・右に並べたグラフ。問題が終わっても、話の終わりまで右に出しておく
+   * （そのあとの台詞で、グラフの話が続くため）
+   */
+  compared: ComparedGraph[] | null;
+  /** 競合解決のミニワークの途中の状態（ほかは null） */
+  conflict: ConflictProgress | null;
+  /** プルリクエスト画面の Resolve conflicts を押して、GitHub風の編集画面を開いているか */
+  conflictEditor: boolean;
+  /** メッセージ画面に出した吹き出し（古い順） */
+  chat: ChatMessage[];
 };
+
+/** 0以上1未満の乱数と、次の種（mulberry32） */
+export function random(seed: number): [number, number] {
+  const next = (seed + 0x6d2b79f5) | 0;
+  let t = next;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return [((t ^ (t >>> 14)) >>> 0) / 4294967296, next];
+}
+
+/** 並べ替えた配列と、次の種（Fisher–Yates） */
+export function shuffled<T>(items: T[], seed: number): [T[], number] {
+  const out = [...items];
+  let s = seed;
+  for (let i = out.length - 1; i > 0; i--) {
+    const [r, next] = random(s);
+    s = next;
+    const j = Math.floor(r * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return [out, s];
+}
 
 export function currentScene(state: PlayerState): Scene | null {
   return state.done ? null : state.episode.scenes[state.sceneIndex];
@@ -129,15 +182,24 @@ function applyGithub(state: PlayerState, action: GithubAction): PlayerState {
  * 新しい場面に入ったときの処理。event は実行して次へ進み、止まる場面（台詞・ミニワーク・show・command）で止まる
  */
 function enter(state: PlayerState, index: number): PlayerState {
-  let s: PlayerState = { ...state, sceneIndex: index, lineIndex: 0, feedback: null };
+  let s: PlayerState = {
+    ...state,
+    sceneIndex: index,
+    lineIndex: 0,
+    feedback: null,
+    choiceOrder: null,
+    conflict: null,
+  };
   while (s.sceneIndex < s.episode.scenes.length) {
     const scene = s.episode.scenes[s.sceneIndex];
     if (scene.type !== 'event') {
       if (scene.type === 'show' && scene.text !== undefined) {
         s = { ...s, terminal: [...s.terminal, { kind: 'fixed', text: scene.text }] };
       }
+      if (scene.type === 'dialogue') s = addChatLine(s, scene, 0);
       if (scene.type === 'miniwork') {
         const work = findMiniwork(s.episode, scene.id);
+        s = setUpMiniwork(s, work);
         if (work.type === 'command' && work.resetRepo) {
           s = {
             ...s,
@@ -176,7 +238,33 @@ function enter(state: PlayerState, index: number): PlayerState {
   return { ...s, done: true };
 }
 
-export function startEpisode(episode: Episode): PlayerState {
+/** chat の台詞なら、その行をメッセージ画面にも出す */
+function addChatLine(state: PlayerState, scene: Scene, lineIndex: number): PlayerState {
+  if (scene.type !== 'dialogue' || !scene.chat) return state;
+  return { ...state, chat: [...state.chat, scene.lines[lineIndex]] };
+}
+
+/** ミニワークを始めるときの準備（選択肢の並べ替え、グラフの左右、競合解決の状態） */
+function setUpMiniwork(state: PlayerState, work: Miniwork): PlayerState {
+  if (work.type === 'conflict') return { ...state, conflict: { choice: null, marked: false } };
+  if (work.type !== 'choice') return state;
+  let s = state;
+  if (work.shuffle) {
+    const [order, seed] = shuffled(work.options, s.seed);
+    s = { ...s, choiceOrder: order, seed };
+  }
+  if (work.graphs) {
+    const [compared, seed] = shuffled(work.graphs, s.seed);
+    s = { ...s, compared, seed };
+  }
+  return s;
+}
+
+/** 乱数の種を決めずに始めたときの種 */
+const randomSeed = () => Math.floor(Math.random() * 2 ** 31);
+
+/** seed を渡すと、選択肢の並べ替えとグラフの左右が毎回同じになる（テスト用） */
+export function startEpisode(episode: Episode, seed: number = randomSeed()): PlayerState {
   return enter(
     {
       episode,
@@ -193,6 +281,12 @@ export function startEpisode(episode: Episode): PlayerState {
       previous: null,
       feedback: null,
       done: false,
+      seed,
+      choiceOrder: null,
+      compared: null,
+      conflict: null,
+      conflictEditor: false,
+      chat: [],
     },
     0,
   );
@@ -203,7 +297,15 @@ export function canAdvance(state: PlayerState): boolean {
   const scene = currentScene(state);
   if (scene === null) return false;
   if (scene.type === 'miniwork') return state.feedback?.correct === true;
+  if (scene.type === 'show' && scene.waitFor === 'resolveConflicts') return state.conflictEditor;
   return true;
+}
+
+/** プルリクエスト画面の Resolve conflicts：GitHub風の編集画面を開く */
+export function openConflictEditor(state: PlayerState): PlayerState {
+  const pr = state.session.repo.pullRequests.findLast((p) => p.state === 'open');
+  if (pr?.mergeable !== false) return state;
+  return { ...state, conflictEditor: true };
 }
 
 /** 「次へ」：台詞なら次の行、それ以外（と台詞の最後の行）は次の場面へ */
@@ -211,7 +313,7 @@ export function advance(state: PlayerState): PlayerState {
   const scene = currentScene(state);
   if (scene === null || !canAdvance(state)) return state;
   if (scene.type === 'dialogue' && state.lineIndex < scene.lines.length - 1) {
-    return { ...state, lineIndex: state.lineIndex + 1 };
+    return addChatLine({ ...state, lineIndex: state.lineIndex + 1 }, scene, state.lineIndex + 1);
   }
   return enter(state, state.sceneIndex + 1);
 }
@@ -220,11 +322,81 @@ export function answerChoice(state: PlayerState, option: string): PlayerState {
   const work = currentMiniwork(state);
   if (work?.type !== 'choice' || state.feedback?.correct) return state;
   const choice: ChoiceMiniwork = work;
-  const feedback: Feedback =
-    option === choice.answer
-      ? { correct: true, explanation: choice.explanation }
-      : { correct: false, message: TRY_AGAIN_MESSAGE };
-  return { ...state, feedback };
+  // グラフを並べる問題は「左」「右」で答える。答えは、その位置にあるグラフの name
+  const picked = choice.graphs && state.compared ? state.compared[option === '左' ? 0 : 1].name : option;
+  if (picked !== choice.answer) {
+    const hint = choice.onWrong?.find((h) => h.option === option);
+    return { ...state, feedback: { correct: false, message: hint?.message ?? TRY_AGAIN_MESSAGE } };
+  }
+  const chat = choice.reply ? [...state.chat, { speaker: '野間' as const, text: option }] : state.chat;
+  return { ...state, chat, feedback: { correct: true, explanation: choice.explanation } };
+}
+
+/** 競合解決の画面に出す、衝突したファイルの中身と記号のラベル。ours（parts の ours）が上 */
+export type ConflictView = { parts: ConflictPart[]; labels: MarkerLabels };
+
+/** 衝突していなければ null（github で Commit merge を押したあとなど） */
+export function conflictView(repo: RepoState, work: ConflictMiniwork): ConflictView | null {
+  if (work.style === 'local') {
+    const parts = repo.merge?.parts[work.file];
+    return repo.merge && parts ? { parts, labels: { top: 'HEAD', bottom: repo.merge.branch } } : null;
+  }
+  const pr = repo.pullRequests.findLast((p) => p.state === 'open');
+  if (!pr || pr.mergeable !== false) return null;
+  const file = pullRequestConflicts(repo).find((f) => f.path === work.file);
+  return file?.parts ? { parts: file.parts, labels: { top: pr.from, bottom: pr.into } } : null;
+}
+
+/** 競合解決のボタン：結果をプレビューに出す。間違いならヒントを出す（選び直せる） */
+export function chooseConflict(state: PlayerState, choice: ConflictChoice): PlayerState {
+  const work = currentMiniwork(state);
+  if (work?.type !== 'conflict' || state.feedback?.correct || state.conflict?.marked) return state;
+  const conflict = { choice, marked: false };
+  if (choice === work.answer) return { ...state, conflict, feedback: null };
+  const hint = work.options.find((o) => o.choice === choice)?.hint ?? TRY_AGAIN_MESSAGE;
+  return { ...state, conflict, feedback: { correct: false, message: hint } };
+}
+
+/** 選んだ結果が、確定できるものか。できないときは、出すヒント */
+function conflictProblem(state: PlayerState, work: ConflictMiniwork): string | null {
+  const choice = state.conflict?.choice ?? null;
+  if (choice === null) return MARKERS_LEFT_MESSAGE;
+  const view = conflictView(state.session.repo, work);
+  if (!view) throw new Error(`${work.id}: ${work.file} は衝突していません`);
+  const result = resolveParts(view.parts, choice);
+  if (hasConflictMarkers(result)) return MARKERS_LEFT_MESSAGE;
+  if (choice !== work.answer) return work.options.find((o) => o.choice === choice)?.hint ?? TRY_AGAIN_MESSAGE;
+  return null;
+}
+
+/**
+ * 「決定」（local）／「Mark as resolved」（github）。
+ * 記号が残っていれば警告、間違いならヒント。正しければ、local は作業フォルダに反映して正解にする。
+ * github は、Commit merge を押せるようにする
+ */
+export function confirmConflict(state: PlayerState): PlayerState {
+  const work = currentMiniwork(state);
+  if (work?.type !== 'conflict' || state.feedback?.correct || state.conflict?.marked) return state;
+  const problem = conflictProblem(state, work);
+  if (problem !== null) return { ...state, feedback: { correct: false, message: problem } };
+  if (work.style === 'github') return { ...state, conflict: { choice: work.answer, marked: true }, feedback: null };
+  const repo = resolveConflictFile(state.session.repo, work.file, work.answer);
+  return { ...state, session: { ...state.session, repo }, feedback: { correct: true, explanation: work.explanation } };
+}
+
+/** 「Commit merge」（github）：プルリクエストの道に、合体のコミットを足す。編集画面は閉じる */
+export function commitMergeOnGithub(state: PlayerState): PlayerState {
+  const work = currentMiniwork(state);
+  if (work?.type !== 'conflict' || work.style !== 'github' || !state.conflict?.marked || state.feedback?.correct) {
+    return state;
+  }
+  const repo = resolvePullRequestConflicts(state.session.repo, { [work.file]: work.answer }, work.commitId!);
+  return {
+    ...state,
+    session: { ...state.session, repo },
+    conflictEditor: false,
+    feedback: { correct: true, explanation: work.explanation },
+  };
 }
 
 /** 仕分けの「確認」。placements は、cards と同じ順の、入れた枠の名前。全部入れ終えるまでは答え合わせをしない */

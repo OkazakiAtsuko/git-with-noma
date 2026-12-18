@@ -4,6 +4,7 @@
  * 先頭のコミットが決まれば祖先も決まるので、「コミットを送る」のはブランチの位置を進めることで表す。
  */
 import { fail, moveWorkingTree, ok, withRepo } from './commands';
+import { refreshMergeable } from './merge';
 import { addReflog, filesAt, headCommitId, isAncestor } from './repo';
 import type { ExecResult, RepoState, Session } from './types';
 
@@ -98,6 +99,8 @@ export function push(session: Session, remote: string, branch: string): ExecResu
 
   next = { ...next, remotes: { ...next.remotes, [remote]: { ...next.remotes[remote], [branch]: local } } };
   if (current !== undefined) next = updatePullRequests(next, branch, current, local);
+  // 道が進むと、プルリクエストの衝突のあり・なしも変わる
+  next = refreshMergeable(next);
   const result =
     current === undefined
       ? ` * [new branch]      ${branch} -> ${branch}`

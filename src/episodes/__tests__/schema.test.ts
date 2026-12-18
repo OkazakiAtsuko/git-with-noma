@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { episodes, parseEpisode } from '..';
 import type { CommandMiniwork, Episode, Issue, Panel } from '..';
-import type { Conflict, PullRequest } from '../../simulator';
+import type { ConflictPart, PullRequest } from '../../simulator';
 
 const scenario = readFileSync(new URL('../../../docs/scenario.md', import.meta.url), 'utf8');
 
@@ -25,13 +25,18 @@ function scriptSection(id: string): string[] {
 }
 
 /** 電話の声とプルリクエストのコメントは、台本では『』で書かれている */
-const CHARACTER_LINE = /^(野間|土井|茂木|上司)(?:「(.*)」|『(.*)』)$/;
+const CHARACTER_LINE = /^(野間|土井|茂木|上司|現場担当)(?:「(.*)」|『(.*)』)$/;
 
 /**
  * 台本から変えた台詞（台本 → 話データ）。休暇申請画面は 1-8 で main に入っているので、
- * 3-7で「まだ無い」「出た」のは日付の入力欄にした
+ * 3-7で「まだ無い」「出た」のは日付の入力欄にした。
+ * 4-3では、2つのグラフの左右を毎回入れ替えるので、「左」「右」と言わないようにした
  */
 const CHANGED_LINES: Record<string, string> = {
+  '左が、さっき実際にやった、merge。右が、rebase。どっちがどっちか、分かるかな？':
+    '片方が、さっき実際にやった、merge。もう片方が、rebase。どっちがどっちか、分かるかな？',
+  '右のグラフは、本当に、一直線っすね！ 見やすいっす。でも、よく見ると、『退勤ボタンに時刻表示を追加する』のコミットの、横に、小さなダッシュが、付いているっす':
+    '一直線のグラフは、本当に、見やすいっす。でも、よく見ると、『退勤ボタンに時刻表示を追加する』のコミットの、横に、小さなダッシュが、付いているっす',
   'mainにいるっす。ファイルを見ても、休暇申請の画面は、まだ無いっすね':
     'mainにいるっす。ファイルを見ても、日付の入力欄は、まだ無いっすね',
   'あっ、グラフの印が、追いついたっす！ ファイルの一覧にも、休暇申請の画面が出たっす！':
@@ -54,7 +59,12 @@ describe.each(episodes.map((e) => [e.id, e] as const))('%s', (id, episode: Episo
   it('正解のカードが parts にそろっていて、ヒントの並びは正解と違う', () => {
     for (const m of episode.miniworks) {
       if (m.type === 'choice') {
-        expect(m.options).toContain(m.answer);
+        if (m.graphs) expect(m.graphs.map((g) => g.name)).toContain(m.answer);
+        else expect(m.options).toContain(m.answer);
+        continue;
+      }
+      if (m.type === 'conflict') {
+        expect(m.options.map((o) => o.choice)).toContain(m.answer);
         continue;
       }
       if (m.type === 'sort') {
@@ -131,7 +141,12 @@ describe('型に合わないデータは読み込まない', () => {
     ['ないコミットを指す origin/main', (e: Episode) => (e.initialRepo.remoteTracking = { 'origin/main': 'nope' })],
     ['ないコミットを指す記録', (e: Episode) => (e.initialRepo.reflog = [{ commitId: 'nope', message: 'x' }])],
     ['片側の中身がない衝突', (e: Episode) => {
-      e.initialRepo.merge = { branch: 'x', conflicts: { f: { ours: 'a' } as Conflict } };
+      const commitId = e.initialRepo.branches.main;
+      e.initialRepo.merge = { branch: 'x', commitId, conflicts: ['f'], parts: { f: [{ type: 'conflict', ours: ['a'] } as ConflictPart] } };
+    }],
+    ['parts にないファイルが衝突の一覧にある', (e: Episode) => {
+      const commitId = e.initialRepo.branches.main;
+      e.initialRepo.merge = { branch: 'x', commitId, conflicts: ['f'], parts: {} };
     }],
     ['項目が足りないプルリクエスト', (e: Episode) => (e.initialRepo.pullRequests = [{ number: 1 } as PullRequest])],
     ['書き間違えたキー', (e: Episode) => ((e.miniworks[0] as unknown as Record<string, unknown>).anwser = [])],
@@ -148,7 +163,12 @@ describe('initialRepo の、省略できる項目', () => {
     remoteUrls: { origin: 'https://example.com/x.git' },
     remotes: { origin: { main: 'f60b8e5' } },
     remoteTracking: { 'origin/main': '5c8a1d7' },
-    merge: { branch: 'feature/1-leave-request', conflicts: { 休暇申請画面: { ours: 'a', theirs: 'b' } } },
+    merge: {
+      branch: 'feature/1-leave-request',
+      commitId: 'f60b8e5',
+      conflicts: ['休暇申請画面'],
+      parts: { 休暇申請画面: [{ type: 'conflict' as const, ours: ['a'], theirs: ['b'] }, { type: 'same' as const, lines: ['c'] }] },
+    },
     reflog: [{ commitId: 'f60b8e5', message: 'commit: 休暇申請画面を作成' }],
     pullRequests: [
       {
@@ -160,6 +180,7 @@ describe('initialRepo の、省略できる項目', () => {
         reviewer: '茂木',
         conversation: [{ type: 'comment', author: '茂木', text: 'いいですね' }],
         state: 'open' as const,
+        mergeable: false,
       },
     ],
   };

@@ -21,6 +21,11 @@ import episode3_6 from './3-6.json';
 import episode3_7 from './3-7.json';
 import episode3_8 from './3-8.json';
 import episode3_9 from './3-9.json';
+import episode4_1 from './4-1.json';
+import episode4_2 from './4-2.json';
+import episode4_3 from './4-3.json';
+import episode4_4 from './4-4.json';
+import episode4_5 from './4-5.json';
 import type { Episode } from './types';
 import { parseEpisode } from './validate';
 
@@ -52,4 +57,9 @@ export const episodes: Episode[] = [
   parseEpisode(episode3_7, '3-7'),
   parseEpisode(episode3_8, '3-8'),
   parseEpisode(episode3_9, '3-9'),
+  parseEpisode(episode4_1, '4-1'),
+  parseEpisode(episode4_2, '4-2'),
+  parseEpisode(episode4_3, '4-3'),
+  parseEpisode(episode4_4, '4-4'),
+  parseEpisode(episode4_5, '4-5'),
 ];

@@ -2,6 +2,9 @@
  * コミットグラフの配置。横はコミットの深さ（最初のコミットが0）、縦はブランチごとの段。
  * main を0段目にし、ほかのブランチは名前順に、まだ置かれていないコミットがあれば新しい段に置く。
  * 手元にない、GitHub側だけのコミット（origin/main の先など）は最後に置く。手元の同じ名前の道の、まっすぐ先にあるなら同じ段にする。
+ * 描くのは、道の先端（HEAD はいまいる道の先端）と origin/… の印から、親をたどって届くコミットすべて。
+ * 合体のコミットの2つ目の親からも、たどる（名前を消した、合体済みの道も残る）。
+ * どこからも届かないコミット（合体していない道を消したときの、その道の先）は描かない。
  */
 import { refsByCommit } from '../simulator';
 import type { RepoState } from '../simulator';
@@ -51,14 +54,17 @@ export function layoutGraph(repo: RepoState): GraphLayout {
   for (const name of orderedRemoteBranches(repo)) {
     place(repo.remoteTracking[name], repo.branches[name.slice(name.indexOf('/') + 1)]);
   }
+  // 合体のコミットの2つ目の親からたどれるコミット（名前を消した、合体済みの道）にも、段を割り当てる。
+  // 置いた順に見て、まだ置かれていない親があれば、そこから1つ目の親をたどって新しい段に置く
+  for (const [id] of laneOf) {
+    for (const parent of repo.commits[id].parents) place(parent);
+  }
 
   const nodes = [...laneOf.entries()]
     .map(([id, lane]) => ({ id, message: repo.commits[id].message, x: depthOf(id), lane }))
     .sort((a, b) => a.x - b.x || a.lane - b.lane);
-  // 段に置かれていない親（消した道にだけあったコミット）への線は引かない
-  const edges = nodes.flatMap((n) =>
-    repo.commits[n.id].parents.filter((p) => laneOf.has(p)).map((p) => ({ from: p, to: n.id })),
-  );
+  // 親はすべて置いてあるので、合体のコミットからは2本の線を引く
+  const edges = nodes.flatMap((n) => repo.commits[n.id].parents.map((p) => ({ from: p, to: n.id })));
 
   const refs = [...refsByCommit(repo)];
   const labels = refs.flatMap(([commitId, r]) => (r.branches.length > 0 ? [{ commitId, names: r.branches }] : []));

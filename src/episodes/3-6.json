@@ -197,6 +197,7 @@
     { "type": "show", "what": "pullRequest" },
     {
       "type": "dialogue",
+      "cast": [null, "野間", "土井", "茂木"],
       "lines": [
         { "speaker": "茂木", "text": "ラベル、付いてるね。ありがとう。これでOKだよ" },
         { "speaker": "野間", "text": "先輩、Approveっす！ 通ったっす！" },
@@ -211,6 +212,7 @@
     { "type": "show", "what": "pullRequest" },
     {
       "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
       "lines": [
         { "speaker": "野間", "text": "合体、っすね。……紫色になったっす。『Merged』って出たっす" },
         { "speaker": "土井", "text": "mergeの中身は、この先でゆっくり見よう。今は、『確認が通ったから、mainに入った』でOKだよ" },

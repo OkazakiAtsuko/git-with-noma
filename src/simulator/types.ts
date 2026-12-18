@@ -34,15 +34,25 @@ export type Commit = {
   files: Record<string, string>; // その時点のファイルと中身
 };
 
+/**
+ * merge の途中（衝突して止まっているあいだ）の状態。
+ * 衝突したファイルの作業フォルダには、記号（<<<<<<< など）つきの中身を書く。
+ * 両側の内容は、記号つきの文字列とは別に parts にデータとして持つ（GitHubの画面では上下が逆になるため）
+ */
 export type MergeState = {
   branch: string; // 取り込もうとした道
-  conflicts: Record<string, Conflict>; // 衝突しているファイル名 → 両側の中身
+  commitId: string; // 取り込もうとした道の先端
+  conflicts: string[]; // 衝突していて、まだ add していないファイル（add すると外れる）
+  parts: Record<string, ConflictPart[]>; // 衝突したファイル → 中身を、共通の部分と衝突の部分に分けたもの
 };
 
-export type Conflict = {
-  ours: string; // 今いる側の中身
-  theirs: string; // 取り込む側の中身
-};
+/** 衝突したファイルの中身の一部分。same は両側で決まった行、conflict は両側が別々に変えた行 */
+export type ConflictPart =
+  | { type: 'same'; lines: string[] }
+  | { type: 'conflict'; ours: string[]; theirs: string[] }; // ours：今いる側、theirs：取り込む側
+
+/** 衝突の解き方。head：今いる側を残す／theirs：取り込む側を残す／both：両方を並べる（ours が先） */
+export type ConflictChoice = 'head' | 'theirs' | 'both';
 
 export type ReflogEntry = {
   commitId: string; // 操作のあとに HEAD が指したコミットID
@@ -58,6 +68,8 @@ export type PullRequest = {
   reviewer: string; // レビューする人
   conversation: ConversationItem[]; // 会話欄（古い順）
   state: 'open' | 'merged';
+  /** false なら、入れる道と入れ先が衝突していて、Merge pull request を押せない。省略すると true（衝突なし） */
+  mergeable?: boolean;
 };
 
 /** レビューの結果。変更をリクエスト／承認 */

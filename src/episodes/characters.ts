@@ -4,7 +4,7 @@
  * キャラが描かれている範囲（box、画像のピクセル）を持たせ、表示ではこの範囲だけを切り取る。
  * box の下端（bottom）が足元になる。
  *
- * 表情の差分はまだない（通常の表情だけ）。茂木の画像はまだないので、対応表に入れていない。
+ * 表情の差分はまだない（通常の表情だけ）。
  */
 export type CharacterImage = {
   /** public/ からのパス */
@@ -20,6 +20,7 @@ export const CHARACTER_IMAGES = {
   野間: { file: 'character/noma.png', width: 1200, height: 1200, box: { left: 333, top: 334, right: 770, bottom: 924 } },
   土井: { file: 'character/doi.png', width: 1200, height: 1200, box: { left: 428, top: 318, right: 883, bottom: 926 } },
   上司: { file: 'character/joshi.png', width: 1200, height: 1200, box: { left: 437, top: 305, right: 877, bottom: 972 } },
+  茂木: { file: 'character/mogi.png', width: 1200, height: 1200, box: { left: 390, top: 351, right: 832, bottom: 921 } },
   // 以下は、まだ話し手としては使わないキャラ（台本に登場したら話し手の型に足す）
   営業: { file: 'character/eigyo.png', width: 1200, height: 1200, box: { left: 388, top: 148, right: 777, bottom: 1018 } },
   経理: { file: 'character/keiri.png', width: 1200, height: 1200, box: { left: 391, top: 189, right: 811, bottom: 1037 } },

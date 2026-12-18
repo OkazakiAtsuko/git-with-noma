@@ -19,8 +19,8 @@ describe('キャラクター名と画像の対応表', () => {
     expect(0 <= top && top < bottom && bottom < image.height).toBe(true);
   });
 
-  it('茂木の画像はまだない', () => {
-    expect(CHARACTER_IMAGES).not.toHaveProperty('茂木');
+  it('現場担当（電話の声だけ）は、立ち絵の対応表にない', () => {
+    expect(CHARACTER_IMAGES).not.toHaveProperty('現場担当');
   });
 });
 
@@ -60,7 +60,7 @@ describe('cast の形が違うデータは読み込まない', () => {
     ['長さが4でない', ['野間', '土井']],
     ['話し手の型にない名前', ['営業', null, null, null]],
     ['地の文', ['地の文', null, null, null]],
-    ['立ち絵がない（茂木）', ['茂木', null, null, null]],
+    ['立ち絵がない（現場担当）', ['現場担当', null, null, null]],
     ['同じキャラが2つの枠に', ['野間', '野間', null, null]],
   ])('%s', (_, cast) => {
     expect(() => parseEpisode(withCast(cast))).toThrow(/cast/);

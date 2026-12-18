@@ -1,16 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { episodes } from '../../episodes';
-import type { CommandMiniwork, Episode } from '../../episodes';
+import type { ChoiceMiniwork, CommandMiniwork, Episode } from '../../episodes';
 import { UNSUPPORTED_MESSAGE } from '../../simulator';
 import {
+  MARKERS_LEFT_MESSAGE,
   TRY_AGAIN_MESSAGE,
   advance,
   answerChoice,
   canAdvance,
+  chooseConflict,
   commandParts,
+  commitMergeOnGithub,
+  confirmConflict,
   currentMiniwork,
   currentScene,
   formatCommand,
+  openConflictEditor,
   placeCommit,
   startEpisode,
   submitCommand,
@@ -23,18 +28,35 @@ import type { PlayerState } from '../playback';
 const byId = (id: string): Episode => episodes.find((e) => e.id === id)!;
 
 /** 指定したミニワークに着くまで「次へ」で進める（途中のミニワークは正解で解く） */
+/** 選択の正解の選択肢。グラフを並べる問題は、正解のグラフがある側（左・右） */
+function correctOption(s: PlayerState, work: ChoiceMiniwork): string {
+  if (!work.graphs) return work.answer;
+  return s.compared![0].name === work.answer ? '左' : '右';
+}
+
+/** 競合解決を正解で解く（github は Mark as resolved と Commit merge まで） */
+function solveConflict(s: PlayerState, style: 'local' | 'github'): PlayerState {
+  const work = currentMiniwork(s);
+  if (work?.type !== 'conflict') throw new Error('競合解決ではありません');
+  const confirmed = confirmConflict(chooseConflict(s, work.answer));
+  return style === 'github' ? commitMergeOnGithub(confirmed) : confirmed;
+}
+
 function playUntil(episode: Episode, miniworkId: string | null): PlayerState {
   let s = startEpisode(episode);
   for (let guard = 0; guard < 1000 && !s.done; guard++) {
     const work = currentMiniwork(s);
     if (work && work.id === miniworkId && !s.feedback?.correct) return s;
     if (work && !s.feedback?.correct) {
-      if (work.type === 'choice') s = answerChoice(s, work.answer);
+      if (work.type === 'choice') s = answerChoice(s, correctOption(s, work));
       else if (work.type === 'sort') s = submitSort(s, work.cards.map((c) => c.answer));
       else if (work.type === 'freeText') s = submitFreeText(s, work.fields.map((f) => f.sample));
       else if (work.type === 'placeCommit') s = placeCommit(s, work.answer);
+      else if (work.type === 'conflict') s = solveConflict(s, work.style);
       else s = submitCommand(s, work.answer);
     }
+    // Resolve conflicts を押すまで進めない show（4-4）
+    if (!canAdvance(s) && currentScene(s)?.type === 'show') s = openConflictEditor(s);
     s = advance(s);
   }
   if (miniworkId !== null) throw new Error(`${miniworkId} に着きませんでした`);
@@ -293,4 +315,170 @@ describe('show', () => {
 it('formatCommand は -m の次のカードだけをダブルクォートで囲む', () => {
   expect(formatCommand(['git', 'commit', '-m', 'ボタンを大きくした'])).toBe('git commit -m "ボタンを大きくした"');
   expect(formatCommand(['git', 'add', '.'])).toBe('git add .');
+});
+
+describe('4章', () => {
+  /** 正解だけで最後まで遊んだときの状態 */
+  const endOf = (id: string) => playUntil(byId(id), null);
+
+  it.each([
+    ['4-1', '4-2'],
+    ['4-2', '4-3'],
+    ['4-3', '4-4'],
+    ['4-4', '4-5'],
+  ])('%s の終わりの状態が、%s の初期状態と同じ', (from, to) => {
+    expect(endOf(from).session.repo).toEqual(byId(to).initialRepo);
+  });
+
+  it('4-1：①の merge で合体のコミットができ、終わりの merge は衝突する（CONFLICT の2行）', () => {
+    const s = endOf('4-1');
+    expect(s.terminal.filter((e) => e.kind === 'command').map((e) => [e.command, e.output])).toEqual([
+      ['git merge feature/3-clock-out', "Merge made by the 'ort' strategy."],
+      ['git merge feature/2-smartphone-layout', 'CONFLICT\nAutomatic merge failed; fix conflicts and then commit the result.'],
+    ]);
+    const { repo } = s.session;
+    expect(repo.commits.b1f5d93.parents).toEqual(['c7e3a58', '3d7f1b2']);
+    expect(repo.branches['feature/3-clock-out']).toBe('3d7f1b2'); // 名前は残る
+    expect(repo.merge?.conflicts).toEqual(['休暇申請画面']);
+  });
+
+  it('4-1：①の間違いは実行せず、台本のヒントを出す', () => {
+    const s = playUntil(byId('4-1'), '4-1-a');
+    expect(submitCommand(s, ['git', 'merge', 'main']).feedback).toMatchObject({ correct: false, message: expect.stringContaining('mainに、mainを') });
+    const pulled = submitCommand(s, ['git', 'pull', 'feature/3-clock-out']);
+    expect(pulled.feedback).toMatchObject({ correct: false, message: expect.stringContaining('GitHubからは') });
+    expect(pulled.session).toBe(s.session);
+  });
+
+  describe('4-2：競合解決（ローカル）', () => {
+    const at = () => playUntil(byId('4-2'), '4-2-b');
+
+    it('何も選ばずに「決定」を押すと、記号が残っていると警告する', () => {
+      expect(confirmConflict(at()).feedback).toEqual({ correct: false, message: MARKERS_LEFT_MESSAGE });
+    });
+
+    it('間違いのボタンは、台本のヒントを出し、選び直せる', () => {
+      const head = chooseConflict(at(), 'head');
+      expect(head.feedback).toMatchObject({ correct: false, message: expect.stringContaining('480px') });
+      const both = chooseConflict(head, 'both');
+      expect(both.feedback).toMatchObject({ correct: false, message: expect.stringContaining('二つ書く') });
+      // 間違いのまま「決定」しても、確定しない
+      expect(confirmConflict(both).feedback?.correct).toBe(false);
+      expect(confirmConflict(both).session).toBe(both.session);
+      const right = confirmConflict(chooseConflict(both, 'theirs'));
+      expect(right.feedback?.correct).toBe(true);
+      expect(right.session.repo.workingTree.休暇申請画面.split('\n')[0]).toBe('<form style="max-width: 100%">');
+    });
+
+    it('③は add のあとに commit（-m なし）で、親が2つのコミットができる', () => {
+      const repo = endOf('4-2').session.repo;
+      expect(repo.commits.e2c8a47).toMatchObject({
+        message: "Merge branch 'feature/2-smartphone-layout'",
+        parents: ['b1f5d93', '8a4c6e0'],
+      });
+      expect(repo.merge).toBeNull();
+    });
+
+    it('③で commit を先にすると、台本のヒント', () => {
+      const s = playUntil(byId('4-2'), '4-2-c1');
+      expect(submitCommand(s, ['git', 'commit']).feedback).toMatchObject({ message: '解決したと伝える前に、commitしようとしているよ' });
+    });
+  });
+
+  describe('4-3：グラフを2つ並べる', () => {
+    it('左右は乱数の種で決まり、同じ種なら同じ並びになる', () => {
+      const order = (seed: number) => {
+        let s = startEpisode(byId('4-3'), seed);
+        while (currentMiniwork(s)?.id !== '4-3-a') s = advance(s);
+        return s.compared!.map((g) => g.name);
+      };
+      expect(order(7)).toEqual(order(7));
+      const seen = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((seed) => order(seed).join()));
+      expect(seen).toEqual(new Set(['merge,rebase', 'rebase,merge']));
+    });
+
+    it('答えは「左」「右」で、rebase のグラフがある側が正解', () => {
+      const s = playUntil(byId('4-3'), '4-3-a');
+      const side = s.compared![0].name === 'rebase' ? '左' : '右';
+      const other = side === '左' ? '右' : '左';
+      expect(answerChoice(s, other).feedback?.correct).toBe(false);
+      expect(answerChoice(s, side).feedback?.correct).toBe(true);
+    });
+
+    it('並べたグラフは、問題が終わっても話の終わりまで残る', () => {
+      expect(endOf('4-3').compared).toHaveLength(2);
+    });
+  });
+
+  describe('4-4：プルリクエストの衝突', () => {
+    it('Resolve conflicts を押すまで、次へ進めない', () => {
+      let s = startEpisode(byId('4-4'));
+      while (!(currentScene(s)?.type === 'show' && !canAdvance(s))) s = advance(s);
+      expect(s.session.repo.pullRequests.at(-1)?.mergeable).toBe(false);
+      s = openConflictEditor(s);
+      expect(s.conflictEditor).toBe(true);
+      expect(canAdvance(s)).toBe(true);
+    });
+
+    it('Mark as resolved の前は Commit merge が効かない。押すと、プルリクエストの道に合体のコミットが増えて、衝突がなくなる', () => {
+      const s = chooseConflict(playUntil(byId('4-4'), '4-4-b'), 'head');
+      expect(commitMergeOnGithub(s)).toBe(s);
+      const marked = confirmConflict(s);
+      expect(marked.conflict).toEqual({ choice: 'head', marked: true });
+      const done = commitMergeOnGithub(marked);
+      const { repo } = done.session;
+      expect(repo.commits['5f9e3c1']).toMatchObject({
+        message: "Merge branch 'main' into feature/2-smartphone-layout",
+        parents: ['8a4c6e0', 'c7e3a58'],
+      });
+      expect(repo.remotes.origin['feature/2-smartphone-layout']).toBe('5f9e3c1');
+      expect(repo.pullRequests.at(-1)).not.toHaveProperty('mergeable');
+      expect(done.conflictEditor).toBe(false);
+      expect(done.feedback?.correct).toBe(true);
+    });
+
+    it('終わりに、野間のコメントがプルリクエストに1件増え、茂木のメッセージがメッセージ画面に出る', () => {
+      const s = endOf('4-4');
+      expect(s.session.repo.pullRequests.at(-1)?.conversation.at(-1)).toEqual({
+        type: 'comment',
+        author: '野間',
+        text: '衝突を解決しました。幅は100%を残しています',
+      });
+      expect(s.chat.map((m) => m.speaker)).toEqual(['茂木']);
+    });
+  });
+
+  describe('4-5：メッセージ画面', () => {
+    it('選択肢の並びは種で決まる（正解がいつも先頭にならない）', () => {
+      const firsts = new Set(
+        [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => {
+          let s = startEpisode(byId('4-5'), seed);
+          while (currentMiniwork(s)?.id !== '4-5-a') s = advance(s);
+          return s.choiceOrder![0];
+        }),
+      );
+      expect(firsts.size).toBeGreaterThan(1);
+    });
+
+    it('間違いは解説を出して選び直し、正解は野間の吹き出しになる', () => {
+      const s = playUntil(byId('4-5'), '4-5-a');
+      const work = currentMiniwork(s) as ChoiceMiniwork;
+      const wrong = answerChoice(s, work.options[1]);
+      expect(wrong.feedback).toMatchObject({ correct: false, message: expect.stringContaining('一方的') });
+      expect(wrong.chat).toEqual(s.chat);
+      const right = answerChoice(wrong, work.answer);
+      expect(right.chat.at(-1)).toEqual({ speaker: '野間', text: work.answer });
+    });
+
+    it('終わりに Merge pull request され、GitHubの main に親が2つのコミットが増える', () => {
+      const s = endOf('4-5');
+      const { repo } = s.session;
+      expect(repo.pullRequests.at(-1)?.state).toBe('merged');
+      expect(repo.remotes.origin.main).toBe('7c2b8d4');
+      expect(repo.commits['7c2b8d4'].parents).toEqual(['c7e3a58', '5f9e3c1']);
+      // 茂木の台詞と、選んだ野間の返事が、順にメッセージ画面に並ぶ
+      // 茂木 → 返事① → 茂木 → 返事② → 茂木・野間・茂木 → 返事③ → 茂木・野間・茂木
+      expect(s.chat.map((m) => m.speaker)).toEqual(['茂木', '野間', '茂木', '野間', '茂木', '野間', '茂木', '野間', '茂木', '野間', '茂木']);
+    });
+  });
 });

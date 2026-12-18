@@ -116,7 +116,7 @@ function checkAddedState(
     if (isStringRecord(v.remoteTracking)) checkCommitRefs(v.remoteTracking, commits, tat, errors);
     else errors.push(`${tat}: origin/ブランチ名 → コミットID ではありません`);
   }
-  if (v.merge !== undefined && v.merge !== null) checkMerge(v.merge, `${at}.merge`, errors);
+  if (v.merge !== undefined && v.merge !== null) checkMerge(v.merge, commits, `${at}.merge`, errors);
   if (v.reflog !== undefined) {
     if (!Array.isArray(v.reflog)) errors.push(`${at}.reflog: 配列ではありません`);
     else {
@@ -137,26 +137,43 @@ function checkAddedState(
   }
 }
 
-function checkMerge(v: unknown, at: string, errors: Errors) {
+function checkMerge(v: unknown, commits: Record<string, unknown>, at: string, errors: Errors) {
   if (!isObject(v)) return void errors.push(`${at}: null かオブジェクトではありません`);
-  checkKeys(v, ['branch', 'conflicts'], at, errors);
+  checkKeys(v, ['branch', 'commitId', 'conflicts', 'parts'], at, errors);
   if (!isString(v.branch)) errors.push(`${at}.branch: 文字列ではありません`);
-  if (!isObject(v.conflicts)) return void errors.push(`${at}.conflicts: オブジェクトではありません`);
-  for (const [path, c] of Object.entries(v.conflicts)) {
-    const cat = `${at}.conflicts.${path}`;
-    if (!isObject(c)) {
-      errors.push(`${cat}: オブジェクトではありません`);
+  if (!isString(v.commitId) || !(v.commitId in commits)) errors.push(`${at}.commitId: あるコミットのIDではありません`);
+  if (!isObject(v.parts)) return void errors.push(`${at}.parts: オブジェクトではありません`);
+  const { parts } = v;
+  if (!isStringArray(v.conflicts) || !v.conflicts.every((path) => path in parts)) {
+    errors.push(`${at}.conflicts: parts にあるファイル名の配列ではありません`);
+  }
+  for (const [path, list] of Object.entries(parts)) {
+    const pat = `${at}.parts.${path}`;
+    if (!Array.isArray(list)) {
+      errors.push(`${pat}: 配列ではありません`);
       continue;
     }
-    checkKeys(c, ['ours', 'theirs'], cat, errors);
-    if (!isString(c.ours)) errors.push(`${cat}.ours: 文字列ではありません`);
-    if (!isString(c.theirs)) errors.push(`${cat}.theirs: 文字列ではありません`);
+    list.forEach((part, i) => {
+      const iat = `${pat}[${i}]`;
+      if (!isObject(part)) return void errors.push(`${iat}: オブジェクトではありません`);
+      if (part.type === 'same') {
+        checkKeys(part, ['type', 'lines'], iat, errors);
+        if (!isStringArray(part.lines)) errors.push(`${iat}.lines: 文字列の配列ではありません`);
+      } else if (part.type === 'conflict') {
+        checkKeys(part, ['type', 'ours', 'theirs'], iat, errors);
+        if (!isStringArray(part.ours)) errors.push(`${iat}.ours: 文字列の配列ではありません`);
+        if (!isStringArray(part.theirs)) errors.push(`${iat}.theirs: 文字列の配列ではありません`);
+      } else {
+        errors.push(`${iat}.type: same / conflict のどちらでもありません`);
+      }
+    });
   }
 }
 
 function checkPullRequest(v: unknown, commits: Record<string, unknown>, at: string, errors: Errors) {
   if (!isObject(v)) return void errors.push(`${at}: オブジェクトではありません`);
-  checkKeys(v, ['number', 'title', 'from', 'into', 'description', 'reviewer', 'conversation', 'state'], at, errors);
+  checkKeys(v, ['number', 'title', 'from', 'into', 'description', 'reviewer', 'conversation', 'state', 'mergeable'], at, errors);
+  if (v.mergeable !== undefined && typeof v.mergeable !== 'boolean') errors.push(`${at}.mergeable: true / false ではありません`);
   if (!Number.isInteger(v.number)) errors.push(`${at}.number: 整数ではありません`);
   for (const key of ['title', 'from', 'into', 'description', 'reviewer']) {
     if (!isString(v[key])) errors.push(`${at}.${key}: 文字列ではありません`);
@@ -286,8 +303,9 @@ function checkScene(v: unknown, at: string, repoNames: string[], errors: Errors)
   if (!isObject(v)) return void errors.push(`${at}: オブジェクトではありません`);
   switch (v.type) {
     case 'dialogue':
-      checkKeys(v, ['type', 'cast', 'lines'], at, errors);
+      checkKeys(v, ['type', 'cast', 'chat', 'lines'], at, errors);
       if (v.cast !== undefined) checkCast(v.cast, `${at}.cast`, errors);
+      checkOptionalBoolean(v.chat, `${at}.chat`, errors);
       if (!Array.isArray(v.lines) || v.lines.length === 0) {
         return void errors.push(`${at}.lines: 空でない配列ではありません`);
       }
@@ -306,7 +324,10 @@ function checkScene(v: unknown, at: string, repoNames: string[], errors: Errors)
       if (!isString(v.id)) errors.push(`${at}.id: 文字列ではありません`);
       return;
     case 'show':
-      checkKeys(v, ['type', 'what', 'text', 'compare'], at, errors);
+      checkKeys(v, ['type', 'what', 'text', 'compare', 'waitFor'], at, errors);
+      if (v.waitFor !== undefined && (v.waitFor !== 'resolveConflicts' || v.what !== 'pullRequest')) {
+        errors.push(`${at}.waitFor: what が pullRequest のときの "resolveConflicts" だけ使えます`);
+      }
       if (!(PANELS as readonly unknown[]).includes(v.what)) {
         errors.push(`${at}.what: ${PANELS.join(' / ')} のどれでもありません`);
       }
@@ -404,11 +425,60 @@ function checkMiniwork(v: unknown, at: string, errors: Errors) {
       });
     }
   } else if (v.type === 'choice') {
-    checkKeys(v, ['id', 'type', 'prompt', 'options', 'answer', 'explanation'], at, errors);
-    if (!isStringArray(v.options) || v.options.length < 2) {
-      errors.push(`${at}.options: 2つ以上の文字列の配列ではありません`);
-    }
+    checkKeys(
+      v,
+      ['id', 'type', 'prompt', 'options', 'answer', 'explanation', 'onWrong', 'shuffle', 'reply', 'graphs'],
+      at,
+      errors,
+    );
+    const options = isStringArray(v.options) ? v.options : [];
+    if (options.length < 2) errors.push(`${at}.options: 2つ以上の文字列の配列ではありません`);
     if (!isString(v.answer)) errors.push(`${at}.answer: 文字列ではありません`);
+    checkOptionalBoolean(v.shuffle, `${at}.shuffle`, errors);
+    checkOptionalBoolean(v.reply, `${at}.reply`, errors);
+    if (v.onWrong !== undefined) {
+      checkList(v.onWrong, ['option', 'message'], [], `${at}.onWrong`, errors);
+      if (Array.isArray(v.onWrong) && !v.onWrong.every((h) => isObject(h) && options.includes(h.option as string) && h.option !== v.answer)) {
+        errors.push(`${at}.onWrong: 正解でない選択肢のヒントではありません`);
+      }
+    }
+    if (v.graphs !== undefined) {
+      if (!Array.isArray(v.graphs) || v.graphs.length !== 2) return void errors.push(`${at}.graphs: 長さ2の配列ではありません`);
+      if (options.join() !== '左,右') errors.push(`${at}.options: graphs があるときは「左」「右」にします`);
+      v.graphs.forEach((g, i) => {
+        const gat = `${at}.graphs[${i}]`;
+        if (!isObject(g)) return void errors.push(`${gat}: オブジェクトではありません`);
+        checkKeys(g, ['name', 'repo', 'rewritten'], gat, errors);
+        if (!isString(g.name)) errors.push(`${gat}.name: 文字列ではありません`);
+        checkRepo(g.repo, `${gat}.repo`, errors);
+        const commits = isObject(g.repo) && isObject(g.repo.commits) ? g.repo.commits : {};
+        if (g.rewritten !== undefined && !(isStringArray(g.rewritten) && g.rewritten.every((id) => id in commits))) {
+          errors.push(`${gat}.rewritten: あるコミットのIDの配列ではありません`);
+        }
+      });
+      if (!v.graphs.some((g) => isObject(g) && g.name === v.answer)) errors.push(`${at}.answer: graphs の name のどれでもありません`);
+    } else if (!options.includes(v.answer as string)) {
+      errors.push(`${at}.answer: options のどれでもありません`);
+    }
+  } else if (v.type === 'conflict') {
+    checkKeys(v, ['id', 'type', 'prompt', 'style', 'file', 'options', 'answer', 'explanation', 'commitId'], at, errors);
+    if (v.style !== 'local' && v.style !== 'github') errors.push(`${at}.style: local / github のどちらでもありません`);
+    if (!isString(v.file) || v.file === '') errors.push(`${at}.file: 空でない文字列ではありません`);
+    const choices = ['head', 'theirs', 'both'];
+    if (!Array.isArray(v.options) || v.options.length === 0) errors.push(`${at}.options: 空でない配列ではありません`);
+    else {
+      v.options.forEach((o, i) => {
+        const oat = `${at}.options[${i}]`;
+        if (!isObject(o)) return void errors.push(`${oat}: オブジェクトではありません`);
+        checkKeys(o, ['choice', 'label', 'hint'], oat, errors);
+        checkStrings(o, ['label'], oat, errors);
+        if (!choices.includes(o.choice as string)) errors.push(`${oat}.choice: head / theirs / both のどれでもありません`);
+        if (o.choice !== v.answer && !isString(o.hint)) errors.push(`${oat}.hint: 不正解のボタンにヒントがありません`);
+      });
+      if (!v.options.some((o) => isObject(o) && o.choice === v.answer)) errors.push(`${at}.answer: options のどれでもありません`);
+    }
+    if (!choices.includes(v.answer as string)) errors.push(`${at}.answer: head / theirs / both のどれでもありません`);
+    if ((v.style === 'github') !== isString(v.commitId)) errors.push(`${at}.commitId: github のときだけ書きます`);
   } else if (v.type === 'sort') {
     checkKeys(v, ['id', 'type', 'prompt', 'bins', 'cards', 'shuffle', 'explanation'], at, errors);
     checkOptionalBoolean(v.shuffle, `${at}.shuffle`, errors);
@@ -471,8 +541,15 @@ export function parseEpisode(json: unknown, name = 'episode'): Episode {
   else json.miniworks.forEach((m, i) => checkMiniwork(m, `${name}.miniworks[${i}]`, errors));
 
   if (errors.length > 0) throw new Error(`話データが型に合いません:\n${errors.join('\n')}`);
+  // 4-3の、並べて見せる固定のグラフも、省略した項目を補う
+  const miniworks = (json.miniworks as Record<string, unknown>[]).map((m) =>
+    Array.isArray(m.graphs)
+      ? { ...m, graphs: m.graphs.map((g: Record<string, unknown>) => ({ ...g, repo: completeRepo(g.repo as InitialRepo) })) }
+      : m,
+  );
   return {
     ...json,
+    miniworks,
     initialRepo: completeRepo(json.initialRepo as InitialRepo),
     repos: Object.fromEntries(Object.entries(repos).map(([key, repo]) => [key, completeRepo(repo as InitialRepo)])),
   } as Episode;

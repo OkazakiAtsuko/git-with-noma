@@ -732,3 +732,187 @@ code {
   border-color: var(--accent);
   color: var(--accent);
 }
+
+/* 4章：ターミナルの赤字（CONFLICT） */
+.terminal-red {
+  color: #ff6b6b;
+  font-weight: bold;
+}
+
+/* 4章：競合解決 */
+.conflict-file {
+  margin: 8px 0 4px;
+  font-size: 14px;
+  font-weight: bold;
+}
+.conflict-sides {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.conflict-side {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.conflict-side-title {
+  padding: 4px 10px;
+  font-size: 13px;
+  background: #f3f2f6;
+  border-bottom: 1px solid var(--border);
+  font-family: ui-monospace, Consolas, monospace;
+}
+.conflict-side-lines,
+.conflict-preview {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.conflict-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.choice-option.is-selected {
+  border-color: var(--accent);
+  background: #e8f0fd;
+}
+.conflict-preview-title {
+  font-size: 13px;
+  color: var(--muted);
+}
+.conflict-preview {
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  background: #fcfcfa;
+}
+/* GitHub の Resolve conflicts の画面風 */
+.conflict-github-header {
+  padding: 6px 10px;
+  font-size: 13px;
+  color: #fff;
+  background: #24292f;
+  border-radius: 6px 6px 0 0;
+}
+.conflict-github-header code {
+  color: #9fd3ff;
+}
+.conflict-github .conflict-preview,
+.pr-conflict-editor .conflict-preview {
+  background: #f6f8fa;
+  border-style: solid;
+  font-family: ui-monospace, Consolas, monospace;
+}
+.pr-conflict-editor {
+  margin-bottom: 10px;
+  padding: 0 0 6px;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+}
+.pr-conflict-editor .conflict-file,
+.pr-conflict-editor .conflict-preview {
+  margin-left: 8px;
+  margin-right: 8px;
+}
+.github-green,
+.pr-merge-button.is-ready {
+  color: #fff;
+  background: #1f883d;
+  border-color: #1f883d;
+}
+
+/* 4章：プルリクエストの、合体できるかどうかの欄 */
+.pr-merge-box {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.pr-conflict-band {
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  font-size: 14px;
+  background: #fff8c5;
+  border: 1px solid #d4a72c;
+  border-radius: 6px;
+}
+.pr-merge-actions {
+  display: flex;
+  gap: 8px;
+}
+.pr-merge-button {
+  display: inline-block;
+  padding: 6px 12px;
+  font-size: 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+/* 4章：グラフを2つ並べる */
+.compare-graphs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.compare-graph {
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.compare-graph figcaption {
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+.graph-id {
+  font-size: 11px;
+  font-family: ui-monospace, Consolas, monospace;
+  fill: var(--muted);
+}
+.graph-rewritten {
+  font-size: 16px;
+  font-weight: bold;
+  fill: var(--ng);
+}
+
+/* 4章：メッセージ画面 */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 420px;
+  overflow: auto;
+  padding: 8px;
+  background: #eef3f8;
+  border-radius: 6px;
+}
+.chat-empty {
+  font-size: 12px;
+  color: var(--muted);
+}
+.chat-message {
+  max-width: 85%;
+  align-self: flex-start;
+}
+.chat-message.is-mine {
+  align-self: flex-end;
+}
+.chat-speaker {
+  font-size: 12px;
+  color: var(--muted);
+}
+.chat-message.is-mine .chat-speaker {
+  text-align: right;
+}
+.chat-bubble {
+  padding: 8px 12px;
+  font-size: 14px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.chat-message.is-mine .chat-bubble {
+  background: #dcf3d6;
+}
