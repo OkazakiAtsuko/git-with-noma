@@ -659,7 +659,7 @@ export function parseEpisode(json: unknown, name = 'episode'): Episode {
 
   checkKeys(
     json,
-    ['id', 'title', 'initialRepo', 'repos', 'commitIds', 'panels', 'hideBranchNames', 'review', 'scenes', 'miniworks'],
+    ['id', 'title', 'initialRepo', 'repos', 'commitIds', 'panels', 'hideBranchNames', 'showCommitIds', 'review', 'scenes', 'miniworks'],
     name,
     errors,
   );
@@ -672,6 +672,7 @@ export function parseEpisode(json: unknown, name = 'episode'): Episode {
   if (!isStringArray(json.commitIds)) errors.push(`${name}.commitIds: 文字列の配列ではありません`);
   if (json.panels !== undefined) checkPanels(json.panels, `${name}.panels`, errors);
   checkOptionalBoolean(json.hideBranchNames, `${name}.hideBranchNames`, errors);
+  checkOptionalBoolean(json.showCommitIds, `${name}.showCommitIds`, errors);
   if (json.review !== undefined) checkReview(json.review, `${name}.review`, errors);
   // 仕分けのカードの target は、review の項目を指す
   const targets = reviewTargets(json.review);

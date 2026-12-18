@@ -332,6 +332,7 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
               <CommitGraph
                 repo={repo}
                 hideBranchNames={episode.hideBranchNames === true}
+                showIds={episode.showCommitIds === true}
                 notes={state.notes}
                 ghost={state.ghost}
               />

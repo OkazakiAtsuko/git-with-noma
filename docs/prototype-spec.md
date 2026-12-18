@@ -186,6 +186,7 @@ GitHubの画面でする操作（プルリクエストの作成、コメント�
 
 - panels：右側に出すパネル。省略すると graph・terminal・files。
 - hideBranchNames：true ならグラフにブランチ名を出さない（1章）。
+- showCommitIds：true ならコミットグラフの点に、メモの下にコミットIDも出す。IDを選ぶ・打つ問題がある 5-1・5-5・5-6・5-7 に付ける。
 - review：レビューする側から見るプルリクエスト（6-1）。number・title・author・from・into・commits（{ id, message }）・description・checks（{ label, checked }）・files（{ path, lines }。lines は { type: same／added／removed, text }）。シミュレーターの状態は使わず、このデータだけで画面を作る。パネルの名前は review。
 - repos：話の途中で event の repo で切り替える、ほかのリポジトリ（名前 → 状態）。
 

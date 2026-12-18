@@ -69,6 +69,7 @@
   },
   "commitIds": [],
   "panels": ["graph", "terminal"],
+  "showCommitIds": true,
   "scenes": [
     {
       "type": "dialogue",

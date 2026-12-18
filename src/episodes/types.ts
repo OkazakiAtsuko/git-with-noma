@@ -369,6 +369,8 @@ export type Episode = {
   commitIds: string[];
   /** true ならコミットグラフにブランチ名と「いまここ」を出さない（1章。ブランチは2章で初めて出す） */
   hideBranchNames?: boolean;
+  /** true ならコミットグラフの点に、メモの下にコミットIDも出す（IDを選ぶ・打つ問題がある 5-1・5-5〜5-7） */
+  showCommitIds?: boolean;
   /** review パネルに出す、レビューするプルリクエスト（6-1） */
   review?: ReviewPullRequest;
   scenes: Scene[];

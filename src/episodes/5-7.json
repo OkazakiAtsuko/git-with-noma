@@ -74,6 +74,7 @@
   },
   "commitIds": [],
   "panels": ["terminal"],
+  "showCommitIds": true,
   "scenes": [
     {
       "type": "dialogue",

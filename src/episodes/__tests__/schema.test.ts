@@ -218,6 +218,7 @@ describe('型に合わないデータは読み込まない', () => {
     }],
     ['注釈に text がない', (e: Episode) => e.scenes.push({ type: 'event', notes: { x: {} as { text: string } }, run: [] })],
     ['ファイル名のないコード', (e: Episode) => e.scenes.push({ type: 'code', text: 'x' } as unknown as Episode['scenes'][number])],
+    ['真偽でない showCommitIds', (e: Episode) => ((e as unknown as Record<string, unknown>).showCommitIds = 'yes')],
     // 6章で足したもの
     ['項目のないノート', (e: Episode) => e.scenes.push({ type: 'note', title: 'x', items: [] })],
     ['review がないのに、カードがプルリクエストの項目を指す仕分け', (e: Episode) =>

@@ -48,6 +48,7 @@
   },
   "commitIds": ["e3a58f0"],
   "panels": ["graph", "terminal", "files"],
+  "showCommitIds": true,
   "scenes": [
     {
       "type": "dialogue",

@@ -556,6 +556,7 @@ it('話の一覧から全話を順に最後まで遊べて、進み具合が保�
   nextEpisode('3-9');
   playToEnd(ep('3-9'));
 
+  expect(screen.queryAllByTestId('graph-id')).toHaveLength(0);
   // ── 4-1 ──
   nextEpisode('4-1');
   // 合体していない道が3本、mainから分かれて見える。origin の印は main と スマホ対応の道
@@ -673,6 +674,8 @@ it('話の一覧から全話を順に最後まで遊べて、進み具合が保�
 
   // ── 5-1 ──
   nextEpisode('5-1');
+  // IDを選ぶ問題があるので、グラフの点にコミットIDも出す（4章までは出さない）
+  expect(screen.getAllByTestId('graph-id').map((n) => n.textContent).sort()).toEqual(['5e2b790', '7c1e5d8', 'a3f9c21', 'd84a6f3']);
   const notes = () => Object.fromEntries(screen.queryAllByTestId('graph-note').map((n) => [n.closest('[data-id]')!.getAttribute('data-id'), n.textContent]));
   const builderOf = () => screen.getByTestId('miniwork');
   /** 並べたカードを外してから、tokens を並べて実行する */
