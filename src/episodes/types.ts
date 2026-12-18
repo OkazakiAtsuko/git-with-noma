@@ -39,8 +39,9 @@ export type MiniworkScene = { type: 'miniwork'; id: string };
  * history：グラフとログを並べた履歴（見るだけ。1-6）／folders：フォルダの一覧（1-1、1-2）
  * issues：Issueのカード（2-3）／pullRequest：プルリクエスト（3-4〜。作る前は、作成画面）
  * chat：メッセージ画面（4-4、4-5。茂木とのやりとり）
+ * review：レビューするプルリクエスト（6-1。話データの review から描く。シミュレーターの状態は使わない）
  */
-export const PANELS = ['graph', 'terminal', 'files', 'history', 'folders', 'issues', 'pullRequest', 'chat'] as const;
+export const PANELS = ['graph', 'terminal', 'files', 'history', 'folders', 'issues', 'pullRequest', 'chat', 'review'] as const;
 export type Panel = (typeof PANELS)[number];
 
 /** フォルダの一覧に出す1行 */
@@ -133,10 +134,13 @@ export type GraphNote = { text: string; bad?: boolean };
 /** 台本で土井が画面に出すコマンドの書き方（例：git add ファイル名）。実行はしない */
 export type CommandScene = { type: 'command'; text: string };
 
+/** 野間のお作法ノート（6-1）。title と、・の項目を、ノート風のカードで見せる。読むだけ */
+export type NoteScene = { type: 'note'; title: string; items: string[] };
+
 /** 台本で画面に出すコードの一部（5-4 の const API_KEY = …）。file はファイル名。実行も保存もしない */
 export type CodeScene = { type: 'code'; file: string; text: string };
 
-export type Scene = DialogueScene | MiniworkScene | ShowScene | EventScene | CommandScene | CodeScene;
+export type Scene = DialogueScene | MiniworkScene | ShowScene | EventScene | CommandScene | CodeScene | NoteScene;
 
 export type WrongHint = {
   /** この並びを組み立てたときに出すヒント */
@@ -224,6 +228,15 @@ export type SortCard = {
   text: string;
   /** カードに、text の下に小さく出す説明（5-3） */
   note?: string;
+  /** レビューするプルリクエストの、このカードに当たる項目（ReviewItem の id）。カードを押すと、その項目を目立たせる（6-1） */
+  target?: string;
+  /** 関連する話（台本の表記のまま。例：5-3、3-6・4-4）。間違いのヒントと、仕分けのあとの一覧に出す（6-1） */
+  related?: string;
+  /**
+   * 仕分けのあとに出す、茂木の見本コメント（6-1。読むだけ）。
+   * todo があれば、台本にまだ本文がなく、text は仮（解説の文）であることの印
+   */
+  comment?: { author: string; text: string; todo?: string };
   /** 正解の枠（bins のどれか） */
   answer: string;
   explanation: string;
@@ -245,9 +258,14 @@ export type SortMiniwork = {
    * 間違えて入れた枠ごとのヒント（5-3）。bin に入れたカードが、そこが正解でないときに、カードの解説の代わりに出す。
    * 書いていなければ、間違えたカードにも解説を出す
    */
-  wrongHints?: { bin: string; message: string }[];
+  wrongHints?: { bin: string; message: string; withRelated?: boolean }[];
   /** 全部正解したら、bin に入れたカードの text を、title（ファイル名）の中身として出す（5-3 の .gitignore） */
   listAfter?: { title: string; bin: string };
+  /**
+   * true なら採点しない（6-1）。「正解！」「もう一度考えてみよう」を出さず、全部入れ終えたら「レビューできた！」。
+   * 間違えたカードには、ヒントと関連する話だけを出す。仕分けのあとに、全カードの解説と関連する話の一覧を出す
+   */
+  ungraded?: boolean;
 };
 
 /**
@@ -318,6 +336,27 @@ export type Miniwork =
   | OrderMiniwork
   | ReflogMiniwork;
 
+/** レビューするプルリクエストの、変更されたファイル。lines は差分の行（added は緑、removed は赤） */
+export type ReviewFile = { path: string; lines: { type: 'same' | 'added' | 'removed'; text: string }[] };
+
+/**
+ * レビューする側から見るプルリクエスト（6-1）。シミュレーターの状態とは関係なく、話データだけで描く。
+ * 項目の id（branch・commit-0・file-ファイル名・description・checks・into など）を、仕分けのカードの target で指す
+ */
+export type ReviewPullRequest = {
+  number: number;
+  title: string;
+  author: string;
+  from: string;
+  into: string;
+  commits: { id: string; message: string }[];
+  /** 説明欄の本文（何を・なぜ） */
+  description: string;
+  /** 説明欄の「確認した画面」のチェック欄 */
+  checks: { label: string; checked: boolean }[];
+  files: ReviewFile[];
+};
+
 export type Episode = {
   id: string;
   title: string;
@@ -330,6 +369,8 @@ export type Episode = {
   commitIds: string[];
   /** true ならコミットグラフにブランチ名と「いまここ」を出さない（1章。ブランチは2章で初めて出す） */
   hideBranchNames?: boolean;
+  /** review パネルに出す、レビューするプルリクエスト（6-1） */
+  review?: ReviewPullRequest;
   scenes: Scene[];
   miniworks: Miniwork[];
 };

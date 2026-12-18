@@ -1,0 +1,227 @@
+{
+  "id": "6-1",
+  "title": "野間たちと一緒に開発してみよう！",
+  "initialRepo": {
+    "workingTree": {},
+    "staged": {},
+    "commits": {},
+    "branches": {},
+    "head": "main",
+    "stash": []
+  },
+  "commitIds": [],
+  "panels": [],
+  "review": {
+    "number": 7,
+    "title": "承認ボタンを追加する（Issue #6）",
+    "author": "野間",
+    "from": "feature/6-approve-button",
+    "into": "main",
+    "commits": [
+      { "id": "b7e2f10", "message": "承認ボタンを追加する（Issue #6）" },
+      { "id": "c94a3d6", "message": "修正" }
+    ],
+    "description": "【何をしたか】休暇申請画面に、承認ボタンを追加した\n【なぜしたか】休暇を承認できないため",
+    "checks": [
+      { "label": "休暇申請画面", "checked": false },
+      { "label": "承認ボタン", "checked": false }
+    ],
+    "files": [
+      {
+        "path": ".env",
+        "lines": [
+          { "type": "added", "text": "DB_PASSWORD=dummy-password-for-game" },
+          { "type": "added", "text": "API_KEY=sk-yyyy-yyyy" }
+        ]
+      },
+      {
+        "path": "src/Approve.tsx",
+        "lines": [
+          { "type": "added", "text": "const API_KEY = \"sk-yyyy-yyyy\";" },
+          { "type": "added", "text": "" },
+          { "type": "added", "text": "export function Approve() {" },
+          { "type": "added", "text": "  return <button className=\"approve-button\">承認する</button>;" },
+          { "type": "added", "text": "}" }
+        ]
+      },
+      {
+        "path": "src/App.css",
+        "lines": [
+          { "type": "same", "text": ".leave-form {" },
+          { "type": "removed", "text": "  max-width: 100%;" },
+          { "type": "added", "text": "<<<<<<< HEAD" },
+          { "type": "added", "text": "  max-width: 100%;" },
+          { "type": "added", "text": "=======" },
+          { "type": "added", "text": "  max-width: 480px;" },
+          { "type": "added", "text": ">>>>>>> main" },
+          { "type": "same", "text": "}" }
+        ]
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", null],
+      "lines": [
+        { "speaker": "地の文", "text": "5-7の続き。最終話。野間が、自分だけで作ったプルリクエストを、初めて送る日だ" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", "茂木"],
+      "lines": [
+        { "speaker": "野間", "text": "先輩、できたっす！　休暇申請の、承認ボタンっす。Issue #6を、一人でやってみたっす" },
+        { "speaker": "土井", "text": "おつかれさま。ちゃんと、プルリクエストも、送ったね" },
+        { "speaker": "野間", "text": "はいっす。でも、ちょっと不安っす。自分で見ていて、直すところがあるかもしれないっす" },
+        { "speaker": "茂木", "text": "じゃあ、今日は、野間のプルリクエストを、みんなでレビューしよう。ここまで一緒に来た、『君』も、レビュー担当だよ" },
+        { "speaker": "土井", "text": "これまでに学んだことを、思い出してね。直してほしいところは、指摘する。大丈夫なところは、そのままにしておこう" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "地の文", "text": "画面に、野間のプルリクエストの内容が表示される" }
+      ]
+    },
+    { "type": "event", "panels": ["review"], "run": [] },
+    { "type": "show", "what": "review" },
+    { "type": "miniwork", "id": "6-1-a" },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "野間", "text": "……細かく見てもらって、ありがたいっす。直すところが、いっぱいあったっすね。でも、一つずつなら、直せそうっす" },
+        { "speaker": "茂木", "text": "うん。指摘されるのは、野間のためになる。それに、ちゃんと、直せるように、道を切って、プルリクエストを出していた。そこは、立派だよ" },
+        { "speaker": "野間", "text": "……エヘヘっす" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "地の文", "text": "野間は、指摘を直して、プルリクエストを更新した。茂木が確認し、mergeされる" },
+        { "speaker": "野間", "text": "これで、承認ボタンが、mainに入ったっす！" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "cast": ["上司", "野間", "土井", "茂木"],
+      "lines": [
+        { "speaker": "上司", "text": "どうなった！？" },
+        { "speaker": "野間", "text": "えっと、承認ボタンが、できて、確かめて、安心な感じっす！" },
+        { "speaker": "上司", "text": "……お、おう？" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "cast": [null, "野間", "土井", "茂木"],
+      "lines": [
+        { "speaker": "地の文", "text": "しばらくして、現場担当から電話が入る" },
+        { "speaker": "現場担当", "text": "あの……、すみません。今日、新しい画面を、使ってみました。……ちゃんと、動きました。打刻も、休暇の承認も。ありがとうございます" },
+        { "speaker": "野間", "text": "やったっす……！" },
+        { "speaker": "土井", "text": "よかったね、野間" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "土井", "text": "野間。これまで、いろいろあったね。履歴を残して、道を分けて、コードを共有して、合体させて、壊れたときには、戦って、守った" },
+        { "speaker": "野間", "text": "ここまで、先輩たちと、『君』がいたから、できたっす。履歴を残して、道を分けて、みんなで合わせる、な感じっす！" },
+        { "speaker": "茂木", "text": "お。野間らしい、いいまとめだね" },
+        { "speaker": "土井", "text": "お作法は、縛りではないよ。自分を、そして、一緒に作る人を、守るためのものだ。これからも、迷ったら、履歴を見て、相談して、戻せるように残そうね" }
+      ]
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "地の文", "text": "これまでのお作法を、野間が、ノートにまとめる。一覧として、画面に表示される" }
+      ]
+    },
+    { "type": "note", "title": "【野間のお作法ノート】", "items": ["・意味が分かる単位で、コミットを残す", "・作業は、道を切って、mainを直接触らない", "・作業を始める前に、pullする", "・プルリクエストは、何を・なぜを書いて、レビューを受ける", "・衝突したら、自分だけで決めず、相手の目的を聞く", "・壊れたら、原因を特定して、revertで取り消す", "・確かめたことを、プルリクエストに残す", "・秘密情報は、コミットしない（.gitignore）", "・pushした履歴は、書き換えない。強制pushを使わない", "・消えたと思っても、reflogで探せる。こまめにコミットする"] },
+    {
+      "type": "dialogue",
+      "lines": [
+        { "speaker": "地の文", "text": "おしまい" },
+        { "speaker": "地の文", "text": "【お作法】お作法は、自分と、一緒に作る人を守るためのもの。迷ったら、履歴を見て、相談して、戻せるように残す。" }
+      ]
+    }
+  ],
+  "miniworks": [
+    {
+      "id": "6-1-a",
+      "type": "sort",
+      "prompt": "野間のプルリクエスト #7 をレビューしよう。各項目を「このままでOK」と「指摘する」に仕分けよう",
+      "bins": ["このままでOK", "指摘する"],
+      "cards": [
+        { "text": "① 道の名前 feature/6-approve-button", "answer": "このままでOK", "explanation": "番号と内容が分かる。この名前の付け方でよい", "related": "2章", "target": "branch" },
+        { "text": "② コミット「承認ボタンを追加する（Issue #6）」", "answer": "このままでOK", "explanation": "何をしたかが、メッセージで分かる", "related": "1章", "target": "commit-0" },
+        {
+          "text": "③ コミット「修正」",
+          "answer": "指摘する",
+          "explanation": "何を修正したのか、後から見ても分からない。履歴は、未来の自分と仲間にとっての記録",
+          "related": "1章",
+          "target": "commit-1",
+          "comment": {
+            "author": "茂木",
+            "text": "何を修正したのか、後から見ても分からない。履歴は、未来の自分と仲間にとっての記録",
+            "todo": "見本コメント本文（私が後で台本に足す）"
+          }
+        },
+        {
+          "text": "④ .env が変更ファイルに入っている",
+          "answer": "指摘する",
+          "explanation": "秘密情報。.gitignoreに書いて、コミットしない。すでにpushしているので、すぐに報告して、無効にする",
+          "related": "5-3",
+          "target": "file-.env",
+          "comment": {
+            "author": "茂木",
+            "text": "秘密情報。.gitignoreに書いて、コミットしない。すでにpushしているので、すぐに報告して、無効にする",
+            "todo": "見本コメント本文（私が後で台本に足す）"
+          }
+        },
+        {
+          "text": "⑤ src/Approve.tsx にキーが直書きされている",
+          "answer": "指摘する",
+          "explanation": "コードに秘密情報を直接書かない。.envから読むように直す",
+          "related": "5-4",
+          "target": "file-src/Approve.tsx",
+          "comment": {
+            "author": "茂木",
+            "text": "コードに秘密情報を直接書かない。.envから読むように直す",
+            "todo": "見本コメント本文（私が後で台本に足す）"
+          }
+        },
+        {
+          "text": "⑥ src/App.css に衝突の記号が残っている",
+          "answer": "指摘する",
+          "explanation": "記号を消すところまで、衝突の解決が終わっていない",
+          "related": "4-2",
+          "target": "file-src/App.css",
+          "comment": {
+            "author": "茂木",
+            "text": "記号を消すところまで、衝突の解決が終わっていない",
+            "todo": "見本コメント本文（私が後で台本に足す）"
+          }
+        },
+        { "text": "⑦ 説明欄に「何を・なぜ」がある", "answer": "このままでOK", "explanation": "レビューする人が、理由まで分かる", "related": "3-4", "target": "description" },
+        {
+          "text": "⑧ 「確認した画面」のチェックが空",
+          "answer": "指摘する",
+          "explanation": "確認した画面を書いて、チェックしてからmergeするのが、お作法",
+          "related": "5-2",
+          "target": "checks",
+          "comment": {
+            "author": "茂木",
+            "text": "確認した画面を書いて、チェックしてからmergeするのが、お作法",
+            "todo": "見本コメント本文（私が後で台本に足す）"
+          }
+        },
+        { "text": "⑨ 合体先がmain（プルリクエスト経由）", "answer": "このままでOK", "explanation": "mainを直接触らず、プルリクエストで合体させる", "related": "3-6・4-4", "target": "into" }
+      ],
+      "ungraded": true,
+      "wrongHints": [
+        { "bin": "このままでOK", "message": "このままだと、困る人はいないかな？", "withRelated": true },
+        { "bin": "指摘する", "message": "ここは、ちゃんとできているよ" }
+      ]
+    }
+  ]
+}

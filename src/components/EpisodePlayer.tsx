@@ -36,10 +36,12 @@ import { FolderView } from './FolderView';
 import { FreeTextWork } from './FreeTextWork';
 import { HistoryView } from './HistoryView';
 import { IssueView } from './IssueView';
+import { NoteCard } from './NoteCard';
 import { OrderWork } from './OrderWork';
 import { PlaceCommitWork } from './PlaceCommitWork';
 import { PullRequestView } from './PullRequestView';
 import { ReflogWork } from './ReflogWork';
+import { ReviewPullRequestView } from './ReviewPullRequestView';
 import { SortWork } from './SortWork';
 import { TerminalView } from './TerminalView';
 
@@ -61,11 +63,14 @@ const PANEL_LABEL: Record<Panel, string> = {
   issues: 'Issue',
   pullRequest: 'プルリクエスト',
   chat: 'メッセージ',
+  review: 'レビューするプルリクエスト',
 };
 
 /** 話データの scenes を順に再生する画面 */
 export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext }: Props) {
   const [state, setState] = useState(() => startEpisode(episode));
+  // 仕分けのカードを押して目立たせている、レビューするプルリクエストの項目（6-1）
+  const [reviewFocus, setReviewFocus] = useState<string | null>(null);
   const scene = currentScene(state);
   const work = currentMiniwork(state);
   const focus = scene?.type === 'show' ? scene.what : null;
@@ -115,16 +120,32 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
     stage = (
       <div className="episode-end">
         <p>この話はおしまい。おつかれさまでした！</p>
-        <div className="episode-end-actions">
-          <button type="button" onClick={onExit}>
-            話の一覧へ
-          </button>
-          {nextEpisode && (
+        {nextEpisode ? (
+          <div className="episode-end-actions">
+            <button type="button" onClick={onExit}>
+              話の一覧へ
+            </button>
             <button type="button" className="run-button" onClick={() => onNext(nextEpisode.id)}>
               次の話へ（{nextEpisode.id} {nextEpisode.title}）
             </button>
-          )}
-        </div>
+          </div>
+        ) : (
+          // 最後の話（6-1）。評価やスコアは出さない
+          <div className="episode-end-actions">
+            <button
+              type="button"
+              onClick={() => {
+                setReviewFocus(null);
+                setState(startEpisode(episode));
+              }}
+            >
+              このまま続ける（今の話をもう一度）
+            </button>
+            <button type="button" className="run-button" onClick={onExit}>
+              話の一覧に戻る
+            </button>
+          </div>
+        )}
       </div>
     );
   } else if (scene?.type === 'dialogue') {
@@ -138,6 +159,12 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
     stage = (
       <DialogueWindow speaker={null} onNext={next}>
         <code className="command-display">{scene.text}</code>
+      </DialogueWindow>
+    );
+  } else if (scene?.type === 'note') {
+    stage = (
+      <DialogueWindow speaker={null} onNext={next}>
+        <NoteCard title={scene.title} items={scene.items} />
       </DialogueWindow>
     );
   } else if (scene?.type === 'code') {
@@ -190,6 +217,7 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
             work={work}
             feedback={state.feedback}
             onSubmit={(placements) => setState((s) => submitSort(s, placements))}
+            onFocusCard={setReviewFocus}
           />
         ) : work.type === 'freeText' ? (
           <FreeTextWork
@@ -265,6 +293,12 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
               graphs={state.compared}
               revealed={!(work?.type === 'choice' && work.graphs && !state.feedback?.correct)}
             />
+          </section>
+        )}
+        {shows('review') && episode.review && (
+          <section className={panelClass('review')}>
+            <h3>GitHub：プルリクエスト（レビュー）</h3>
+            <ReviewPullRequestView review={episode.review} focus={reviewFocus} />
           </section>
         )}
         {shows('chat') && (

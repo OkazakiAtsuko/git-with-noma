@@ -40,7 +40,7 @@ function dragCard(miniwork: HTMLElement, text: string, bin: string) {
   fireEvent.drop(target);
 }
 
-const SOLVED = /^(正解！|書けた！)/;
+const SOLVED = /^(正解！|書けた！|レビューできた！)/;
 
 /** 宙に浮いたコミットを、道の先にドラッグする */
 function placeOn(miniwork: HTMLElement, branch: string) {
@@ -237,6 +237,7 @@ it('話の一覧から全話を順に最後まで遊べて、進み具合が保�
     '5-5コミットの修正と、変更の破棄',
     '5-6強制pushの危険性',
     '5-7あれ、コミットが消えた！',
+    '6-1野間たちと一緒に開発してみよう！',
   ]);
 
   // ── 0-1 ──（台詞と立ち絵だけ。右側のパネルは出さない）
@@ -836,12 +837,65 @@ it('話の一覧から全話を順に最後まで遊べて、進み具合が保�
       }
     },
   });
+
+  // ── 6-1 ──（最終話。コマンドもグラフもなく、プルリクエストの画面をレビューする）
+  nextEpisode('6-1');
+  const work61 = ep('6-1').miniworks[0] as SortMiniwork;
+  const reviewItem = (id: string) => document.querySelector(`[data-review-item="${id}"]`)!;
+  playToEnd(ep('6-1'), {
+    beforeSolve: (_, miniwork) => {
+      expect(screen.queryByTestId('terminal')).toBeNull();
+      expect(screen.queryByTestId('command-builder')).toBeNull();
+      // 差分は、カードを選ぶまで閉じている
+      expect(screen.queryAllByTestId('review-diff')).toHaveLength(0);
+      // カードをクリックすると、プルリクエストの対応する項目が強調され、差分が開く
+      click(within(miniwork).getByText('⑤ src/Approve.tsx にキーが直書きされている', { selector: '.sort-card-text' }).closest('.sort-card')!);
+      expect(reviewItem('file-src/Approve.tsx').classList.contains('is-focused')).toBe(true);
+      const diff = screen.getByLabelText('src/Approve.tsx の差分');
+      expect(diff.querySelector('.diff-added')!.textContent).toBe('+const API_KEY = "sk-yyyy-yyyy";');
+      click(within(miniwork).getByText('⑥ src/App.css に衝突の記号が残っている', { selector: '.sort-card-text' }).closest('.sort-card')!);
+      expect(reviewItem('file-src/Approve.tsx').classList.contains('is-focused')).toBe(false);
+      expect(screen.getByLabelText('src/App.css の差分').textContent).toContain('<<<<<<< HEAD');
+      expect(screen.getByLabelText('src/App.css の差分').querySelector('.diff-removed')).toBeTruthy();
+
+      // ③（指摘する）を「このままでOK」に、①（このままでOK）を「指摘する」に入れる。採点の言葉は出さない
+      for (const card of work61.cards) {
+        const wrong = card.text.startsWith('③') ? 'このままでOK' : card.text.startsWith('①') ? '指摘する' : card.answer;
+        dragCard(miniwork, card.text, wrong);
+      }
+      click(within(miniwork).getByRole('button', { name: '確認' }));
+      expect(within(miniwork).getByText('このままだと、困る人はいないかな？（関連する話：1章）')).toBeTruthy();
+      expect(within(miniwork).getByText('ここは、ちゃんとできているよ')).toBeTruthy();
+      expect(within(miniwork).queryByText(/正解|もう一度考えてみよう|○|×/)).toBeNull();
+      expect(within(miniwork).queryByTestId('review-summary')).toBeNull();
+    },
+    afterSolve: (_, miniwork) => {
+      expect(within(miniwork).getByText('レビューできた！')).toBeTruthy();
+      expect(within(miniwork).queryByText(/正解/)).toBeNull();
+      // 全カードの解説と関連する話
+      const summary = within(miniwork).getByTestId('review-summary');
+      expect(summary.querySelectorAll('tbody tr')).toHaveLength(9);
+      expect(summary.textContent).toContain('3-6・4-4');
+      // 「指摘する」の5つに、茂木の見本のコメント
+      const comments = within(miniwork).getAllByTestId('review-comment');
+      expect(comments.map((c) => c.textContent!.slice(0, 2))).toEqual(['茂木', '茂木', '茂木', '茂木', '茂木']);
+      expect(comments.map((c) => c.querySelector('.review-comment-target')!.textContent![0])).toEqual(['③', '④', '⑤', '⑥', '⑧']);
+    },
+  });
+  // お作法ノートは、その場面で10項目を出した（いまは、おしまいの画面）
+  expect(screen.queryByTestId('note-card')).toBeNull();
   expect(screen.queryByRole('button', { name: /次の話へ/ })).toBeNull(); // 最後の話
+  expect(JSON.parse(localStorage.getItem('git-with-noma:progress')!)).toEqual({ lastCleared: '6-1' });
+  // 「このまま続ける」で、今の話をはじめから
+  click(screen.getByRole('button', { name: 'このまま続ける（今の話をもう一度）' }));
+  expect(screen.queryByText('この話はおしまい。おつかれさまでした！')).toBeNull();
+  expect(screen.getByText('5-7の続き。最終話。野間が、自分だけで作ったプルリクエストを、初めて送る日だ')).toBeTruthy();
+  playToEnd(ep('6-1'));
 
   // 一覧に戻ると、全部に「済」
-  click(screen.getByRole('button', { name: '話の一覧へ' }));
+  click(screen.getByRole('button', { name: '話の一覧に戻る' }));
   expect(screen.getAllByText('済')).toHaveLength(episodes.length);
-  expect(JSON.parse(localStorage.getItem('git-with-noma:progress')!)).toEqual({ lastCleared: '5-7' });
+  expect(JSON.parse(localStorage.getItem('git-with-noma:progress')!)).toEqual({ lastCleared: '6-1' });
   // 台詞・show などの場面ごとに、立ち絵を確かめた
   expect(castChecks).toBeGreaterThan(100);
 });
@@ -882,4 +936,24 @@ it('0-1 だけクリアしたあとの一覧では、1-1 に「つづき」が�
   expect(screen.getAllByText('済')).toHaveLength(1);
   expect(screen.getByRole('button', { name: /0-1/ }).textContent).toContain('済');
   expect(screen.getByRole('button', { name: /1-1/ }).textContent).toContain('つづき');
+});
+
+it('6-1：お作法ノートは、台本の10項目を、読むだけのカードで出す', () => {
+  const episode = episodes.find((e) => e.id === '6-1')!;
+  render(<EpisodePlayer episode={episode} nextEpisode={null} onCleared={() => {}} onExit={() => {}} onNext={() => {}} />);
+  for (let guard = 0; guard < 100 && !screen.queryByTestId('note-card'); guard++) {
+    const miniwork = screen.queryByTestId('miniwork');
+    if (miniwork && !within(miniwork).queryByText('レビューできた！')) {
+      for (const card of (episode.miniworks[0] as SortMiniwork).cards) dragCard(miniwork, card.text, card.answer);
+      click(within(miniwork).getByRole('button', { name: '確認' }));
+      continue;
+    }
+    click(nextButton()!);
+  }
+  const note = screen.getByTestId('note-card');
+  expect(note.querySelector('figcaption')!.textContent).toBe('【野間のお作法ノート】');
+  const items = [...note.querySelectorAll('li')].map((li) => li.textContent);
+  expect(items).toHaveLength(10);
+  expect(items[0]).toBe('・意味が分かる単位で、コミットを残す');
+  expect(note.querySelectorAll('input, textarea, button')).toHaveLength(0);
 });

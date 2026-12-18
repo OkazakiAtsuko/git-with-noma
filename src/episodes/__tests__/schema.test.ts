@@ -164,6 +164,11 @@ describe.each(episodes.map((e) => [e.id, e] as const))('%s', (id, episode: Episo
     const text = scriptSection(id).join('\n');
     for (const scene of episode.scenes) if (scene.type === 'code') expect(text).toContain('```\n' + scene.text + '\n```');
   });
+
+  it('ノートの表示（6-1）は、台本の ``` の塊と同じ', () => {
+    const text = scriptSection(id).join('\n');
+    for (const scene of episode.scenes) if (scene.type === 'note') expect(text).toContain('```\n' + [scene.title, ...scene.items].join('\n') + '\n```');
+  });
 });
 
 describe('型に合わないデータは読み込まない', () => {
@@ -213,6 +218,20 @@ describe('型に合わないデータは読み込まない', () => {
     }],
     ['注釈に text がない', (e: Episode) => e.scenes.push({ type: 'event', notes: { x: {} as { text: string } }, run: [] })],
     ['ファイル名のないコード', (e: Episode) => e.scenes.push({ type: 'code', text: 'x' } as unknown as Episode['scenes'][number])],
+    // 6章で足したもの
+    ['項目のないノート', (e: Episode) => e.scenes.push({ type: 'note', title: 'x', items: [] })],
+    ['review がないのに、カードがプルリクエストの項目を指す仕分け', (e: Episode) =>
+      e.miniworks.push({ id: 'x', type: 'sort', prompt: 'x', bins: ['A', 'B'], cards: [{ text: 'x', answer: 'A', explanation: 'x', target: 'branch' }] })],
+    ['プルリクエストにない項目を指すカード', (e: Episode) => {
+      const six = episodes.find((x) => x.id === '6-1')!;
+      e.review = JSON.parse(JSON.stringify(six.review));
+      e.miniworks.push({ id: 'x', type: 'sort', prompt: 'x', bins: ['A', 'B'], cards: [{ text: 'x', answer: 'A', explanation: 'x', target: 'file-nope' }] });
+    }],
+    ['差分の行の種類が違う', (e: Episode) => {
+      const six = episodes.find((x) => x.id === '6-1')!;
+      e.review = JSON.parse(JSON.stringify(six.review));
+      (e.review!.files[0].lines[0] as { type: string }).type = 'changed';
+    }],
   ])('%s', (_, breakIt) => {
     const e = base();
     breakIt(e);

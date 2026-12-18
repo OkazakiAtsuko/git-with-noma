@@ -541,6 +541,22 @@ describe('5章', () => {
     ]);
   });
 
+  it('6-1：採点しない仕分け。間違いはヒントだけ（指摘をOKにしたときは関連する話も）、全部合えば「レビューできた」', () => {
+    const s = playUntil(byId('6-1'), '6-1-a');
+    const work = currentMiniwork(s) as SortMiniwork;
+    const placements = work.cards.map((c) => (c.text.startsWith('④') ? 'このままでOK' : c.text.startsWith('⑦') ? '指摘する' : c.answer));
+    const wrong = submitSort(s, placements);
+    expect(wrong.feedback).toMatchObject({ correct: false, message: '' });
+    expect(wrong.feedback!.sort!.filter((r) => !r.correct)).toEqual([
+      { bin: 'このままでOK', correct: false, hint: 'このままだと、困る人はいないかな？', related: '5-3' },
+      { bin: '指摘する', correct: false, hint: 'ここは、ちゃんとできているよ' },
+    ]);
+    expect(canAdvance(wrong)).toBe(false);
+    const done = submitSort(s, work.cards.map((c) => c.answer));
+    expect(done.feedback).toMatchObject({ correct: true, reviewed: true });
+    expect(canAdvance(done)).toBe(true);
+  });
+
   it('5-4：最初の並びは正解と違い、種で決まる。位置のヒントと、前後のヒントが出る', () => {
     const s = playUntil(byId('5-4'), '5-4-a');
     const work = currentMiniwork(s) as OrderMiniwork;

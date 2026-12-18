@@ -56,14 +56,22 @@ export type TerminalEntry =
   | { kind: 'note'; text: string };
 
 /** 仕分けのカード1枚の答え合わせ。bin は、確認したときに入れていた枠。hint は、間違えた枠に合わせたヒント（5-3） */
-export type SortResult = { bin: string; correct: boolean; hint?: string };
+export type SortResult = { bin: string; correct: boolean; hint?: string; related?: string };
 
 /**
  * sort は仕分けのときだけある（cards と同じ順）。解説はカードごとに出し、全体の explanation は書いてあるときだけ出す。
  * sent は自由入力のときだけ true（採点しないので「正解」とは言わない）
  */
 export type Feedback =
-  | { correct: true; explanation?: string; errorExpected?: boolean; sent?: boolean; sort?: SortResult[] }
+  | {
+      correct: true;
+      explanation?: string;
+      errorExpected?: boolean;
+      sent?: boolean;
+      /** 採点しない仕分け（6-1）を、全部入れ終えた */
+      reviewed?: boolean;
+      sort?: SortResult[];
+    }
   | { correct: false; message: string; sort?: SortResult[] };
 
 const DEFAULT_PANELS: Panel[] = ['graph', 'terminal', 'files'];
@@ -445,13 +453,18 @@ export function submitSort(state: PlayerState, placements: (string | null)[]): P
     const bin = placements[i] ?? null;
     if (bin === null) return [];
     if (bin === card.answer) return [{ bin, correct: true }];
-    const hint = work.wrongHints?.find((h) => h.bin === bin)?.message;
-    return [hint === undefined ? { bin, correct: false } : { bin, correct: false, hint }];
+    const wrong = work.wrongHints?.find((h) => h.bin === bin);
+    if (!wrong) return [{ bin, correct: false }];
+    // withRelated なら、関連する話も一緒に示す（6-1：「指摘する」を「このままでOK」に入れたとき）
+    return [wrong.withRelated && card.related ? { bin, correct: false, hint: wrong.message, related: card.related } : { bin, correct: false, hint: wrong.message }];
   });
   if (sort.length < work.cards.length) return state;
+  // 採点しない仕分け（6-1）は、全体の「正解！」「もう一度考えてみよう」を出さない（カードごとのヒントだけ）
   const feedback: Feedback = sort.every((r) => r.correct)
-    ? { correct: true, explanation: work.explanation, sort }
-    : { correct: false, message: TRY_AGAIN_MESSAGE, sort };
+    ? work.ungraded
+      ? { correct: true, reviewed: true, sort }
+      : { correct: true, explanation: work.explanation, sort }
+    : { correct: false, message: work.ungraded ? '' : TRY_AGAIN_MESSAGE, sort };
   return { ...state, feedback };
 }
 

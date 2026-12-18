@@ -8,6 +8,8 @@ type Props = {
   work: SortMiniwork;
   feedback: Feedback | null;
   onSubmit: (placements: (string | null)[]) => void;
+  /** カードを押したとき、そのカードの target（レビューするプルリクエストの項目）を渡す（6-1） */
+  onFocusCard?: (target: string) => void;
 };
 
 /** 並びをばらばらにした、新しい配列（Fisher–Yates） */
@@ -25,7 +27,7 @@ function shuffled<T>(items: T[]): T[] {
  * 確認すると、カードごとに正解かどうかと解説が出る。正解のカードは動かせなくなり、違ったカードだけを入れ直す。
  * 問題が変わったら、親が key を変えて作り直す（入れたカードを戻すため）。
  */
-export function SortWork({ work, feedback, onSubmit }: Props) {
+export function SortWork({ work, feedback, onSubmit, onFocusCard }: Props) {
   // カードごとの、いま入れている枠（まだなら null）
   const [placements, setPlacements] = useState<(string | null)[]>(() => work.cards.map(() => null));
   // カードを見せる順（cards の何番目か）。shuffle なら、始めるたびにばらばらにする
@@ -81,15 +83,19 @@ export function SortWork({ work, feedback, onSubmit }: Props) {
             setDragging(null);
             setOver(null);
           }}
+          onClick={card.target && onFocusCard ? () => onFocusCard(card.target!) : undefined}
         >
           <div className="sort-card-text">
-            {result && <span className="sort-card-mark">{result.correct ? '○ ' : '× '}</span>}
+            {result && !work.ungraded && <span className="sort-card-mark">{result.correct ? '○ ' : '× '}</span>}
             {card.text}
           </div>
           {card.note && <div className="sort-card-note">{card.note}</div>}
           {result && (
             // 間違えた枠に合わせたヒントがあれば、解説の代わりに出す（解説は、正しい枠に入れたときに出る）
-            <div className={result.hint ? 'sort-card-hint' : 'sort-card-explanation'}>{result.hint ?? card.explanation}</div>
+            <div className={result.hint ? 'sort-card-hint' : 'sort-card-explanation'}>
+              {result.hint ?? card.explanation}
+              {result.related && `（関連する話：${result.related}）`}
+            </div>
           )}
         </div>
       );
@@ -137,6 +143,42 @@ export function SortWork({ work, feedback, onSubmit }: Props) {
       </div>
 
       <FeedbackBox feedback={feedback} />
+
+      {feedback?.correct && work.ungraded && (
+        <div className="review-summary" data-testid="review-summary">
+          <h3>解説と、関連する話</h3>
+          <table>
+            <tbody>
+              {work.cards.map((card) => (
+                <tr key={card.text}>
+                  <th>{card.text}</th>
+                  <td>{card.answer}</td>
+                  <td>{card.explanation}</td>
+                  <td>{card.related}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {work.cards.some((c) => c.comment) && (
+            <>
+              <h3>見本のコメント</h3>
+              <ul className="review-comments">
+                {work.cards.flatMap((card) =>
+                  card.comment
+                    ? [
+                        <li key={card.text} className="pr-comment" data-testid="review-comment">
+                          <div className="pr-author">{card.comment.author}</div>
+                          <div className="review-comment-target">{card.text}</div>
+                          <div>{card.comment.text}</div>
+                        </li>,
+                      ]
+                    : [],
+                )}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
 
       {feedback?.correct && work.listAfter && (
         <figure className="file-snippet" data-testid="sort-list-after">

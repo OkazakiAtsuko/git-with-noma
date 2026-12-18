@@ -34,6 +34,7 @@ import episode5_4 from './5-4.json';
 import episode5_5 from './5-5.json';
 import episode5_6 from './5-6.json';
 import episode5_7 from './5-7.json';
+import episode6_1 from './6-1.json';
 import type { Episode } from './types';
 import { parseEpisode } from './validate';
 
@@ -78,4 +79,5 @@ export const episodes: Episode[] = [
   parseEpisode(episode5_5, '5-5'),
   parseEpisode(episode5_6, '5-6'),
   parseEpisode(episode5_7, '5-7'),
+  parseEpisode(episode6_1, '6-1'),
 ];

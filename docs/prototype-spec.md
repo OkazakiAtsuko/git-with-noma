@@ -179,12 +179,14 @@ GitHubの画面でする操作（プルリクエストの作成、コメント�
 | show | グラフ（graph）、ターミナル出力（terminal）、ファイルの中身（files）、グラフとログを並べた履歴（history）、フォルダの一覧（folders）、Issueのカード（issues）、プルリクエスト（pullRequest）、メッセージ画面（chat）のどれかを、いまの状態から表示する。pullRequest に waitFor: "resolveConflicts" を付けると、Resolve conflicts を押すまで次へ進めない |
 | command | 土井が画面に出すコマンドの書き方（例：git revert コミットID）。実行しない |
 | code | 画面に出すコードの一部（5-3の .gitignore、5-4の src/App.tsx）。file（ファイル名）と text。実行も保存もしない |
+| note | ノートの形のカード（6-1 のお作法ノート）。title と items。読むだけ |
 | event | シミュレーターにコマンドを直接実行させる。台本で「野間がやったことにする」部分に使う。画面に止まらずに次へ進む。ほかに、edit（ファイルの書き換え）、repo（repos にある別のリポジトリへの切り替え。1-6、2-4、2-5。null なら、切り替える前の自分のリポジトリに戻る）、panels（右側に出すパネルの変更）、folders（フォルダの一覧の変更）、issues（Issueのカードの変更）、draft（プルリクエストの作成画面を出す）、notes（コミットグラフの点の下に出す注釈。コミットID → { text, bad }。bad なら赤。null で消す。5-1）、github（GitHub側の操作。run のあとに反映する）を書ける |
 
 話全体の設定には、次のものもある（どれも省略できる）。
 
 - panels：右側に出すパネル。省略すると graph・terminal・files。
 - hideBranchNames：true ならグラフにブランチ名を出さない（1章）。
+- review：レビューする側から見るプルリクエスト（6-1）。number・title・author・from・into・commits（{ id, message }）・description・checks（{ label, checked }）・files（{ path, lines }。lines は { type: same／added／removed, text }）。シミュレーターの状態は使わず、このデータだけで画面を作る。パネルの名前は review。
 - repos：話の途中で event の repo で切り替える、ほかのリポジトリ（名前 → 状態）。
 
 フォルダの一覧（folders）は `{ "name": "共有フォルダ", "showMemo": false, "items": [{ "name": "打刻画面", "memo": "元のファイル" }] }` の並び。memo は作者メモで、showMemo が true のときだけ画面に出す。フォルダの中のフォルダ（.git など）は `"folder": true` を付ける。
@@ -229,6 +231,7 @@ Issueのカード（issues）は `{ "number": 1, "title": "…", "todo": "やる
 - コマンド組み立ての then は、2つ目に組み立てるコマンド（5-1②・5-5②・5-7③）。answer を実行したら、カードを並べ直して then を組み立てる。2つとも実行すると正解。onWrong には step（0 なら1つ目、1 なら2つ目を組み立てているときだけ）と head（その道にいるときだけ。5-1 の main の上の revert）を書ける。
 - 仕分けには、cards の note（カードに出す説明）、wrongHints（間違えて入れた枠ごとのヒント。{ bin, message }。書くと、間違えたカードには解説の代わりにヒントを出す）、listAfter（全部正解したら、bin に入れたカードの text を、title というファイルの中身として出す。5-3の .gitignore）を足せる。
 - 並べ替え（type が order）は、cards（正しい順）と onWrong（{ card, position, message } か { card, before, message }。上から見て最初に合ったもの）と explanation を持つ。最初の並びは乱数の種でばらばらにする（正しい順にはしない）。カードの ↑ ↓ で動かし、「確認」で答え合わせをする。
+- 仕分けの ungraded が true なら採点しない（6-1）。「正解！」「もう一度考えてみよう」と ○× は出さず、全部合ったら「レビューできた！」。間違えたカードにはヒントだけを出す（wrongHints の withRelated が true なら、カードの related（関連する話）も添える）。全部合うと、全カードの解説と関連する話の表と、カードの comment（{ author, text, todo }。todo は作者向けの印で画面には出さない）を見本のコメントとして出す。カードの target は review の項目（branch・commit-0…・file-パス・description・checks・into）で、カードを押すと、その項目を強調し、ファイルなら差分を開く。
 - reflog の行選び（type が reflog）は、answer（正解の行。HEAD@{n} の n）、onWrong（{ line, message }）、notes（正解したあとに行の横に出す説明。{ line, text }）を持つ。行は、いまの状態の git reflog と同じ。正解すると、その行のコミットを、グラフに点線の丸（と親への点線）で出す（たどれるようになったら、ふつうの点になる）。
 - 選択の graphs は、3つ並べてもよい（5-6）。そのときの options は「左」「中」「右」。
 - 競合解決（type が conflict）は、style（local：手元の merge の衝突／github：プルリクエストの衝突）、file、options（choice・label・hint）、answer、explanation、commitId（github だけ）を持つ。ボタンを押すとプレビューに結果が出て、間違いならヒントを出す。記号が残ったまま「決定」「Mark as resolved」を押すと「記号が残っています」。local は「決定」で作業フォルダに反映する。github は「Mark as resolved」のあと「Commit merge」で、GitHub側に合体のコミット（commitId）を足す。
@@ -361,6 +364,17 @@ Issueのカード（issues）は `{ "number": 1, "title": "…", "todo": "やる
 - 5-4 の並べ替えの間違い：「コードを直す」「記録に残す」を1番目に置いた、「無効にする」を「報告する」より前に置いた、の3つ（この順で見る）。
 - 2章では git switch -c を教えていない（git branch と git switch で教えた）が、5-1・5-7の台詞（「前にやった」「2章でやったっす」）は台本のままにした。
 - 天は 5-1〜5-7 に出てこない。
+
+### 6章（6-1）
+
+問題と正解は台本のミニワーク詳細のとおり。シミュレーターは使わない（コマンドもグラフもない）。台本だけでは決まらず、ここで決めたことは次のとおり。
+
+- 右側には「レビューするプルリクエスト」だけを出す（台本の地の文「画面に、野間のプルリクエストの内容が表示される」から）。プルリクエスト #7 の中身は、話データの review に書いた仮の値。コミットは `b7e2f10`「承認ボタンを追加する（Issue #6）」と `c94a3d6`「修正」（IDは仮）。説明欄は「【何をしたか】休暇申請画面に、承認ボタンを追加した／【なぜしたか】休暇を承認できないため」、確認した画面のチェックは「休暇申請画面」「承認ボタン」の2つで、どちらも空。
+- 差分（仮の中身）：.env は2行の追加（DB_PASSWORD=dummy-password-for-game、API_KEY=sk-yyyy-yyyy）。src/Approve.tsx は台本の `const API_KEY = "sk-yyyy-yyyy";` と承認ボタンの数行の追加。src/App.css は `max-width: 100%;` の1行を消し、衝突の記号と `max-width: 100%;`／`max-width: 480px;` の行を足した形。差分は、カードを押すか、ファイル名を押すと開く。
+- 仕分けは、全部のカードが台本の正解に入ったら先へ進む。ただし採点の言葉は出さない（上の ungraded）。カードは①〜⑨の順に並べる。
+- 見本のコメントは台本にないので、いったん解説の文を使い、データに `todo: 見本コメント本文（私が後で台本に足す）` を付けた（③④⑤⑥⑧）。
+- 仕分けのあとの「直して、mergeされる」は地の文だけ。お作法ノートは、台本の ``` の塊を、そのまま10項目で出す。
+- 最後の話なので、おしまいの画面には「次の話へ」の代わりに「このまま続ける（今の話をもう一度）」と「話の一覧に戻る」を出す。点数や、クリアの演出は出さない。
 
 ## 試作で確かめること、未決の点
 

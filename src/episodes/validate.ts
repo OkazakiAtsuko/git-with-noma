@@ -372,6 +372,11 @@ function checkScene(v: unknown, at: string, repoNames: string[], errors: Errors)
       checkKeys(v, ['type', 'text'], at, errors);
       if (!isString(v.text) || v.text === '') errors.push(`${at}.text: 空でない文字列ではありません`);
       return;
+    case 'note':
+      checkKeys(v, ['type', 'title', 'items'], at, errors);
+      checkStrings(v, ['title'], at, errors);
+      if (!isStringArray(v.items) || v.items.length === 0) errors.push(`${at}.items: 空でない文字列の配列ではありません`);
+      return;
     case 'code':
       checkKeys(v, ['type', 'file', 'text'], at, errors);
       checkStrings(v, ['file', 'text'], at, errors);
@@ -512,12 +517,13 @@ function checkMiniwork(v: unknown, at: string, errors: Errors) {
     if (!choices.includes(v.answer as string)) errors.push(`${at}.answer: head / theirs / both のどれでもありません`);
     if ((v.style === 'github') !== isString(v.commitId)) errors.push(`${at}.commitId: github のときだけ書きます`);
   } else if (v.type === 'sort') {
-    checkKeys(v, ['id', 'type', 'prompt', 'bins', 'cards', 'shuffle', 'explanation', 'wrongHints', 'listAfter'], at, errors);
+    checkKeys(v, ['id', 'type', 'prompt', 'bins', 'cards', 'shuffle', 'explanation', 'wrongHints', 'listAfter', 'ungraded'], at, errors);
     checkOptionalBoolean(v.shuffle, `${at}.shuffle`, errors);
+    checkOptionalBoolean(v.ungraded, `${at}.ungraded`, errors);
     const bins = isStringArray(v.bins) ? v.bins : [];
     if (bins.length < 2) errors.push(`${at}.bins: 2つ以上の文字列の配列ではありません`);
     if (v.wrongHints !== undefined) {
-      checkList(v.wrongHints, ['bin', 'message'], [], `${at}.wrongHints`, errors);
+      checkList(v.wrongHints, ['bin', 'message'], ['withRelated'], `${at}.wrongHints`, errors);
       if (Array.isArray(v.wrongHints) && !v.wrongHints.every((h) => isObject(h) && bins.includes(h.bin as string))) {
         errors.push(`${at}.wrongHints: bins にない枠があります`);
       }
@@ -536,8 +542,18 @@ function checkMiniwork(v: unknown, at: string, errors: Errors) {
     v.cards.forEach((card, i) => {
       const cat = `${at}.cards[${i}]`;
       if (!isObject(card)) return void errors.push(`${cat}: オブジェクトではありません`);
-      checkKeys(card, ['text', 'note', 'answer', 'explanation'], cat, errors);
-      if (card.note !== undefined && !isString(card.note)) errors.push(`${cat}.note: 文字列ではありません`);
+      checkKeys(card, ['text', 'note', 'answer', 'explanation', 'target', 'related', 'comment'], cat, errors);
+      for (const key of ['note', 'target', 'related']) {
+        if (card[key] !== undefined && !isString(card[key])) errors.push(`${cat}.${key}: 文字列ではありません`);
+      }
+      if (card.comment !== undefined) {
+        if (!isObject(card.comment)) errors.push(`${cat}.comment: オブジェクトではありません`);
+        else {
+          checkKeys(card.comment, ['author', 'text', 'todo'], `${cat}.comment`, errors);
+          checkStrings(card.comment, ['author', 'text'], `${cat}.comment`, errors);
+          if (card.comment.todo !== undefined && !isString(card.comment.todo)) errors.push(`${cat}.comment.todo: 文字列ではありません`);
+        }
+      }
       if (!isString(card.text) || card.text === '') errors.push(`${cat}.text: 空でない文字列ではありません`);
       if (!bins.includes(card.answer as string)) errors.push(`${cat}.answer: bins のどれでもありません`);
       if (!isString(card.explanation) || card.explanation === '') {
@@ -600,6 +616,40 @@ function checkMiniwork(v: unknown, at: string, errors: Errors) {
   }
 }
 
+/** レビューするプルリクエストの項目の id（仕分けのカードの target で指せるもの） */
+export function reviewTargets(review: unknown): string[] {
+  if (!isObject(review)) return [];
+  const commits = Array.isArray(review.commits) ? review.commits.map((_, i) => `commit-${i}`) : [];
+  const files = Array.isArray(review.files) ? review.files.flatMap((f) => (isObject(f) && isString(f.path) ? [`file-${f.path}`] : [])) : [];
+  return ['branch', ...commits, ...files, 'description', 'checks', 'into'];
+}
+
+function checkReview(v: unknown, at: string, errors: Errors) {
+  if (!isObject(v)) return void errors.push(`${at}: オブジェクトではありません`);
+  checkKeys(v, ['number', 'title', 'author', 'from', 'into', 'commits', 'description', 'checks', 'files'], at, errors);
+  if (typeof v.number !== 'number') errors.push(`${at}.number: 数ではありません`);
+  checkStrings(v, ['title', 'author', 'from', 'into', 'description'], at, errors);
+  checkList(v.commits, ['id', 'message'], [], `${at}.commits`, errors);
+  if (!Array.isArray(v.checks)) errors.push(`${at}.checks: 配列ではありません`);
+  else {
+    v.checks.forEach((c, i) => {
+      if (!isObject(c) || !isString(c.label) || typeof c.checked !== 'boolean') errors.push(`${at}.checks[${i}]: label と checked がありません`);
+      else checkKeys(c, ['label', 'checked'], `${at}.checks[${i}]`, errors);
+    });
+  }
+  if (!Array.isArray(v.files) || v.files.length === 0) return void errors.push(`${at}.files: 空でない配列ではありません`);
+  v.files.forEach((f, i) => {
+    const fat = `${at}.files[${i}]`;
+    if (!isObject(f)) return void errors.push(`${fat}: オブジェクトではありません`);
+    checkKeys(f, ['path', 'lines'], fat, errors);
+    checkStrings(f, ['path'], fat, errors);
+    const ok =
+      Array.isArray(f.lines) &&
+      f.lines.every((l) => isObject(l) && ['same', 'added', 'removed'].includes(l.type as string) && isString(l.text) && Object.keys(l).length === 2);
+    if (!ok) errors.push(`${fat}.lines: { type: same / added / removed, text } の配列ではありません`);
+  });
+}
+
 /** 並べて見せるグラフの、選択肢の名前（左から） */
 export const graphLabels = (count: number) => (count === 3 ? ['左', '中', '右'] : ['左', '右']);
 
@@ -609,7 +659,7 @@ export function parseEpisode(json: unknown, name = 'episode'): Episode {
 
   checkKeys(
     json,
-    ['id', 'title', 'initialRepo', 'repos', 'commitIds', 'panels', 'hideBranchNames', 'scenes', 'miniworks'],
+    ['id', 'title', 'initialRepo', 'repos', 'commitIds', 'panels', 'hideBranchNames', 'review', 'scenes', 'miniworks'],
     name,
     errors,
   );
@@ -622,6 +672,19 @@ export function parseEpisode(json: unknown, name = 'episode'): Episode {
   if (!isStringArray(json.commitIds)) errors.push(`${name}.commitIds: 文字列の配列ではありません`);
   if (json.panels !== undefined) checkPanels(json.panels, `${name}.panels`, errors);
   checkOptionalBoolean(json.hideBranchNames, `${name}.hideBranchNames`, errors);
+  if (json.review !== undefined) checkReview(json.review, `${name}.review`, errors);
+  // 仕分けのカードの target は、review の項目を指す
+  const targets = reviewTargets(json.review);
+  if (Array.isArray(json.miniworks)) {
+    json.miniworks.forEach((m, i) => {
+      if (!isObject(m) || m.type !== 'sort' || !Array.isArray(m.cards)) return;
+      m.cards.forEach((c, j) => {
+        if (isObject(c) && c.target !== undefined && !targets.includes(c.target as string)) {
+          errors.push(`${name}.miniworks[${i}].cards[${j}].target: review に "${String(c.target)}" の項目がありません`);
+        }
+      });
+    });
+  }
   if (!Array.isArray(json.scenes)) errors.push(`${name}.scenes: 配列ではありません`);
   else json.scenes.forEach((s, i) => checkScene(s, `${name}.scenes[${i}]`, Object.keys(repos), errors));
   if (!Array.isArray(json.miniworks)) errors.push(`${name}.miniworks: 配列ではありません`);
