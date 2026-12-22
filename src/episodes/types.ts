@@ -128,7 +128,7 @@ export type EventScene = {
   run: string[];
 };
 
-/** コミットグラフの点の横に出す注釈。bad なら赤（5-1 の確認結果の ×） */
+/** コミットグラフの点の横に出す注釈。bad なら橙（5-1 の確認結果の ×） */
 export type GraphNote = { text: string; bad?: boolean };
 
 /** 台本で土井が画面に出すコマンドの書き方（例：git add ファイル名）。実行はしない */
@@ -336,7 +336,7 @@ export type Miniwork =
   | OrderMiniwork
   | ReflogMiniwork;
 
-/** レビューするプルリクエストの、変更されたファイル。lines は差分の行（added は緑、removed は赤） */
+/** レビューするプルリクエストの、変更されたファイル。lines は差分の行（added は青、removed は橙） */
 export type ReviewFile = { path: string; lines: { type: 'same' | 'added' | 'removed'; text: string }[] };
 
 /**

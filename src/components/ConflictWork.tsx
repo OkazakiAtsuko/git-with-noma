@@ -91,7 +91,7 @@ export function ConflictWork({ work, view: initialView, head, progress, feedback
             <button type="button" disabled={solved || marked} onClick={onConfirm}>
               {marked ? '✓ Resolved' : 'Mark as resolved'}
             </button>
-            <button type="button" className="run-button github-green" disabled={solved || !marked} onClick={onCommitMerge}>
+            <button type="button" className="run-button" disabled={solved || !marked} onClick={onCommitMerge}>
               Commit merge
             </button>
           </>

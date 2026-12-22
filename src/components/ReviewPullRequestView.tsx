@@ -8,9 +8,9 @@ type Props = {
   focus: string | null;
 };
 
-const MARK = { same: ' ', added: '+', removed: '-' } as const;
+const MARK = { same: ' ', added: '+', removed: '−' } as const;
 
-/** 変更されたファイル1つ。ファイル名を押すと、差分（追加は緑、削除は赤）を開く */
+/** 変更されたファイル1つ。ファイル名を押すと、差分（追加は青、削除は橙）を開く */
 function FileDiff({ file, open, onToggle }: { file: ReviewFile; open: boolean; onToggle: () => void }) {
   const added = file.lines.filter((l) => l.type === 'added').length;
   const removed = file.lines.filter((l) => l.type === 'removed').length;

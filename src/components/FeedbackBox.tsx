@@ -8,13 +8,14 @@ export function FeedbackBox({ feedback }: { feedback: Feedback | null }) {
   if (!feedback.correct) {
     return (
       <div className="feedback feedback-wrong" role="status">
-        {feedback.message}
+        <span className="feedback-mark">✖</span> {feedback.message}
       </div>
     );
   }
   return (
     <div className="feedback feedback-correct" role="status">
       <div className="feedback-title">
+        <span className="feedback-mark">✔ OK</span>{' '}
         {feedback.sent
           ? '書けた！ 見本と見比べてみよう'
           : feedback.reviewed

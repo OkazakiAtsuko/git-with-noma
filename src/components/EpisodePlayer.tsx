@@ -151,7 +151,11 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
   } else if (scene?.type === 'dialogue') {
     const line = scene.lines[state.lineIndex];
     stage = (
-      <DialogueWindow speaker={line.speaker === '地の文' ? null : line.speaker} onNext={next}>
+      <DialogueWindow
+        speaker={line.speaker === '地の文' ? null : line.speaker}
+        line={{ current: state.lineIndex + 1, total: scene.lines.length }}
+        onNext={next}
+      >
         {line.text}
       </DialogueWindow>
     );
@@ -255,6 +259,7 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
             key={`${work.id}-${state.commandStep}`}
             work={work}
             parts={commandParts(work, repo)}
+            branch={repo.head}
             feedback={state.feedback}
             step={state.commandStep}
             onSubmit={(tokens) => setState((s) => submitCommand(s, tokens))}
@@ -262,7 +267,7 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
         )}
         {state.feedback?.correct && (
           <button type="button" className="next-button" ref={(el) => el?.focus()} onClick={next}>
-            次へ ▶
+            次へ <kbd>Enter ↵</kbd>
           </button>
         )}
       </>
@@ -273,10 +278,13 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
     <div className="player">
       <header className="player-header">
         <h1>
-          {episode.id} {episode.title}
+          <span className="breadcrumb">
+            noma / ch{episode.id.split('-')[0]} / {episode.id}
+          </span>{' '}
+          {episode.title}
         </h1>
         <button type="button" onClick={onExit}>
-          一覧に戻る
+          <kbd>esc</kbd> 一覧に戻る
         </button>
       </header>
 
