@@ -3,6 +3,7 @@ import type { FreeTextMiniwork } from '../episodes';
 import type { Feedback } from '../player/playback';
 import { FeedbackBox } from './FeedbackBox';
 import { PullRequestDirection } from './PullRequestView';
+import { WorkActions } from './WorkActions';
 
 type Props = {
   work: FreeTextMiniwork;
@@ -69,12 +70,12 @@ export function FreeTextWork({ work, feedback, onSubmit }: Props) {
               </label>
             ))}
           </div>
-          <div className="command-actions">
+          <WorkActions>
             <button type="button" className="run-button" disabled={!filled} onClick={() => onSubmit(values)}>
               書けた
             </button>
             {!filled && <span className="sort-hint">全部の欄に書いてみよう</span>}
-          </div>
+          </WorkActions>
         </>
       )}
 

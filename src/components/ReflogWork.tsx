@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react';
 import type { ReflogMiniwork } from '../episodes';
 import type { Feedback } from '../player/playback';
 import type { ReflogEntry } from '../simulator';
 import { FeedbackBox } from './FeedbackBox';
+import { WorkActions } from './WorkActions';
 
 type Props = {
   work: ReflogMiniwork;
@@ -9,13 +11,15 @@ type Props = {
   reflog: ReflogEntry[];
   feedback: Feedback | null;
   onSelect: (line: number) => void;
+  /** 「ヒント」ボタン（ヒントがないときは null） */
+  hintButton?: ReactNode;
 };
 
 /**
  * reflog の行を選ぶ（5-7①）。行は git reflog の出力と同じ書き方。
  * 正解したら、行の横に説明（捨てたかったもの／必要だったもの）を出す
  */
-export function ReflogWork({ work, reflog, feedback, onSelect }: Props) {
+export function ReflogWork({ work, reflog, feedback, onSelect, hintButton }: Props) {
   const solved = feedback?.correct === true;
   return (
     <section className="miniwork" data-testid="miniwork" data-id={work.id}>
@@ -39,6 +43,7 @@ export function ReflogWork({ work, reflog, feedback, onSelect }: Props) {
           );
         })}
       </div>
+      <WorkActions hintButton={hintButton} />
       <FeedbackBox feedback={feedback} />
     </section>
   );

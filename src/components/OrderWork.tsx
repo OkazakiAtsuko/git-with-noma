@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import type { OrderMiniwork } from '../episodes';
 import type { Feedback } from '../player/playback';
 import { FeedbackBox } from './FeedbackBox';
+import { WorkActions } from './WorkActions';
 
 type Props = {
   work: OrderMiniwork;
@@ -9,13 +11,15 @@ type Props = {
   initialOrder: string[];
   feedback: Feedback | null;
   onSubmit: (order: string[]) => void;
+  /** 「ヒント」ボタン（ヒントがないときは null） */
+  hintButton?: ReactNode;
 };
 
 /**
  * 並べ替え（5-4）。カードの横の ↑ ↓ で1つずつ動かし、「確認」で答え合わせをする。
  * 問題が変わったら、親が key を変えて作り直す
  */
-export function OrderWork({ work, initialOrder, feedback, onSubmit }: Props) {
+export function OrderWork({ work, initialOrder, feedback, onSubmit, hintButton }: Props) {
   const [order, setOrder] = useState(initialOrder);
   const solved = feedback?.correct === true;
 
@@ -50,11 +54,11 @@ export function OrderWork({ work, initialOrder, feedback, onSubmit }: Props) {
           </li>
         ))}
       </ol>
-      <div className="command-actions">
+      <WorkActions hintButton={hintButton}>
         <button type="button" className="run-button" disabled={solved} onClick={() => onSubmit(order)}>
           確認
         </button>
-      </div>
+      </WorkActions>
       <FeedbackBox feedback={feedback} />
     </section>
   );

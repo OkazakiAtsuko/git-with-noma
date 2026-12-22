@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import type { DragEvent } from 'react';
+import type { DragEvent, ReactNode } from 'react';
 import type { SortMiniwork } from '../episodes';
 import type { Feedback } from '../player/playback';
 import { FeedbackBox } from './FeedbackBox';
+import { WorkActions } from './WorkActions';
 
 type Props = {
   work: SortMiniwork;
@@ -10,6 +11,8 @@ type Props = {
   onSubmit: (placements: (string | null)[]) => void;
   /** カードを押したとき、そのカードの target（レビューするプルリクエストの項目）を渡す（6-1） */
   onFocusCard?: (target: string) => void;
+  /** 「ヒント」ボタン（ヒントがないときは null） */
+  hintButton?: ReactNode;
 };
 
 /** 並びをばらばらにした、新しい配列（Fisher–Yates） */
@@ -27,7 +30,7 @@ function shuffled<T>(items: T[]): T[] {
  * 確認すると、カードごとに正解かどうかと解説が出る。正解のカードは動かせなくなり、違ったカードだけを入れ直す。
  * 問題が変わったら、親が key を変えて作り直す（入れたカードを戻すため）。
  */
-export function SortWork({ work, feedback, onSubmit, onFocusCard }: Props) {
+export function SortWork({ work, feedback, onSubmit, onFocusCard, hintButton }: Props) {
   // カードごとの、いま入れている枠（まだなら null）
   const [placements, setPlacements] = useState<(string | null)[]>(() => work.cards.map(() => null));
   // カードを見せる順（cards の何番目か）。shuffle なら、始めるたびにばらばらにする
@@ -130,7 +133,7 @@ export function SortWork({ work, feedback, onSubmit, onFocusCard }: Props) {
         ))}
       </div>
 
-      <div className="command-actions">
+      <WorkActions hintButton={hintButton}>
         <button
           type="button"
           className="run-button"
@@ -140,7 +143,7 @@ export function SortWork({ work, feedback, onSubmit, onFocusCard }: Props) {
           確認
         </button>
         {!allPlaced && <span className="sort-hint">カードをドラッグして、全部を枠に入れよう</span>}
-      </div>
+      </WorkActions>
 
       <FeedbackBox feedback={feedback} />
 

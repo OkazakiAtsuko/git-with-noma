@@ -197,6 +197,11 @@
       "id": "3-7-a",
       "type": "command",
       "prompt": "pullする前に、取り込み先の道に戻ろう",
+      "hints": [
+        "pullは、今いる道に変更を取り込みます。その前に道を移ります",
+        "`git switch` の後ろには、行きたい道の名前が入ります",
+        "GitHubで変更が進んだのは、どの道だったか思い出してみましょう"
+      ],
       "parts": ["git", "switch", "main", "feature/1-leave-request", "push", "pull"],
       "answer": ["git", "switch", "main"],
       "resetRepo": false,
@@ -211,6 +216,11 @@
       "id": "3-7-b",
       "type": "command",
       "prompt": "GitHubのmainの変更を、手元に持ってくる",
+      "hints": [
+        "送るのとは逆の、持ってくるコマンドを使います",
+        "`git pull` の後ろには、持ってくる場所の名前と、道の名前が入ります",
+        "名前の並べ方は、`git push` のときと同じです"
+      ],
       "parts": ["git", "pull", "push", "origin", "main", "feature/1-leave-request"],
       "answer": ["git", "pull", "origin", "main"],
       "resetRepo": false,

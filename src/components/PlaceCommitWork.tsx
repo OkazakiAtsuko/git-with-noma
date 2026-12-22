@@ -1,15 +1,19 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import type { PlaceCommitMiniwork } from '../episodes';
 import { layoutGraph } from '../player/graphLayout';
 import type { Feedback } from '../player/playback';
 import type { RepoState } from '../simulator';
 import { FeedbackBox } from './FeedbackBox';
+import { WorkActions } from './WorkActions';
 
 type Props = {
   work: PlaceCommitMiniwork;
   repo: RepoState;
   feedback: Feedback | null;
   onPlace: (target: string) => void;
+  /** 「ヒント」ボタン（ヒントがないときは null） */
+  hintButton?: ReactNode;
 };
 
 const X0 = 24;
@@ -60,7 +64,7 @@ const curve = (a: Point, b: Point) =>
  * グラフ操作。宙に浮いたコミットを、道の先の枠にドラッグして置く。
  * 違う道に置くとヒントが出て、コミットは宙に戻る。
  */
-export function PlaceCommitWork({ work, repo, feedback, onPlace }: Props) {
+export function PlaceCommitWork({ work, repo, feedback, onPlace, hintButton }: Props) {
   // 置くと道が進むので、問題を始めたときのグラフのまま見せる（進んだグラフは右のパネルに出る）
   const [{ nodes, edges, zones, width, height }] = useState(() => layout(repo, work.targets));
   const [dragging, setDragging] = useState(false);
@@ -136,6 +140,7 @@ export function PlaceCommitWork({ work, repo, feedback, onPlace }: Props) {
         </div>
       </div>
       {!solved && <div className="sort-hint">浮いているコミットをドラッグして、道の先の枠に置こう</div>}
+      <WorkActions hintButton={hintButton} />
 
       <FeedbackBox feedback={feedback} />
     </section>

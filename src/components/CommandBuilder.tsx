@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import type { CommandMiniwork } from '../episodes';
 import type { Feedback } from '../player/playback';
 import { FeedbackBox } from './FeedbackBox';
+import { WorkActions } from './WorkActions';
 
 type Props = {
   work: CommandMiniwork;
@@ -13,6 +15,8 @@ type Props = {
   /** 2つ組み立てる問題（then があるもの）で、いま何番目か（0か1） */
   step?: number;
   onSubmit: (tokens: string[]) => void;
+  /** 「ヒント」ボタン（ヒントがないときは null） */
+  hintButton?: ReactNode;
 };
 
 /**
@@ -20,7 +24,7 @@ type Props = {
  * 並べたカードをクリックすると外れる。「実行」で確定する。
  * 問題が変わったら、親が key を変えて作り直す（並べたカードを消すため）。2つ組み立てる問題の2つ目も、作り直す。
  */
-export function CommandBuilder({ work, parts: initialParts, branch, feedback, step = 0, onSubmit }: Props) {
+export function CommandBuilder({ work, parts: initialParts, branch, feedback, step = 0, onSubmit, hintButton }: Props) {
   // 問題を始めたときのカード。正解して道の名前が変わっても、並べたカードはそのまま見せる
   const [parts] = useState(initialParts);
   // 正解して道を移っても、組み立てたときのプロンプトのまま見せる
@@ -69,7 +73,7 @@ export function CommandBuilder({ work, parts: initialParts, branch, feedback, st
         ))}
       </div>
 
-      <div className="command-actions">
+      <WorkActions hintButton={hintButton}>
         <button type="button" disabled={solved || chosen.length === 0} onClick={() => setChosen([])}>
           クリア
         </button>
@@ -81,7 +85,7 @@ export function CommandBuilder({ work, parts: initialParts, branch, feedback, st
         >
           実行
         </button>
-      </div>
+      </WorkActions>
 
       <FeedbackBox feedback={feedback} />
     </section>

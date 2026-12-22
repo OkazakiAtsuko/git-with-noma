@@ -165,11 +165,16 @@
     }
   ],
   "miniworks": [
-    { "id": "5-1-a", "type": "choice", "prompt": "履歴の横には、各コミット時点での打刻画面の確認結果がある。画面が白くなった最初のコミットはどれ？", "options": ["d84a6f3", "5e2b790", "a3f9c21", "7c1e5d8"], "answer": "a3f9c21", "explanation": "×が最初に出たのはa3f9c21。7c1e5d8も×だが、これは、壊れたコミットを取り込んだだけのmerge。原因は、取り込まれた側にある", "shuffle": true },
+    { "id": "5-1-a", "type": "choice", "prompt": "履歴の横には、各コミット時点での打刻画面の確認結果がある。画面が白くなった最初のコミットはどれ？", "hints": ["グラフの点の横にある確認結果を、古いほうから順に見ていきます", "○から×に変わった、最初のところを探してみましょう"], "options": ["d84a6f3", "5e2b790", "a3f9c21", "7c1e5d8"], "answer": "a3f9c21", "explanation": "×が最初に出たのはa3f9c21。7c1e5d8も×だが、これは、壊れたコミットを取り込んだだけのmerge。原因は、取り込まれた側にある", "shuffle": true },
     {
       "id": "5-1-b",
       "type": "command",
       "prompt": "まず、直すための道を切る。次に、a3f9c21を取り消す。コマンドを順番に組み立てよう",
+      "hints": [
+        "先に直すための道を切って、その上で変更を取り消します",
+        "道を切るのは `git switch -c`、取り消すのは `git revert` です",
+        "`git revert` の後ろには、原因になったコミットのIDが入ります"
+      ],
       "parts": ["git", "switch", "-c", "hotfix/white-screen", "revert", "a3f9c21", "reset", "7c1e5d8", "main"],
       "answer": ["git", "switch", "-c", "hotfix/white-screen"],
       "then": ["git", "revert", "a3f9c21"],

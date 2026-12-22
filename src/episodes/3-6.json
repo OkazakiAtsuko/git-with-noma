@@ -240,6 +240,11 @@
       "id": "3-6-a",
       "type": "placeCommit",
       "prompt": "直したコミットを、正しい道の先に置こう",
+      "hints": [
+        "プルリクエストは、道にくっついています",
+        "どのプルリクエストに反映したい直しなのかを、考えてみましょう",
+        "日付の入力欄は、どのIssueの画面にあったか思い出してみましょう"
+      ],
       "commit": {
         "message": "日付の入力欄にラベルを追加する",
         "edit": {
@@ -258,6 +263,11 @@
       "id": "3-6-b",
       "type": "command",
       "prompt": "直した休暇申請の道を、GitHubに送ろう",
+      "hints": [
+        "手元だけで進んだ分を、GitHubへ送ります",
+        "`git push` の後ろには、送り先の名前と、送る道の名前が入ります",
+        "さっき、コミットを置いた道の名前を選びます"
+      ],
       "parts": ["git", "push", "origin", "feature/1-leave-request", "main", "pull", "commit"],
       "answer": ["git", "push", "origin", "feature/1-leave-request"],
       "resetRepo": false,

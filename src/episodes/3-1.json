@@ -156,6 +156,11 @@
       "id": "3-1-a",
       "type": "sort",
       "prompt": "機能のカードを、gitとGitHubに仕分けよう",
+      "hints": [
+        "gitは道具、GitHubはみんなで見る場所、と分けて考えてみましょう",
+        "パソコンの中だけでできることは、gitの機能です",
+        "ネット上で、みんなに見てもらうための機能は、GitHubのほうです"
+      ],
       "bins": ["git", "GitHub"],
       "shuffle": true,
       "cards": [

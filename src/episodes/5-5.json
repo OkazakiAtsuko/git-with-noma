@@ -148,6 +148,11 @@
       "id": "5-5-a",
       "type": "command",
       "prompt": "直前のコミットメッセージ「打刻ボタンの色をを変える（Issue #4）」を、「打刻ボタンの色を変える（Issue #4）」に直す。コマンドを組み立てよう",
+      "hints": [
+        "直前のコミットを、封をし直すコマンドを使います",
+        "`git commit` に、『直す』の目印の `--amend` を付けます",
+        "`-m` を置いて、その後ろに、直したあとのメッセージを置きます"
+      ],
       "parts": ["git", "commit", "--amend", "-m", "\"打刻ボタンの色を変える（Issue #4）\"", "revert", "9b4e1c7"],
       "answer": ["git", "commit", "--amend", "-m", "\"打刻ボタンの色を変える（Issue #4）\""],
       "resetRepo": false,
@@ -162,6 +167,11 @@
       "id": "5-5-b",
       "type": "command",
       "prompt": "コミットしていない src/App.css の変更を、元に戻す（破棄する）。まず、何が変わっているかを確かめ、そのあとで破棄する。コマンドを組み立てよう",
+      "hints": [
+        "変更の中身を見て確かめてから、元に戻す、という順番です",
+        "中身を見るのは `git diff`、元に戻すのは `git restore` です",
+        "どちらも、後ろには戻したいファイルの名前が入ります"
+      ],
       "parts": ["git", "diff", "restore", "src/App.css", ".", "reset", "--hard"],
       "answer": ["git", "diff", "src/App.css"],
       "then": ["git", "restore", "src/App.css"],

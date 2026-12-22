@@ -154,7 +154,13 @@ export type WrongHint = {
   message: string;
 };
 
-export type CommandMiniwork = {
+/**
+ * 「ヒント」ボタンで出すヒント（1〜3件、段階の順。1件60字以内）。書かなければ、ボタンを出さない。
+ * `…` で囲んだ部分は、等幅のチップで出す。まちがえたときに出る onWrong・wrongHints などとは別のもの
+ */
+export type Hints = { hints?: string[] };
+
+export type CommandMiniwork = Hints & {
   id: string;
   type: 'command';
   prompt: string;
@@ -178,7 +184,7 @@ export type CommandMiniwork = {
   expectError?: boolean;
 };
 
-export type ChoiceMiniwork = {
+export type ChoiceMiniwork = Hints & {
   id: string;
   type: 'choice';
   prompt: string;
@@ -210,7 +216,7 @@ export type ConflictOption = { choice: ConflictChoice; label: string; hint?: str
  * github（4-4）：プルリクエストの衝突。記号は道の名前で、プルリクエストの道が上、入れ先が下。
  * 「Mark as resolved」のあと「Commit merge」で、プルリクエストの道に合体のコミット（commitId）を足す
  */
-export type ConflictMiniwork = {
+export type ConflictMiniwork = Hints & {
   id: string;
   type: 'conflict';
   prompt: string;
@@ -243,7 +249,7 @@ export type SortCard = {
 };
 
 /** 仕分け：カードをドラッグして枠に入れ、「確認」で全部まとめて答え合わせをする。解説はカードごとに出す */
-export type SortMiniwork = {
+export type SortMiniwork = Hints & {
   id: string;
   type: 'sort';
   prompt: string;
@@ -275,7 +281,7 @@ export type SortMiniwork = {
 export type OrderHint = { card: string; position?: number; before?: string; message: string };
 
 /** 並べ替え（5-4）：カードを正しい順に並べて「確認」。最初の並びは、始めるたびにばらばらにする */
-export type OrderMiniwork = {
+export type OrderMiniwork = Hints & {
   id: string;
   type: 'order';
   prompt: string;
@@ -290,7 +296,7 @@ export type OrderMiniwork = {
  * 正解すると、選んだ行のコミットを、グラフに点線の丸で出す（たどれないとき）。
  * notes は、正解したあとに行の横に出す説明（捨てたかったもの／必要だったもの）
  */
-export type ReflogMiniwork = {
+export type ReflogMiniwork = Hints & {
   id: string;
   type: 'reflog';
   prompt: string;
@@ -314,7 +320,7 @@ export type FreeTextMiniwork = {
 };
 
 /** グラフ操作：宙に浮いたコミットを、道の先にドラッグして置く。正解なら、いまいる道（answer と同じ）に載る */
-export type PlaceCommitMiniwork = {
+export type PlaceCommitMiniwork = Hints & {
   id: string;
   type: 'placeCommit';
   prompt: string;
