@@ -1,4 +1,7 @@
 import type { ReactNode, RefObject } from 'react';
+import { DEFAULT_FONT_SCALE } from '../player/fontScale';
+import type { FontScale } from '../player/fontScale';
+import { FontSizeControl } from './FontSizeControl';
 import { SpeakerTag } from './SpeakerTag';
 
 type Props = {
@@ -14,6 +17,9 @@ type Props = {
   onOpenLog?: () => void;
   /** 「次へ」が押せない場面でバックログを閉じたときに、フォーカスを戻すため */
   logButtonRef?: RefObject<HTMLButtonElement | null>;
+  fontScale?: FontScale;
+  /** 省略すると、文字サイズのボタンを出さない（dev 用の確認ページ） */
+  onFontScaleChange?: (value: FontScale) => void;
 };
 
 /** 台詞ウィンドウ。キャラ画像は使わず、名前だけを出す。「次へ」は Enter でも押せる（フォーカスを置く） */
@@ -25,6 +31,8 @@ export function DialogueWindow({
   disabled = false,
   onOpenLog,
   logButtonRef,
+  fontScale = DEFAULT_FONT_SCALE,
+  onFontScaleChange,
 }: Props) {
   return (
     <div className="dialogue" onClick={disabled ? undefined : onNext}>
@@ -35,20 +43,22 @@ export function DialogueWindow({
             line {line.current}/{line.total}
           </div>
         )}
-        {onOpenLog && (
-          <button
-            type="button"
-            className="log-button"
-            ref={logButtonRef}
-            aria-haspopup="dialog"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenLog();
-            }}
-          >
-            ログ <kbd>L</kbd>
-          </button>
-        )}
+        <div className="dialogue-tools">
+          {onOpenLog && (
+            <button
+              type="button"
+              ref={logButtonRef}
+              aria-haspopup="dialog"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenLog();
+              }}
+            >
+              ログ <kbd>L</kbd>
+            </button>
+          )}
+          {onFontScaleChange && <FontSizeControl value={fontScale} onChange={onFontScaleChange} />}
+        </div>
       </div>
       <div className="dialogue-text">{children}</div>
       <button

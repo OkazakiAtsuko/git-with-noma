@@ -2,7 +2,7 @@ import { layoutGraph } from '../player/graphLayout';
 import { createSession, log } from '../simulator';
 import type { RepoState } from '../simulator';
 
-const LINE_H = 20; // ログの1行の高さ（.history-log の line-height と同じ）
+const LINE_H = 20; // ログの1行の高さ（.history-log の line-height と同じ。どちらも文字サイズに合わせて伸び縮みする）
 const ROW = LINE_H * 6; // ログの1件（commit・Author・Date・空行・メモ・空行）の高さ
 const LANE_W = 24;
 const X0 = 14;
@@ -19,26 +19,29 @@ export function HistoryView({ repo }: { repo: RepoState }) {
 
   return (
     <div className="history" data-testid="history">
-      <svg width="100%" height={(newest + 1) * ROW} role="img" aria-label="履歴のグラフ">
-        {edges.map(({ from, to }) => {
-          const a = pos.get(from)!;
-          const b = pos.get(to)!;
-          return <path key={`${from}-${to}`} d={`M ${a.x} ${a.y} L ${b.x} ${b.y}`} className="graph-edge" />;
-        })}
-        {nodes.map((node) => {
-          const { x, y } = pos.get(node.id)!;
-          return (
-            <g key={node.id} data-testid="history-node">
-              <circle cx={x} cy={y} r={8} className="graph-dot" />
-              <text x={textX} y={y + 5} className="graph-label">
-                {node.id}
-              </text>
-              <text x={textX} y={y + 24} className="history-message">
-                {node.message}
-              </text>
-            </g>
-          );
-        })}
+      <svg width="100%" style={{ height: `${((newest + 1) * ROW) / 16}em` }} role="img" aria-label="履歴のグラフ">
+        {/* 中の座標の16を 1em（.history の font-size）にして、点と文字を同じ比で拡大する */}
+        <svg width="1em" height="1em" viewBox="0 0 16 16" overflow="visible">
+          {edges.map(({ from, to }) => {
+            const a = pos.get(from)!;
+            const b = pos.get(to)!;
+            return <path key={`${from}-${to}`} d={`M ${a.x} ${a.y} L ${b.x} ${b.y}`} className="graph-edge" />;
+          })}
+          {nodes.map((node) => {
+            const { x, y } = pos.get(node.id)!;
+            return (
+              <g key={node.id} data-testid="history-node">
+                <circle cx={x} cy={y} r={8} className="graph-dot" />
+                <text x={textX} y={y + 5} className="graph-label">
+                  {node.id}
+                </text>
+                <text x={textX} y={y + 24} className="history-message">
+                  {node.message}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
       </svg>
       <pre className="history-log">{log(createSession(repo)).output}</pre>
     </div>

@@ -112,7 +112,7 @@ export function PlaceCommitWork({ work, repo, feedback, onPlace }: Props) {
               role="group"
               aria-label={`${z.target}の先`}
               className={`place-zone${dragging && over === z.target ? ' is-over' : ''}`}
-              style={{ left: z.x, top: z.y - ZONE_H / 2, width: ZONE_W, height: ZONE_H }}
+              style={{ left: z.x, top: z.y, width: ZONE_W, minHeight: ZONE_H }}
               onDragOver={(e) => {
                 if (!dragging) return;
                 e.preventDefault(); // これがないと drop できない

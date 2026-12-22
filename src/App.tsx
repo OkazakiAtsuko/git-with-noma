@@ -1,8 +1,10 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import { CastDemo } from './components/CastDemo';
 import { EpisodeList } from './components/EpisodeList';
 import { EpisodePlayer } from './components/EpisodePlayer';
 import { episodes } from './episodes';
+import { loadFontScale, rootFontSize, saveFontScale } from './player/fontScale';
+import type { FontScale } from './player/fontScale';
 import { loadLastCleared, saveCleared } from './player/progress';
 
 const order = episodes.map((e) => e.id);
@@ -19,6 +21,17 @@ export default function App() {
 function Game() {
   const [playing, setPlaying] = useState<string | null>(null);
   const [lastCleared, setLastCleared] = useState(() => loadLastCleared(order));
+  const [fontScale, setFontScale] = useState(loadFontScale);
+
+  // 文字サイズは CSS で rem にしてあるので、<html> の font-size を変えると画面全体に効く
+  useLayoutEffect(() => {
+    document.documentElement.style.fontSize = rootFontSize(fontScale);
+  }, [fontScale]);
+
+  const onFontScaleChange = useCallback((next: FontScale) => {
+    setFontScale(next);
+    saveFontScale(next);
+  }, []);
 
   const onCleared = useCallback((id: string) => setLastCleared(saveCleared(id, order)), []);
 
@@ -35,6 +48,8 @@ function Game() {
       onCleared={onCleared}
       onExit={() => setPlaying(null)}
       onNext={setPlaying}
+      fontScale={fontScale}
+      onFontScaleChange={onFontScaleChange}
     />
   );
 }

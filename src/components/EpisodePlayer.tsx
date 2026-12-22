@@ -23,6 +23,8 @@ import {
 } from '../player/playback';
 import { buildBacklog } from '../player/backlog';
 import { castAt, speakerSlot } from '../player/cast';
+import { DEFAULT_FONT_SCALE } from '../player/fontScale';
+import type { FontScale } from '../player/fontScale';
 import { isAncestor } from '../simulator';
 import { BacklogPanel } from './BacklogPanel';
 import { CastStage } from './CastStage';
@@ -54,6 +56,9 @@ type Props = {
   onCleared: (id: string) => void;
   onExit: () => void;
   onNext: (id: string) => void;
+  fontScale?: FontScale;
+  /** 省略すると、文字サイズのボタンを出さない */
+  onFontScaleChange?: (value: FontScale) => void;
 };
 
 const PANEL_LABEL: Record<Panel, string> = {
@@ -69,7 +74,15 @@ const PANEL_LABEL: Record<Panel, string> = {
 };
 
 /** 話データの scenes を順に再生する画面 */
-export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext }: Props) {
+export function EpisodePlayer({
+  episode,
+  nextEpisode,
+  onCleared,
+  onExit,
+  onNext,
+  fontScale = DEFAULT_FONT_SCALE,
+  onFontScaleChange,
+}: Props) {
   const [state, setState] = useState(() => startEpisode(episode));
   // 仕分けのカードを押して目立たせている、レビューするプルリクエストの項目（6-1）
   const [reviewFocus, setReviewFocus] = useState<string | null>(null);
@@ -85,12 +98,12 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
   const shows = (panel: Panel) => state.panels.includes(panel);
   const panelClass = (panel: Panel) => `panel${focus === panel ? ' is-focused' : ''}`;
 
-  // コミットが増えたとき・グラフが途中から出たときは、新しい点（右端）が見えるようにする
+  // コミットが増えたとき・グラフが途中から出たとき・文字サイズでグラフの幅が変わったときは、新しい点（右端）が見えるようにする
   const graphShown = shows('graph');
   const graphScroll = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (graphScroll.current) graphScroll.current.scrollLeft = graphScroll.current.scrollWidth;
-  }, [commitCount, graphShown]);
+  }, [commitCount, graphShown, fontScale]);
 
   // show で注目させるパネルが画面の外にあれば、見える位置まで動かす。ミニワークに入ったら上に戻す
   const panels = useRef<HTMLElement>(null);
@@ -138,7 +151,13 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
   const next = () => {
     if (!logOpen) setState((s) => advance(s));
   };
-  const windowProps = { onNext: next, onOpenLog: () => setLogOpen(true), logButtonRef: logButton };
+  const windowProps = {
+    onNext: next,
+    onOpenLog: () => setLogOpen(true),
+    logButtonRef: logButton,
+    fontScale,
+    onFontScaleChange,
+  };
 
   let stage;
   if (state.done) {
