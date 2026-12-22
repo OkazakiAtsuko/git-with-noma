@@ -1,6 +1,12 @@
 {
   "id": "5-5",
   "title": "コミットの修正と、変更の破棄",
+  "topics": [
+    { "kind": "git", "name": "git commit --amend -m", "note": "直前のコミットのメモを直す" },
+    { "kind": "git", "name": "git status", "note": "何が変わっているか確かめる" },
+    { "kind": "git", "name": "git diff", "note": "捨てる前に変更の中身を見る" },
+    { "kind": "git", "name": "git restore", "note": "変更を捨てて、元に戻す" }
+  ],
   "initialRepo": {
     "workingTree": {
       "src/App.tsx": "export function App() {\n  return <button className=\"clock-button\">出勤する</button>;\n}",

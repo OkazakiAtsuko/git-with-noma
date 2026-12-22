@@ -1,6 +1,10 @@
 {
   "id": "1-4",
   "title": "状態と差分を確認してみよう！",
+  "topics": [
+    { "kind": "git", "name": "git status", "note": "今の状態を確かめる" },
+    { "kind": "git", "name": "git diff", "note": "変更の中身を見る" }
+  ],
   "initialRepo": {
     "workingTree": {
       "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",

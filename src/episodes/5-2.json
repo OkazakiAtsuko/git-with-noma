@@ -1,6 +1,9 @@
 {
   "id": "5-2",
   "title": "なぜ壊れたのか、確かめる仕組み",
+  "topics": [
+    { "kind": "github", "name": "Pull Request", "note": "確認した画面を書き、チェックする" }
+  ],
   "initialRepo": {
     "workingTree": {
       "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",

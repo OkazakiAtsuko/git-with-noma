@@ -1,6 +1,9 @@
 {
   "id": "4-5",
   "title": "話し合いで解決できそう？",
+  "topics": [
+    { "kind": "github", "name": "Pull Request", "note": "話し合って決めたことを書き残す" }
+  ],
   "initialRepo": {
     "workingTree": {
       "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",

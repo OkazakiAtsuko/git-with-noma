@@ -1,6 +1,9 @@
 {
   "id": "5-6",
   "title": "強制pushの危険性",
+  "topics": [
+    { "kind": "git", "name": "git push --force", "note": "GitHubの履歴を手元で上書きする" }
+  ],
   "initialRepo": {
     "workingTree": {
       "src/App.tsx": "export function App() {\n  return <button className=\"clock-button\">出勤する</button>;\n}",

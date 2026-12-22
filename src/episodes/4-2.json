@@ -1,6 +1,11 @@
 {
   "id": "4-2",
   "title": "衝突してしまったソースコード",
+  "topics": [
+    { "kind": "git", "name": "git add", "note": "衝突を解決した印を付ける" },
+    { "kind": "git", "name": "git commit", "note": "解決を記録して合体を終える" },
+    { "kind": "git", "name": "git merge --abort", "note": "合体をやめて、前の状態に戻す" }
+  ],
   "initialRepo": {
     "workingTree": {
       "休暇申請画面": "<<<<<<< HEAD\n<form style=\"max-width: 480px\">\n=======\n<form style=\"max-width: 100%\">\n>>>>>>> feature/2-smartphone-layout\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",

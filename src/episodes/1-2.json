@@ -1,6 +1,9 @@
 {
   "id": "1-2",
   "title": "リポジトリとは？",
+  "topics": [
+    { "kind": "git", "name": "git init", "note": "フォルダをリポジトリにする" }
+  ],
   "initialRepo": {
     "workingTree": {},
     "staged": {},

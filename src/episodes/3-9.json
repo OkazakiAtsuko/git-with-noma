@@ -1,6 +1,9 @@
 {
   "id": "3-9",
   "title": "すでにあるプロジェクトに参加する場合はどうすればいいの？",
+  "topics": [
+    { "kind": "git", "name": "git clone", "note": "GitHubから履歴ごと手元に持ってくる" }
+  ],
   "initialRepo": {
     "workingTree": {
       "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",

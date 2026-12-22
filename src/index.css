@@ -60,6 +60,9 @@ kbd {
   list-style: none;
   padding: 0;
 }
+.episode-list .topics-popup ul {
+  margin: 0;
+}
 .episode-button {
   display: flex;
   gap: 16px;
@@ -81,6 +84,48 @@ kbd {
 }
 .episode-title {
   flex: 1;
+}
+/* 行のそばに出す、その話のコマンドと機能。位置と、行の下に出すときの幅は TopicsPopup.tsx で決める。
+   下に重なった行のホバーとクリックを邪魔しないように、マウスには反応させない */
+.topics-popup {
+  position: fixed;
+  z-index: 1;
+  width: 20rem;
+  padding: 12px 16px;
+  pointer-events: none;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+}
+.topics-heading {
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.episode-list .topics-popup li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin-top: 6px;
+  font-size: 0.875rem;
+}
+.topic-kind {
+  flex-shrink: 0;
+  min-width: 3.75rem;
+  padding: 0 6px;
+  font-size: 0.75rem;
+  text-align: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+}
+.topic-name {
+  padding: 1px 8px;
+  background: var(--panel-sub);
+  border-radius: 6px;
+}
+.topic-note {
+  color: var(--text-muted);
 }
 .badge {
   flex-shrink: 0;

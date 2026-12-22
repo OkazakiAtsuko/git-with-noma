@@ -1,6 +1,9 @@
 {
   "id": "2-3",
   "title": "Issueってなんだい？",
+  "topics": [
+    { "kind": "github", "name": "Issue", "note": "やることを書いて共有するカード" }
+  ],
   "initialRepo": {
     "workingTree": {},
     "staged": {},

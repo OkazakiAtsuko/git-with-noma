@@ -357,9 +357,20 @@ export type ReviewPullRequest = {
   files: ReviewFile[];
 };
 
+/** その話で教える、またはミニワークで使う、git のコマンドか GitHub の機能。話の一覧のポップアップに出す */
+export type Topic = {
+  kind: 'git' | 'github';
+  /** オプションまで含めた書き方か、GitHub の画面で使う名前（例：git commit -m、Pull Request） */
+  name: string;
+  /** 初心者向けの一言説明（20字以内） */
+  note: string;
+};
+
 export type Episode = {
   id: string;
   title: string;
+  /** 出てくる順に6件まで。ない話も、省略せずに空の配列を書く */
+  topics: Topic[];
   initialRepo: RepoState;
   /** 話の途中で event の repo で切り替える、ほかのリポジトリ（1-6のチームのリポジトリ、2-4と2-5の「もしも」）。名前 → 状態 */
   repos?: Record<string, RepoState>;

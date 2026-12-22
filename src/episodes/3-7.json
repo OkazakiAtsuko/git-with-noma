@@ -1,6 +1,10 @@
 {
   "id": "3-7",
   "title": "pullでソースコードを手元に",
+  "topics": [
+    { "kind": "git", "name": "git switch", "note": "別のブランチに移る" },
+    { "kind": "git", "name": "git pull origin", "note": "GitHubの変更を手元に取り込む" }
+  ],
   "initialRepo": {
     "workingTree": {
       "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",

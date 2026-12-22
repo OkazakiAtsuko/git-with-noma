@@ -262,6 +262,17 @@ function checkPanels(v: unknown, at: string, errors: Errors) {
   }
 }
 
+function checkTopics(v: unknown, at: string, errors: Errors) {
+  if (!Array.isArray(v)) return void errors.push(`${at}: 配列ではありません（ない話は [] と書く）`);
+  v.forEach((topic, i) => {
+    const tat = `${at}[${i}]`;
+    if (!isObject(topic)) return void errors.push(`${tat}: オブジェクトではありません`);
+    checkKeys(topic, ['kind', 'name', 'note'], tat, errors);
+    if (topic.kind !== 'git' && topic.kind !== 'github') errors.push(`${tat}.kind: git / github のどちらでもありません`);
+    checkStrings(topic, ['name', 'note'], tat, errors);
+  });
+}
+
 function checkFolders(v: unknown, at: string, errors: Errors) {
   if (!Array.isArray(v)) return void errors.push(`${at}: 配列ではありません`);
   v.forEach((folder, i) => {
@@ -659,12 +670,13 @@ export function parseEpisode(json: unknown, name = 'episode'): Episode {
 
   checkKeys(
     json,
-    ['id', 'title', 'initialRepo', 'repos', 'commitIds', 'panels', 'hideBranchNames', 'showCommitIds', 'review', 'scenes', 'miniworks'],
+    ['id', 'title', 'topics', 'initialRepo', 'repos', 'commitIds', 'panels', 'hideBranchNames', 'showCommitIds', 'review', 'scenes', 'miniworks'],
     name,
     errors,
   );
   if (!isString(json.id)) errors.push(`${name}.id: 文字列ではありません`);
   if (!isString(json.title)) errors.push(`${name}.title: 文字列ではありません`);
+  checkTopics(json.topics, `${name}.topics`, errors);
   checkRepo(json.initialRepo, `${name}.initialRepo`, errors);
   if (json.repos !== undefined && !isObject(json.repos)) errors.push(`${name}.repos: オブジェクトではありません`);
   const repos = isObject(json.repos) ? json.repos : {};

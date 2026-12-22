@@ -1,6 +1,9 @@
 {
   "id": "3-8",
   "title": "mainへ直接pushしちゃった！？",
+  "topics": [
+    { "kind": "git", "name": "git push origin main", "note": "確認前の変更をmainに送る失敗例" }
+  ],
   "initialRepo": {
     "workingTree": {
       "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",

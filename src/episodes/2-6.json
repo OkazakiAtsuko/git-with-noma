@@ -1,6 +1,13 @@
 {
   "id": "2-6",
   "title": "ブランチのあれこれ",
+  "topics": [
+    { "kind": "git", "name": "git branch", "note": "ブランチの一覧を見る" },
+    { "kind": "git", "name": "git branch -d", "note": "いらないブランチを消す" },
+    { "kind": "git", "name": "git switch", "note": "別のブランチに移る" },
+    { "kind": "git", "name": "git stash", "note": "途中の変更を一時的に預ける" },
+    { "kind": "git", "name": "git stash pop", "note": "預けた変更を取り出す" }
+  ],
   "initialRepo": {
     "workingTree": {
       "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",

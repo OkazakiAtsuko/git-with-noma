@@ -901,7 +901,7 @@ it('話の一覧から全話を順に最後まで遊べて、進み具合が保�
   expect(JSON.parse(localStorage.getItem('git-with-noma:progress')!)).toEqual({ lastCleared: '6-1' });
   // 台詞・show などの場面ごとに、立ち絵を確かめた
   expect(castChecks).toBeGreaterThan(100);
-});
+}, 20_000); // 37話を1件で通すので、既定の5秒では足りない
 
 it('話し手が cast にいないときは、立たせずに台詞だけ出し、コンソールに警告する', () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
