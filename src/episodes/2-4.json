@@ -1,6 +1,9 @@
 {
   "id": "2-4",
   "title": "ブランチ命名の使命",
+  "topics": [
+    { "kind": "git", "name": "git branch -m", "note": "ブランチの名前を変える" }
+  ],
   "initialRepo": {
     "workingTree": {
       "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",

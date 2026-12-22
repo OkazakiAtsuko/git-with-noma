@@ -1,6 +1,11 @@
 {
   "id": "3-6",
   "title": "レビューを直したらどうなるの？",
+  "topics": [
+    { "kind": "github", "name": "Pull Request", "note": "pushすると自動で最新になる" },
+    { "kind": "git", "name": "git push origin", "note": "ブランチをGitHubに送る" },
+    { "kind": "github", "name": "Merge pull request", "note": "確認が通った変更をmainに入れる" }
+  ],
   "initialRepo": {
     "workingTree": {
       "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",

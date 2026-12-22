@@ -1,6 +1,13 @@
 {
   "id": "5-7",
   "title": "あれ、コミットが消えた！",
+  "topics": [
+    { "kind": "git", "name": "git reset --hard", "note": "コミットも変更も捨てて前に戻す" },
+    { "kind": "git", "name": "git reflog", "note": "自分がいた場所の記録を見る" },
+    { "kind": "git", "name": "git switch -c", "note": "ブランチを作って、そのまま移る" },
+    { "kind": "git", "name": "git switch", "note": "別のブランチに移る" },
+    { "kind": "git", "name": "git merge", "note": "別のブランチを今の場所に合体する" }
+  ],
   "initialRepo": {
     "workingTree": {
       "src/App.tsx": "export function App() {\n  return <button className=\"clock-button\">出勤する</button>;\n}",

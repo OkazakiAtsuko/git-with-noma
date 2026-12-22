@@ -1,6 +1,10 @@
 {
   "id": "5-1",
   "title": "機能が壊れた！どうしよう？",
+  "topics": [
+    { "kind": "git", "name": "git revert", "note": "取り消しのコミットを新しく足す" },
+    { "kind": "git", "name": "git switch -c", "note": "ブランチを作って、そのまま移る" }
+  ],
   "initialRepo": {
     "workingTree": {
       "打刻画面": "<div class=\"large blue\">\n    <SmartphoneParts />\n    <button>出勤する</button>\n    <button>退勤する</button>\n    <p class=\"time\">退勤した時刻 18:02</p>\n</div>",

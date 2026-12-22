@@ -1,6 +1,10 @@
 {
   "id": "3-1",
   "title": "GitHubの登場！gitとの違いは？",
+  "topics": [
+    { "kind": "github", "name": "Issue", "note": "やることを書いて共有するカード" },
+    { "kind": "github", "name": "Pull Request", "note": "変更を見てもらうための依頼" }
+  ],
   "initialRepo": {
     "workingTree": {
       "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",

@@ -1,6 +1,11 @@
 {
   "id": "4-4",
   "title": "プルリクエストで衝突！？",
+  "topics": [
+    { "kind": "github", "name": "Resolve conflicts", "note": "GitHubの画面で衝突を解決する" },
+    { "kind": "github", "name": "Mark as resolved", "note": "ファイルに解決済みの印を付ける" },
+    { "kind": "github", "name": "Commit merge", "note": "解決した内容を記録する" }
+  ],
   "initialRepo": {
     "workingTree": {
       "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",

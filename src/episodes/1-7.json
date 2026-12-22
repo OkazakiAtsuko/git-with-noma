@@ -1,6 +1,7 @@
 {
   "id": "1-7",
   "title": "コミットメッセージ",
+  "topics": [],
   "initialRepo": {
     "workingTree": {},
     "staged": {},

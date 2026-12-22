@@ -1,6 +1,7 @@
 {
   "id": "5-4",
   "title": "秘密情報を上げてしまった！",
+  "topics": [],
   "initialRepo": {
     "workingTree": {
       "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",

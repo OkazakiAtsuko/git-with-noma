@@ -1,6 +1,9 @@
 {
   "id": "6-1",
   "title": "野間たちと一緒に開発してみよう！",
+  "topics": [
+    { "kind": "github", "name": "Review", "note": "変更を読んで、OKか指摘か決める" }
+  ],
   "initialRepo": {
     "workingTree": {},
     "staged": {},

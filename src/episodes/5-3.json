@@ -1,6 +1,10 @@
 {
   "id": "5-3",
   "title": "これはpushしたくない！という話",
+  "topics": [
+    { "kind": "git", "name": ".gitignore", "note": "記録しないファイルを書いておく" },
+    { "kind": "git", "name": "git status", "note": "準備に載せたものを確かめる" }
+  ],
   "initialRepo": {
     "workingTree": {
       "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",

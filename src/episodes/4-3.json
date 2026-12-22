@@ -1,6 +1,10 @@
 {
   "id": "4-3",
   "title": "mergeとrebaseの違いは？",
+  "topics": [
+    { "kind": "git", "name": "git merge", "note": "2つの道を合体のコミットでつなぐ" },
+    { "kind": "git", "name": "git rebase", "note": "道の付け根を最新の先に付け替える" }
+  ],
   "initialRepo": {
     "workingTree": {
       "休暇申請画面": "<form style=\"max-width: 100%\">\n  <h1>休暇申請</h1>\n  <label>休む日 <input type=\"date\"></label>\n  <input name=\"reason\" required>\n</form>",

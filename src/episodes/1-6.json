@@ -1,6 +1,9 @@
 {
   "id": "1-6",
   "title": "履歴を見てみよう！",
+  "topics": [
+    { "kind": "git", "name": "git log", "note": "これまでの記録を見る" }
+  ],
   "initialRepo": {
     "workingTree": {
       "打刻画面": "<div class=\"large\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",

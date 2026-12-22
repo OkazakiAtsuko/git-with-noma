@@ -1,6 +1,12 @@
 {
   "id": "3-5",
   "title": "レビュー",
+  "topics": [
+    { "kind": "github", "name": "Review", "note": "変更を読んで、意見を伝える" },
+    { "kind": "github", "name": "Approve", "note": "このまま入れてよいと認める" },
+    { "kind": "github", "name": "Request changes", "note": "直してほしいと伝える" },
+    { "kind": "github", "name": "Comment", "note": "判定せず、コメントだけ残す" }
+  ],
   "initialRepo": {
     "workingTree": {
       "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",

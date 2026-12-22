@@ -1,6 +1,10 @@
 {
   "id": "3-2",
   "title": "リポジトリを繋いでみよう！",
+  "topics": [
+    { "kind": "git", "name": "git remote add origin", "note": "GitHubの置き場所を登録する" },
+    { "kind": "git", "name": "git remote -v", "note": "登録した住所を確かめる" }
+  ],
   "initialRepo": {
     "workingTree": {
       "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",

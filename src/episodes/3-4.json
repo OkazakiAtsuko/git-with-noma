@@ -1,6 +1,9 @@
 {
   "id": "3-4",
   "title": "プルリクエストを送ろう！",
+  "topics": [
+    { "kind": "github", "name": "Pull Request", "note": "mainに入れてよいか確認を頼む" }
+  ],
   "initialRepo": {
     "workingTree": {
       "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",

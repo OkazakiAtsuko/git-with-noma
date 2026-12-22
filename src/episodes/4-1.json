@@ -1,6 +1,9 @@
 {
   "id": "4-1",
   "title": "mergeさせてみよう",
+  "topics": [
+    { "kind": "git", "name": "git merge", "note": "別のブランチを今の場所に合体する" }
+  ],
   "initialRepo": {
     "workingTree": {
       "打刻画面": "<div class=\"large blue\">\n    <button>出勤する</button>\n    <button>退勤する</button>\n</div>",
