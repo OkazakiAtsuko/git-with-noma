@@ -941,6 +941,27 @@ it('0-1 だけクリアしたあとの一覧では、1-1 に「途中」が付�
   expect(screen.getByRole('button', { name: /1-1/ }).textContent).toContain('途中');
 });
 
+it('Esc キーで一覧に戻る。文章の入力欄にいるあいだと、変換中は戻らない', () => {
+  render(<App />);
+  click(screen.getByRole('button', { name: /0-1/ }));
+  fireEvent.keyDown(document.body, { key: 'Escape', isComposing: true });
+  expect(screen.getByRole('button', { name: 'esc 一覧に戻る' })).toBeTruthy();
+  fireEvent.keyDown(nextButton()!, { key: 'Escape' });
+  expect(screen.queryByRole('button', { name: 'esc 一覧に戻る' })).toBeNull();
+  expect(screen.getByRole('button', { name: /1-1/ })).toBeTruthy();
+  cleanup();
+
+  const onExit = vi.fn();
+  const base = episodes.find((e) => e.id === '3-4')!;
+  const work = base.miniworks.find((w) => w.type === 'freeText')!;
+  const episode: Episode = { ...base, scenes: [{ type: 'miniwork', id: work.id }] };
+  render(<EpisodePlayer episode={episode} nextEpisode={null} onCleared={() => {}} onExit={onExit} onNext={() => {}} />);
+  for (const field of screen.getAllByRole('textbox')) fireEvent.keyDown(field, { key: 'Escape' });
+  expect(onExit).not.toHaveBeenCalled();
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  expect(onExit).toHaveBeenCalledTimes(1);
+});
+
 it('6-1：お作法ノートは、台本の10項目を、読むだけのカードで出す', () => {
   const episode = episodes.find((e) => e.id === '6-1')!;
   render(<EpisodePlayer episode={episode} nextEpisode={null} onCleared={() => {}} onExit={() => {}} onNext={() => {}} />);

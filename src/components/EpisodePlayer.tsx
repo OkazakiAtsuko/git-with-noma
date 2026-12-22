@@ -113,6 +113,17 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
     if (state.done) onCleared(episode.id);
   }, [state.done, episode.id, onCleared]);
 
+  // Esc でも一覧に戻る。文章の入力欄では、変換の取り消しなどに使うので戻らない
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.repeat || e.isComposing) return;
+      if (e.target instanceof Element && e.target.matches('textarea, input[type="text"]')) return;
+      onExit();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onExit]);
+
   const next = () => setState((s) => advance(s));
 
   let stage;
