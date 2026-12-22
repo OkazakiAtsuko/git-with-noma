@@ -1,5 +1,6 @@
 import type { GraphNote } from '../episodes';
 import type { RepoState } from '../simulator';
+import { toRem } from '../player/fontScale';
 import { layoutGraph } from '../player/graphLayout';
 
 type Props = {
@@ -125,12 +126,11 @@ export function CommitGraph({
   // いちばん下の段に注釈があれば、その行の分だけ高くする
   const noteLines = Math.max(0, ...inLane(layout.lanes - 1).map((n) => textLines(n) - wrap(n.message).length));
   const height = laneY[laneY.length - 1] + 56 + (showIds ? LINE_H : 0) + noteLines * LINE_H;
-  const size = fit
-    ? { width: '100%', viewBox: `0 0 ${width} ${height}`, style: { maxWidth: width } }
-    : { width, height };
+  // 文字サイズを変えたときは、点の間隔と文字を同じ比で拡大する（文字だけ大きくすると、隣のメモや名前と重なる）
+  const style = fit ? { width: '100%', maxWidth: toRem(width) } : { width: toRem(width), height: toRem(height) };
 
   return (
-    <svg className="graph" {...size} role="img" aria-label="コミットグラフ">
+    <svg className="graph" viewBox={`0 0 ${width} ${height}`} style={style} role="img" aria-label="コミットグラフ">
       {layout.edges.map(({ from, to }) => {
         const a = pos.get(from)!;
         const b = pos.get(to)!;
