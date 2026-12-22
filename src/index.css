@@ -141,6 +141,10 @@ kbd {
   gap: 16px;
   padding: 20px;
   overflow: auto;
+  /* 背景画像は部品側で渡す（src/config/stage.ts）。縦横比を保って隙間なく敷き、余りは上から切って床と机を残す */
+  background-position: center bottom;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 
 /* 立ち絵エリア：台詞ウィンドウ（ミニワーク）より上の部分全体。横に4等分し、足元を下端にそろえる */
@@ -151,11 +155,6 @@ kbd {
   grid-template-columns: repeat(4, 1fr);
   overflow: hidden;
   margin-bottom: -16px; /* 足元を台詞ウィンドウの上端にそろえる（.stage の gap を打ち消す） */
-  background-color: var(--bg);
-  background-image:
-  linear-gradient(to right, var(--panel-sub) 1px, transparent 1px),
-  linear-gradient(to bottom, var(--panel-sub) 1px, transparent 1px);
-  background-size: 32px 32px;
 }
 .cast-frame {
   display: flex;

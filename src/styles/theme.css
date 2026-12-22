@@ -3,7 +3,7 @@
 :root {
   --bg: #FFFFFF; /* 画面全体の背景 */
   --panel: #F6F8FA; /* ヘッダー・会話ボックス・パネル */
-  --panel-sub: #EAEEF2; /* 選択中の行・背景の格子線 */
+  --panel-sub: #EAEEF2; /* 選択中の行など */
   --border: #AFB8C1; /* 飾りの枠線 */
   --border-strong: #6E7781; /* ボタン・入力など操作部品の枠線 */
   --text: #1F2328; /* 本文 */

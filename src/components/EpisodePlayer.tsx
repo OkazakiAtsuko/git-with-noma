@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { STAGE_BACKGROUND } from '../config/stage';
 import type { Episode, Panel } from '../episodes';
 import {
   advance,
@@ -333,7 +334,7 @@ export function EpisodePlayer({
         </button>
       </header>
 
-      <main className="stage" inert={logOpen}>
+      <main className="stage" style={{ backgroundImage: `url("${STAGE_BACKGROUND}")` }} inert={logOpen}>
         <CastStage cast={cast} speakingSlot={speaking.slot} />
         {stage}
       </main>
