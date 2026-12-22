@@ -21,8 +21,10 @@ import {
   submitOrder,
   submitSort,
 } from '../player/playback';
+import { buildBacklog } from '../player/backlog';
 import { castAt, speakerSlot } from '../player/cast';
 import { isAncestor } from '../simulator';
+import { BacklogPanel } from './BacklogPanel';
 import { CastStage } from './CastStage';
 import { ChatView } from './ChatView';
 import { ChoiceWork } from './ChoiceWork';
@@ -71,6 +73,8 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
   const [state, setState] = useState(() => startEpisode(episode));
   // 仕分けのカードを押して目立たせている、レビューするプルリクエストの項目（6-1）
   const [reviewFocus, setReviewFocus] = useState<string | null>(null);
+  const [logOpen, setLogOpen] = useState(false);
+  const logButton = useRef<HTMLButtonElement>(null);
   const scene = currentScene(state);
   const work = currentMiniwork(state);
   const focus = scene?.type === 'show' ? scene.what : null;
@@ -113,18 +117,28 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
     if (state.done) onCleared(episode.id);
   }, [state.done, episode.id, onCleared]);
 
-  // Esc でも一覧に戻る。文章の入力欄では、変換の取り消しなどに使うので戻らない
+  // Esc でも一覧に戻る（バックログを開いているときは、バックログを閉じるだけ）。L でバックログを開く。
+  // 文章の入力欄では、変換の取り消しや文字の入力に使うので、どちらも効かせない
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.repeat || e.isComposing) return;
+      if (e.repeat || e.isComposing) return;
       if (e.target instanceof Element && e.target.matches('textarea, input[type="text"]')) return;
-      onExit();
+      if (e.key === 'Escape') {
+        if (logOpen) setLogOpen(false);
+        else onExit();
+      }
+      // ログボタンが出ている（会話ボックスがある）ときだけ開く
+      const withModifier = e.ctrlKey || e.metaKey || e.altKey;
+      if (e.key.toLowerCase() === 'l' && !withModifier && logButton.current) setLogOpen(true);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onExit]);
+  }, [onExit, logOpen]);
 
-  const next = () => setState((s) => advance(s));
+  const next = () => {
+    if (!logOpen) setState((s) => advance(s));
+  };
+  const windowProps = { onNext: next, onOpenLog: () => setLogOpen(true), logButtonRef: logButton };
 
   let stage;
   if (state.done) {
@@ -165,26 +179,26 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
       <DialogueWindow
         speaker={line.speaker === '地の文' ? null : line.speaker}
         line={{ current: state.lineIndex + 1, total: scene.lines.length }}
-        onNext={next}
+        {...windowProps}
       >
         {line.text}
       </DialogueWindow>
     );
   } else if (scene?.type === 'command') {
     stage = (
-      <DialogueWindow speaker={null} onNext={next}>
+      <DialogueWindow speaker={null} {...windowProps}>
         <code className="command-display">{scene.text}</code>
       </DialogueWindow>
     );
   } else if (scene?.type === 'note') {
     stage = (
-      <DialogueWindow speaker={null} onNext={next}>
+      <DialogueWindow speaker={null} {...windowProps}>
         <NoteCard title={scene.title} items={scene.items} />
       </DialogueWindow>
     );
   } else if (scene?.type === 'code') {
     stage = (
-      <DialogueWindow speaker={null} onNext={next}>
+      <DialogueWindow speaker={null} {...windowProps}>
         <figure className="file-snippet code-display">
           <figcaption>{scene.file}</figcaption>
           <pre>{scene.text}</pre>
@@ -194,7 +208,7 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
   } else if (scene?.type === 'show') {
     const waiting = !canAdvance(state);
     stage = (
-      <DialogueWindow speaker={null} onNext={next} disabled={waiting}>
+      <DialogueWindow speaker={null} {...windowProps} disabled={waiting}>
         <span className="show-hint">
           {scene.waitFor === 'resolveConflicts' && waiting
             ? `→ 右の「${PANEL_LABEL[scene.what]}」の、Resolve conflicts を押してみよう`
@@ -287,7 +301,8 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
 
   return (
     <div className="player">
-      <header className="player-header">
+      {/* バックログを開いているあいだは、後ろの画面を操作できないようにする（inert） */}
+      <header className="player-header" inert={logOpen}>
         <h1>
           <span className="breadcrumb">
             noma / ch{episode.id.split('-')[0]} / {episode.id}
@@ -299,12 +314,12 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
         </button>
       </header>
 
-      <main className="stage">
+      <main className="stage" inert={logOpen}>
         <CastStage cast={cast} speakingSlot={speaking.slot} />
         {stage}
       </main>
 
-      <aside className="panels" ref={panels}>
+      <aside className="panels" ref={panels} inert={logOpen}>
         {state.compared && (
           <section className={`panel${work?.type === 'choice' && work.graphs ? ' is-focused' : ''}`}>
             <h3>グラフを比べる</h3>
@@ -389,6 +404,14 @@ export function EpisodePlayer({ episode, nextEpisode, onCleared, onExit, onNext 
           </section>
         )}
       </aside>
+
+      {logOpen && (
+        <BacklogPanel
+          entries={buildBacklog(episode, state)}
+          onClose={() => setLogOpen(false)}
+          fallbackFocusRef={logButton}
+        />
+      )}
     </div>
   );
 }

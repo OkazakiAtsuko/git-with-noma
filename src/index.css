@@ -207,6 +207,7 @@ kbd {
   margin-bottom: 8px;
 }
 .dialogue-speaker {
+  flex-shrink: 0;
   padding: 2px 10px;
   font-family: var(--font-mono);
   font-size: 14px;
@@ -219,6 +220,9 @@ kbd {
   font-family: var(--font-mono);
   font-size: 13px;
   color: var(--text-muted);
+}
+.log-button {
+  margin-left: auto;
 }
 .dialogue-text {
   font-size: 18px;
@@ -238,6 +242,69 @@ kbd {
 }
 .show-hint {
   color: var(--accent-blue);
+}
+
+/* バックログ：物語画面の上に重ねる */
+.backlog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background: var(--scrim);
+}
+.backlog {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 760px;
+  max-height: 100%;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.backlog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px 8px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.backlog-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+}
+.backlog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.backlog-list:focus-visible {
+  outline-offset: -2px;
+}
+.backlog-line {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.backlog-line.is-narration {
+  color: var(--text-muted);
+}
+.backlog-text {
+  white-space: pre-wrap;
+}
+.backlog-divider {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  text-align: center;
+  color: var(--text-muted);
 }
 
 /* ミニワーク */
