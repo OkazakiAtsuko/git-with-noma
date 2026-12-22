@@ -86,7 +86,7 @@ export function SortWork({ work, feedback, onSubmit, onFocusCard }: Props) {
           onClick={card.target && onFocusCard ? () => onFocusCard(card.target!) : undefined}
         >
           <div className="sort-card-text">
-            {result && !work.ungraded && <span className="sort-card-mark">{result.correct ? '○ ' : '× '}</span>}
+            {result && !work.ungraded && <span className="sort-card-mark">{result.correct ? '✔ OK ' : '✖ '}</span>}
             {card.text}
           </div>
           {card.note && <div className="sort-card-note">{card.note}</div>}

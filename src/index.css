@@ -1,16 +1,7 @@
-/* 試作のため見た目は最小限。PC のブラウザ前提（スマホ向けのレイアウトはしない） */
+/* PC のブラウザ前提（スマホ向けのレイアウトはしない）。色とフォントは styles/theme.css の変数だけを使う */
 :root {
-  --text: #1f1d24;
-  --muted: #6b6375;
-  --bg: #fafaf7;
-  --panel: #fff;
-  --border: #d9d7de;
-  --accent: #2f6fd6;
-  --ok: #1f8a4c;
-  --ng: #c0392b;
-  --term-bg: #1e1f24;
-  --term-text: #e6e6e6;
-  font: 16px/1.6 system-ui, 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+  font: 16px/1.6 var(--font-body);
+  font-variant-ligatures: none; /* -- や </ をつなげず、打つとおりの文字で見せる */
   color: var(--text);
   background: var(--bg);
 }
@@ -26,20 +17,36 @@ body {
 
 button {
   font: inherit;
+  color: var(--text);
   cursor: pointer;
+  min-height: var(--control-height);
   padding: 6px 14px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 6px;
-  background: #fff;
+  background: var(--bg);
+}
+button:hover:not(:disabled) {
+  background: var(--panel-sub);
+}
+:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
 }
 button:disabled {
   cursor: default;
-  opacity: 0.5;
+  color: var(--text-muted);
+  background: var(--panel-sub);
+  border-color: var(--border);
 }
 
 pre,
-code {
-  font-family: ui-monospace, Consolas, 'Courier New', monospace;
+code,
+kbd {
+  font-family: var(--font-mono);
+}
+
+kbd {
+  font-size: 0.875em;
 }
 
 /* 話の一覧 */
@@ -59,28 +66,40 @@ code {
   margin-bottom: 8px;
   padding: 12px 16px;
   text-align: left;
+  background: var(--panel);
+  border-color: var(--border);
+}
+.episode-button.is-next {
+  border-color: var(--accent-orange);
 }
 .episode-id {
-  font-weight: bold;
+  font-family: var(--font-mono);
+  font-weight: 600;
   width: 3em;
 }
 .episode-title {
   flex: 1;
 }
 .badge {
-  font-size: 12px;
-  padding: 2px 8px;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 2px 10px;
+  color: var(--text-muted);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
-  color: #fff;
 }
 .badge-cleared {
-  background: var(--ok);
+  color: var(--accent-blue);
+  border-color: var(--accent-blue);
 }
 .badge-next {
-  background: var(--accent);
+  color: var(--accent-orange);
+  border: 1px dashed var(--accent-orange);
 }
 .subtitle {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 /* 話を遊ぶ画面：左に舞台、右に状態のパネル */
@@ -95,12 +114,20 @@ code {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 20px;
+  height: 56px;
+  padding: 0 20px;
+  background: var(--panel);
   border-bottom: 1px solid var(--border);
 }
 .player-header h1 {
   font-size: 18px;
   margin: 0;
+  font-weight: 500;
+}
+.breadcrumb {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 400;
 }
 .stage {
   display: flex;
@@ -118,6 +145,11 @@ code {
   grid-template-columns: repeat(4, 1fr);
   overflow: hidden;
   margin-bottom: -16px; /* 足元を台詞ウィンドウの上端にそろえる（.stage の gap を打ち消す） */
+  background-color: var(--bg);
+  background-image:
+  linear-gradient(to right, var(--panel-sub) 1px, transparent 1px),
+  linear-gradient(to bottom, var(--panel-sub) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
 .cast-frame {
   display: flex;
@@ -151,26 +183,42 @@ code {
 .panel h3 {
   margin: 0 0 6px;
   font-size: 14px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .panel.is-focused {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(47, 111, 214, 0.25);
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px var(--blue-tint);
 }
 
 /* 台詞ウィンドウ */
 .dialogue {
   position: relative;
   min-height: 140px;
-  padding: 16px 20px 48px;
+  padding: 16px 20px 68px;
   background: var(--panel);
-  border: 2px solid var(--text);
-  border-radius: 10px;
+  border: 1px solid var(--accent-blue);
+  border-radius: 8px;
   cursor: pointer;
 }
+.dialogue-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 8px;
+}
 .dialogue-speaker {
-  font-weight: bold;
-  margin-bottom: 4px;
+  padding: 2px 10px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--on-accent);
+  background: var(--accent-blue);
+  border-radius: 4px;
+}
+.dialogue-line {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-muted);
 }
 .dialogue-text {
   font-size: 18px;
@@ -189,7 +237,7 @@ code {
   border-radius: 6px;
 }
 .show-hint {
-  color: var(--accent);
+  color: var(--accent-blue);
 }
 
 /* ミニワーク */
@@ -216,25 +264,32 @@ code {
   overflow-wrap: anywhere;
 }
 .choice-option.is-answer {
-  border-color: var(--ok);
-  opacity: 1;
+  color: var(--text);
+  background: var(--blue-tint);
+  border: 2px solid var(--accent-blue);
+}
+.choice-option.is-answer::before {
+  content: '✔ OK ';
+  font-weight: 700;
+  color: var(--accent-blue);
 }
 .command-line {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
-  min-height: 52px;
+  min-height: 60px;
   padding: 8px 12px;
   background: var(--term-bg);
   color: var(--term-text);
   border-radius: 6px;
 }
 .command-prompt {
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: var(--font-mono);
+  color: var(--term-blue);
 }
 .command-placeholder {
-  color: #999;
+  color: var(--term-muted);
   font-size: 14px;
 }
 .card-pool {
@@ -244,20 +299,46 @@ code {
   margin: 12px 0;
 }
 .card {
-  font-family: ui-monospace, Consolas, monospace;
-  background: #f1f4fb;
+  font-family: var(--font-mono);
+}
+/* 組み立て中の欄に並べたカードの、カード置き場に残る元のカード */
+.card.is-selected {
+  color: var(--orange-text);
+  background: var(--orange-tint);
+  border: 2px solid var(--accent-orange);
+}
+.card.is-selected::before {
+  content: '✓ ';
 }
 .card-placed {
-  background: #fff;
+  color: var(--term-text);
+  background: var(--term-bg);
+  border-color: var(--term-muted);
+}
+.card-placed:hover:not(:disabled) {
+  color: var(--term-bg);
+  background: var(--term-text);
+}
+.card-placed:disabled {
+  color: var(--term-text);
+  background: var(--term-bg);
+  border-color: var(--term-muted);
 }
 .command-actions {
   display: flex;
   gap: 8px;
 }
-.run-button {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+.run-button:not(:disabled),
+.next-button:not(:disabled),
+.pr-merge-button.is-ready {
+  color: var(--on-accent);
+  background: var(--accent-blue);
+  border-color: var(--accent-blue);
+}
+.run-button:hover:not(:disabled),
+.next-button:hover:not(:disabled) {
+  background: var(--accent-blue);
+  text-decoration: underline;
 }
 .feedback {
   margin-top: 12px;
@@ -265,16 +346,17 @@ code {
   border-radius: 6px;
 }
 .feedback-correct {
-  background: #e7f5ec;
-  border: 1px solid var(--ok);
+  background: var(--blue-tint);
+  border: 1px solid var(--accent-blue);
 }
 .feedback-title {
-  font-weight: bold;
-  color: var(--ok);
+  font-weight: 700;
+  color: var(--accent-blue);
 }
 .feedback-wrong {
-  background: #fbeceb;
-  border: 1px solid var(--ng);
+  color: var(--orange-text);
+  background: var(--orange-tint);
+  border: 1px solid var(--accent-orange);
 }
 .stage > .next-button {
   align-self: flex-end;
@@ -298,21 +380,21 @@ code {
 }
 .graph-edge {
   fill: none;
-  stroke: #888;
+  stroke: var(--border-strong);
   stroke-width: 2;
 }
 .graph-dot {
-  fill: #fff;
+  fill: var(--bg);
   stroke: var(--text);
   stroke-width: 2;
 }
 .graph-dot.is-head {
-  fill: var(--accent);
-  stroke: var(--accent);
+  fill: var(--accent-blue);
+  stroke: var(--accent-blue);
 }
 .graph-message {
   font-size: 11px;
-  fill: var(--muted);
+  fill: var(--text-muted);
 }
 /* 線と重なっても読めるように、文字を背景色で縁取る */
 .graph-message,
@@ -322,26 +404,27 @@ code {
   stroke-width: 4px;
 }
 .graph-label {
+  fill: var(--text);
   font-size: 13px;
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: var(--font-mono);
 }
 .graph-label.is-head {
-  font-weight: bold;
-  fill: var(--accent);
+  font-weight: 600;
+  fill: var(--accent-blue);
 }
 /* 上げた名前と点をつなぐ線 */
 .graph-leader {
   fill: none;
-  stroke: #b9a3e3;
+  stroke: var(--border-strong);
   stroke-width: 1;
 }
 /* GitHub側の印（origin/…） */
 .graph-label.is-remote {
-  fill: #8250df;
+  fill: var(--text-muted);
 }
 .graph-legend {
   font-size: 12px;
-  color: #8250df;
+  color: var(--text-muted);
 }
 
 /* グラフ操作（宙に浮いたコミットを、道の先に置く） */
@@ -349,13 +432,15 @@ code {
   min-height: 48px;
 }
 .place-commit {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
   padding: 6px 12px;
   font-size: 14px;
-  background: #fff8e1;
-  border: 2px dashed #e0a100;
+  background: var(--orange-tint);
+  border: 2px dashed var(--accent-orange);
   border-radius: 999px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+  color: var(--orange-text);
   cursor: grab;
   user-select: none;
 }
@@ -364,7 +449,8 @@ code {
   font-size: 13px;
   background: none;
   border: none;
-  box-shadow: none;
+  min-height: 0;
+  color: var(--text);
   cursor: default;
 }
 .place-scroll {
@@ -383,13 +469,13 @@ code {
   padding: 4px 8px;
   font-size: 12px;
   overflow-wrap: anywhere;
-  background: var(--panel);
-  border: 2px dashed var(--border);
+  background: var(--bg);
+  border: 2px dashed var(--border-strong);
   border-radius: 8px;
 }
 .place-zone.is-over {
-  border-color: var(--accent);
-  background: #f1f4fb;
+  border-color: var(--accent-blue);
+  background: var(--panel-sub);
 }
 
 /* プルリクエスト */
@@ -399,13 +485,21 @@ code {
 }
 .pr-state {
   padding: 2px 10px;
-  font-size: 12px;
-  color: #fff;
-  background: var(--ok);
+  font-size: 13px;
+  color: var(--accent-orange);
+  background: var(--bg);
+  border: 1px dashed var(--accent-orange);
   border-radius: 999px;
 }
+.pr-state::before {
+  content: '◐ ';
+}
 .pr-state-merged {
-  background: #8250df;
+  color: var(--accent-blue);
+  border: 1px solid var(--accent-blue);
+}
+.pr-state-merged::before {
+  content: '✓ ';
 }
 .pr-direction {
   margin-bottom: 6px;
@@ -413,13 +507,13 @@ code {
 }
 .pr-direction code {
   padding: 2px 6px;
-  background: #e8f0fd;
+  background: var(--panel-sub);
   border-radius: 4px;
 }
 .pr-reviewer {
   margin-bottom: 8px;
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .pr-draft {
   margin: 0;
@@ -427,12 +521,12 @@ code {
 .pr-draft dt,
 .pr-author {
   font-size: 13px;
-  font-weight: bold;
+  font-weight: 700;
 }
 .pr-draft dd {
   margin: 0 0 8px;
   padding: 6px 10px;
-  color: var(--muted);
+  color: var(--text-muted);
   border: 1px solid var(--border);
   border-radius: 6px;
 }
@@ -460,13 +554,23 @@ code {
   border-radius: 6px;
 }
 .pr-review-changes_requested {
-  color: var(--ng);
+  color: var(--accent-orange);
 }
 .pr-review-approved {
-  color: var(--ok);
+  color: var(--accent-blue);
 }
 .pr-event-merged {
-  color: #8250df;
+  color: var(--accent-blue);
+}
+
+.pr-review-changes_requested::before {
+  content: '◐ ';
+}
+.pr-review-approved::before {
+  content: '✔ OK ';
+}
+.pr-event-merged::before {
+  content: '✓ ';
 }
 
 /* 自由入力 */
@@ -478,16 +582,19 @@ code {
 }
 .free-text-fields label {
   font-size: 14px;
-  font-weight: bold;
+  font-weight: 700;
 }
 .free-text-fields input,
 .free-text-fields textarea {
   display: block;
   width: 100%;
+  min-height: var(--control-height);
+  color: var(--text);
+  background: var(--bg);
   padding: 6px 10px;
   font: inherit;
   font-weight: normal;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 6px;
   resize: vertical;
 }
@@ -513,7 +620,12 @@ code {
   border-radius: 6px;
 }
 .free-text-checks label {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  min-height: var(--control-height);
+  cursor: pointer;
 }
 
 /* ターミナル */
@@ -532,14 +644,39 @@ code {
   tab-size: 8;
 }
 .terminal-command {
-  color: #9fd3ff;
+  color: var(--term-blue);
 }
 .terminal-output.is-error {
-  color: #ff9e9e;
+  color: var(--term-orange);
+}
+.terminal-output.is-error::before {
+  content: '✖ ';
+}
+/* git status の、足したファイルと変えたファイル */
+.terminal-status-added {
+  color: var(--term-blue);
+}
+.terminal-status-added::before {
+  content: '[A]';
+}
+.terminal-status-modified {
+  color: var(--term-orange);
+}
+.terminal-status-modified::before {
+  content: '[M]';
+}
+/* git diff の、足した行と消した行（行頭の + と - は出力に含まれる） */
+.terminal-diff-added {
+  color: var(--term-blue);
+  background: var(--term-blue-tint);
+}
+.terminal-diff-removed {
+  color: var(--term-orange);
+  background: var(--term-orange-tint);
 }
 .terminal-note,
 .terminal-empty {
-  color: #aaa;
+  color: var(--term-muted);
   font-size: 12px;
 }
 
@@ -553,12 +690,17 @@ code {
   margin-bottom: 6px;
 }
 .file-list li.is-changed .file-content {
-  border-color: #e0a100;
-  background: #fff8e1;
+  border-color: var(--accent-orange);
+  background: var(--orange-tint);
+}
+.file-list li.is-changed .file-name::after {
+  content: ' ◐ 変更';
+  color: var(--accent-orange);
 }
 .file-name {
   font-size: 14px;
-  font-weight: bold;
+  font-weight: 600;
+  font-family: var(--font-mono);
 }
 .file-content {
   margin: 2px 0 0;
@@ -566,7 +708,7 @@ code {
   font-size: 12px;
   border: 1px solid var(--border);
   border-radius: 4px;
-  background: #f7f7f7;
+  background: var(--bg);
   white-space: pre-wrap;
 }
 .files-compare {
@@ -579,7 +721,7 @@ code {
   font-size: 13px;
 }
 .files-empty {
-  color: var(--muted);
+  color: var(--text-muted);
   font-size: 13px;
 }
 
@@ -603,22 +745,23 @@ code {
   gap: 6px;
   min-height: 140px;
   padding: 8px 10px;
-  border: 2px dashed var(--border);
+  border: 2px dashed var(--border-strong);
   border-radius: 8px;
 }
 .sort-bin.is-over {
-  border-color: var(--accent);
-  background: #f1f4fb;
+  border-color: var(--accent-blue);
+  background: var(--panel-sub);
 }
 .sort-bin h3 {
   margin: 0;
   font-size: 14px;
 }
 .sort-card {
+  min-height: var(--control-height);
   padding: 6px 10px;
   font-size: 14px;
-  background: #f1f4fb;
-  border: 1px solid var(--border);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
   border-radius: 6px;
   cursor: grab;
   user-select: none;
@@ -627,24 +770,28 @@ code {
   cursor: default;
 }
 .sort-card.is-correct {
-  background: #e7f5ec;
-  border-color: var(--ok);
+  background: var(--blue-tint);
+  border-color: var(--accent-blue);
 }
 .sort-card.is-wrong {
-  background: #fbeceb;
-  border-color: var(--ng);
+  background: var(--orange-tint);
+  border-color: var(--accent-orange);
 }
 .sort-card-mark {
-  font-weight: bold;
+  font-weight: 700;
+  color: var(--accent-blue);
+}
+.sort-card.is-wrong .sort-card-mark {
+  color: var(--orange-text);
 }
 .sort-card-explanation {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .sort-hint {
   align-self: center;
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 /* フォルダの一覧 */
@@ -675,15 +822,18 @@ code {
   justify-content: space-between;
   gap: 12px;
 }
+.folder li span:first-child {
+  font-family: var(--font-mono);
+}
 .folder-memo {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 /* Issue のカード */
 .issue-card {
   padding: 12px 16px;
   border: 1px solid var(--border);
-  border-left: 6px solid var(--accent);
+  border-left: 6px solid var(--accent-blue);
   border-radius: 6px;
 }
 .issue-card h4 {
@@ -691,15 +841,16 @@ code {
   font-size: 16px;
 }
 .issue-number {
-  color: var(--accent);
+  color: var(--accent-blue);
+  font-family: var(--font-mono);
 }
 .issue-card dl {
   margin: 0;
 }
 .issue-card dt {
   font-size: 13px;
-  font-weight: bold;
-  color: var(--muted);
+  font-weight: 700;
+  color: var(--text-muted);
 }
 .issue-card dd {
   margin: 0 0 8px;
@@ -729,21 +880,25 @@ code {
   gap: 6px;
 }
 .cast-demo-buttons [aria-pressed='true'] {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
 }
 
-/* 4章：ターミナルの赤字（CONFLICT） */
-.terminal-red {
-  color: #ff6b6b;
-  font-weight: bold;
+/* 4章：ターミナルの CONFLICT の行 */
+.terminal-conflict {
+  color: var(--term-orange);
+  font-weight: 600;
+}
+.terminal-conflict::before {
+  content: '✖ ';
 }
 
 /* 4章：競合解決 */
 .conflict-file {
   margin: 8px 0 4px;
   font-size: 14px;
-  font-weight: bold;
+  font-weight: 600;
+  font-family: var(--font-mono);
 }
 .conflict-sides {
   display: grid;
@@ -757,9 +912,9 @@ code {
 .conflict-side-title {
   padding: 4px 10px;
   font-size: 13px;
-  background: #f3f2f6;
+  background: var(--panel-sub);
   border-bottom: 1px solid var(--border);
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: var(--font-mono);
 }
 .conflict-side-lines,
 .conflict-preview {
@@ -776,51 +931,45 @@ code {
   margin-bottom: 10px;
 }
 .choice-option.is-selected {
-  border-color: var(--accent);
-  background: #e8f0fd;
+  border-color: var(--accent-orange);
+  background: var(--orange-tint);
+  color: var(--orange-text);
+  border-width: 2px;
+}
+.choice-option.is-selected::before {
+  content: '✓ ';
 }
 .conflict-preview-title {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .conflict-preview {
   border: 1px dashed var(--border);
   border-radius: 6px;
-  background: #fcfcfa;
+  background: var(--bg);
 }
 /* GitHub の Resolve conflicts の画面風 */
 .conflict-github-header {
   padding: 6px 10px;
   font-size: 13px;
-  color: #fff;
-  background: #24292f;
+  color: var(--text);
+  background: var(--panel-sub);
   border-radius: 6px 6px 0 0;
-}
-.conflict-github-header code {
-  color: #9fd3ff;
 }
 .conflict-github .conflict-preview,
 .pr-conflict-editor .conflict-preview {
-  background: #f6f8fa;
   border-style: solid;
-  font-family: ui-monospace, Consolas, monospace;
 }
 .pr-conflict-editor {
   margin-bottom: 10px;
   padding: 0 0 6px;
-  border: 1px solid #d0d7de;
+  border: 1px solid var(--border);
   border-radius: 6px;
 }
 .pr-conflict-editor .conflict-file,
 .pr-conflict-editor .conflict-preview {
   margin-left: 8px;
   margin-right: 8px;
-}
-.github-green,
-.pr-merge-button.is-ready {
-  color: #fff;
-  background: #1f883d;
-  border-color: #1f883d;
 }
 
 /* 4章：プルリクエストの、合体できるかどうかの欄 */
@@ -834,16 +983,22 @@ code {
   margin-bottom: 8px;
   padding: 6px 10px;
   font-size: 14px;
-  background: #fff8c5;
-  border: 1px solid #d4a72c;
+  background: var(--orange-tint);
+  border: 1px solid var(--accent-orange);
+  color: var(--orange-text);
   border-radius: 6px;
+}
+.pr-conflict-band::before {
+  content: '✖ ';
 }
 .pr-merge-actions {
   display: flex;
   gap: 8px;
 }
 .pr-merge-button {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
   padding: 6px 12px;
   font-size: 14px;
   border: 1px solid var(--border);
@@ -863,18 +1018,18 @@ code {
   border-radius: 6px;
 }
 .compare-graph figcaption {
-  font-weight: bold;
+  font-weight: 700;
   margin-bottom: 4px;
 }
 .graph-id {
   font-size: 11px;
-  font-family: ui-monospace, Consolas, monospace;
-  fill: var(--muted);
+  font-family: var(--font-mono);
+  fill: var(--text-muted);
 }
 .graph-rewritten {
   font-size: 16px;
-  font-weight: bold;
-  fill: var(--ng);
+  font-weight: 700;
+  fill: var(--accent-orange);
 }
 
 /* 4章：メッセージ画面 */
@@ -885,12 +1040,12 @@ code {
   max-height: 420px;
   overflow: auto;
   padding: 8px;
-  background: #eef3f8;
+  background: var(--panel-sub);
   border-radius: 6px;
 }
 .chat-empty {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .chat-message {
   max-width: 85%;
@@ -901,7 +1056,7 @@ code {
 }
 .chat-speaker {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .chat-message.is-mine .chat-speaker {
   text-align: right;
@@ -909,28 +1064,28 @@ code {
 .chat-bubble {
   padding: 8px 12px;
   font-size: 14px;
-  background: #fff;
+  background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 12px;
 }
 .chat-message.is-mine .chat-bubble {
-  background: #dcf3d6;
+  background: var(--blue-tint);
 }
 
 /* 5章：グラフの注釈と点線の丸（reflog から見つけたコミット） */
 .graph-note {
   font-size: 12px;
-  fill: var(--ok);
-  font-weight: bold;
+  fill: var(--accent-blue);
+  font-weight: 700;
   paint-order: stroke;
   stroke: var(--panel);
   stroke-width: 4px;
 }
 .graph-note.is-bad {
-  fill: var(--ng);
+  fill: var(--accent-orange);
 }
 .graph-dot.is-ghost {
-  fill: #fff;
+  fill: var(--bg);
   stroke-dasharray: 3 3;
 }
 .graph-edge.is-ghost {
@@ -947,14 +1102,15 @@ code {
 .file-snippet figcaption {
   padding: 4px 10px;
   font-size: 12px;
-  background: #eceaf0;
-  color: var(--muted);
+  background: var(--panel-sub);
+  font-family: var(--font-mono);
+  color: var(--text-muted);
 }
 .file-snippet pre {
   margin: 0;
   padding: 8px 12px;
-  background: var(--term-bg);
-  color: var(--term-text);
+  background: var(--bg);
+  color: var(--text);
   font-size: 13px;
   white-space: pre-wrap;
 }
@@ -965,18 +1121,18 @@ code {
 /* 5章：仕分けのカードの説明とヒント */
 .sort-card-note {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .sort-card-hint {
   font-size: 12px;
-  color: var(--ng);
+  color: var(--orange-text);
 }
 
 /* 5章：2つ組み立てるコマンドの、いま何番目か */
 .command-step {
   margin: 0 0 8px;
   font-size: 13px;
-  color: var(--accent);
+  color: var(--accent-blue);
 }
 
 /* 5章：並べ替え */
@@ -993,14 +1149,14 @@ code {
   align-items: center;
   gap: 10px;
   padding: 6px 10px;
-  background: #f1f4fb;
+  background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 6px;
   font-size: 14px;
 }
 .order-number {
-  font-weight: bold;
-  color: var(--accent);
+  font-weight: 700;
+  color: var(--accent-blue);
   min-width: 1.5em;
 }
 .order-text {
@@ -1009,6 +1165,11 @@ code {
 .order-buttons {
   display: flex;
   gap: 4px;
+  flex-shrink: 0;
+}
+
+.order-buttons button {
+  min-width: var(--control-height);
 }
 
 /* 5章：reflog の行を選ぶ */
@@ -1030,26 +1191,38 @@ code {
   border-radius: 6px;
   cursor: pointer;
 }
+.reflog-line:hover:not(:disabled) {
+  background: var(--term-bg);
+  border-color: var(--term-muted);
+}
 .reflog-line:disabled {
   cursor: default;
+  color: var(--term-text);
+  background: var(--term-bg);
 }
 .reflog-line.is-answer {
-  border-color: var(--ok);
+  border-color: var(--term-blue);
+}
+.reflog-line.is-answer::before {
+  content: '✔ OK';
+  flex-shrink: 0;
+  font-weight: 700;
+  color: var(--term-blue);
 }
 .reflog-note {
   font-size: 12px;
-  color: #ffd27a;
+  color: var(--term-muted);
 }
 
 /* 6章：レビューするプルリクエスト */
 .review-number {
-  color: var(--muted);
+  color: var(--text-muted);
   font-weight: normal;
 }
 .review-heading {
   margin: 12px 0 4px;
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .review-items {
   margin: 8px 0 0;
@@ -1057,7 +1230,7 @@ code {
 .review-items dt {
   display: inline;
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-muted);
   margin-right: 8px;
 }
 .review-items dd {
@@ -1071,8 +1244,8 @@ code {
   transition: background 0.2s;
 }
 .review-item.is-focused {
-  border-color: var(--accent);
-  background: #eef3fd;
+  border-color: var(--accent-blue);
+  background: var(--panel-sub);
 }
 .review-commits,
 .review-checks {
@@ -1082,7 +1255,7 @@ code {
 }
 .review-checks-title {
   font-size: 13px;
-  font-weight: bold;
+  font-weight: 700;
   margin-top: 6px;
 }
 .review-file {
@@ -1098,7 +1271,8 @@ code {
   align-items: center;
   border: none;
   border-radius: 0;
-  background: #f6f5f8;
+  background: var(--panel);
+  font-family: var(--font-mono);
   text-align: left;
   padding: 6px 10px;
   cursor: pointer;
@@ -1106,12 +1280,13 @@ code {
 .review-file-count {
   margin-left: auto;
   font-size: 12px;
+  font-weight: 600;
 }
 .diff-added-count {
-  color: var(--ok);
+  color: var(--accent-blue);
 }
 .diff-removed-count {
-  color: var(--ng);
+  color: var(--accent-orange);
 }
 .review-diff {
   margin: 0;
@@ -1124,13 +1299,14 @@ code {
 .diff-mark {
   display: inline-block;
   width: 1.2em;
-  color: var(--muted);
+  color: inherit;
+  font-weight: 600;
 }
 .diff-added {
-  background: #e6f6ea;
+  background: var(--blue-tint);
 }
 .diff-removed {
-  background: #fbe9e8;
+  background: var(--orange-tint);
 }
 
 /* 6章：仕分けのあとの解説の一覧と、見本のコメント */
@@ -1160,7 +1336,7 @@ code {
 }
 .review-comment-target {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .sort-card[data-has-target='true'] {
   cursor: pointer;
@@ -1170,13 +1346,12 @@ code {
 .note-card {
   margin: 0;
   padding: 12px 18px;
-  background: repeating-linear-gradient(#fffdf4, #fffdf4 27px, #e8e2c8 28px);
-  border: 1px solid #e0d8b0;
+  background: repeating-linear-gradient(var(--bg), var(--bg) 27px, var(--panel-sub) 28px);
+  border: 1px solid var(--border);
   border-radius: 6px;
-  box-shadow: 2px 2px 0 #e0d8b0;
 }
 .note-card figcaption {
-  font-weight: bold;
+  font-weight: 700;
   margin-bottom: 4px;
 }
 .note-card ul {

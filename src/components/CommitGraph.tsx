@@ -14,7 +14,7 @@ type Props = {
   hideHead?: boolean;
   /** true なら、置き場所の幅に合わせて縮める（2つ並べるとき） */
   fit?: boolean;
-  /** 点の下（メモの下）に出す注釈。bad なら赤（5-1） */
+  /** 点の下（メモの下）に出す注釈。bad なら橙（5-1） */
   notes?: Record<string, GraphNote>;
   /** どこからも届かないが、点線の丸で見せるコミット（5-7①） */
   ghost?: string | null;

@@ -1,18 +1,32 @@
 import { Fragment, useEffect, useRef } from 'react';
 import type { TerminalEntry } from '../player/playback';
 
-/** CONFLICT で始まる行（merge の衝突）は、本物のターミナルと同じく赤字にする */
-const RED_LINE = /^CONFLICT\b/;
+/**
+ * 行の種類ごとのクラス。色と [A] [M] の印は CSS で付け、出力の文字列そのものは変えない。
+ * CONFLICT の行（merge の衝突）は、どのコマンドの出力でも目立たせる
+ */
+function lineClass(line: string, command: string): string | undefined {
+  if (/^CONFLICT\b/.test(line)) return 'terminal-conflict';
+  if (/^git status\b/.test(command)) {
+    if (/^\tnew file:/.test(line)) return 'terminal-status-added';
+    if (/^\t(both )?modified:/.test(line)) return 'terminal-status-modified';
+  }
+  if (/^git diff\b/.test(command)) {
+    if (/^\+(?!\+\+ )/.test(line)) return 'terminal-diff-added';
+    if (/^-(?!-- )/.test(line)) return 'terminal-diff-removed';
+  }
+  return undefined;
+}
 
-/** 出力の文字列。赤字にする行があれば、行ごとに分けて色を付ける */
-function Output({ text }: { text: string }) {
+/** 出力の文字列。目立たせる行があれば、行ごとに分けて色を付ける */
+function Output({ text, command = '' }: { text: string; command?: string }) {
   const lines = text.split('\n');
-  if (!lines.some((line) => RED_LINE.test(line))) return <>{text}</>;
+  if (!lines.some((line) => lineClass(line, command))) return <>{text}</>;
   return (
     <>
       {lines.map((line, i) => (
         <Fragment key={i}>
-          <span className={RED_LINE.test(line) ? 'terminal-red' : undefined}>{line}</span>
+          <span className={lineClass(line, command)}>{line}</span>
           {i < lines.length - 1 && '\n'}
         </Fragment>
       ))}
@@ -52,7 +66,7 @@ export function TerminalView({ entries }: { entries: TerminalEntry[] }) {
               <div className="terminal-note">実行しました（表示はありません）</div>
             ) : (
               <pre className={`terminal-output${entry.status === 'error' ? ' is-error' : ''}`}>
-                <Output text={entry.output} />
+                <Output text={entry.output} command={entry.command} />
               </pre>
             )}
           </div>

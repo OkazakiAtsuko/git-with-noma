@@ -18,7 +18,7 @@ afterEach(cleanup);
 const click = (el: Element) => fireEvent.click(el);
 
 function nextButton(): HTMLElement | null {
-  return screen.queryAllByRole('button', { name: '次へ ▶' })[0] ?? null;
+  return screen.queryAllByRole('button', { name: '次へ Enter ↵' })[0] ?? null;
 }
 
 /** カード置き場から、まだ使っていないそのカードをクリックする */
@@ -90,7 +90,7 @@ function playToEnd(episode: Episode, hooks: Hooks = {}) {
       } else if (work.type === 'sort') {
         for (const el of within(miniwork).getAllByTestId('sort-card')) {
           if (el.getAttribute('draggable') === 'false') continue; // 正解して動かせなくなったカード
-          const card = work.cards.find((c) => el.querySelector('.sort-card-text')!.textContent!.replace(/^[○×] /, '') === c.text)!;
+          const card = work.cards.find((c) => el.querySelector('.sort-card-text')!.textContent!.replace(/^(✔ OK|✖) /, '') === c.text)!;
           fireEvent.dragStart(el);
           fireEvent.drop(within(miniwork).getByRole('group', { name: card.answer }));
         }
@@ -198,46 +198,46 @@ it('話の一覧から全話を順に最後まで遊べて、進み具合が保�
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain(`${id} `);
   };
 
-  // 話の一覧：まだ何もクリアしていないので、最初の話の 0-1 に「つづき」。見出しの下の説明は出さない
+  // 話の一覧：まだ何もクリアしていないので、最初の話の 0-1 に「途中」。見出しの下の説明は出さない
   expect(document.querySelector('.subtitle')).toBeNull();
   expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
-    '0-1開発に携わるノマについてつづき',
-    '1-1gitってなあに？',
-    '1-2リポジトリとは？',
-    '1-3addしてみよう！',
-    '1-4状態と差分を確認してみよう！',
-    '1-5commitしてみよう！',
-    '1-6履歴を見てみよう！',
-    '1-7コミットメッセージ',
-    '1-8コミットするタイミングっていつよ？',
-    '2-1ブランチを切ってみよう！',
-    '2-2ブランチを切り替えよう！',
-    '2-3Issueってなんだい？',
-    '2-4ブランチ命名の使命',
-    '2-5mainブランチはどうして汚さないのか',
-    '2-6ブランチのあれこれ',
-    '3-1GitHubの登場！gitとの違いは？',
-    '3-2リポジトリを繋いでみよう！',
-    '3-3pushしてみよう！',
-    '3-4プルリクエストを送ろう！',
-    '3-5レビュー',
-    '3-6レビューを直したらどうなるの？',
-    '3-7pullでソースコードを手元に',
-    '3-8mainへ直接pushしちゃった！？',
-    '3-9すでにあるプロジェクトに参加する場合はどうすればいいの？',
-    '4-1mergeさせてみよう',
-    '4-2衝突してしまったソースコード',
-    '4-3mergeとrebaseの違いは？',
-    '4-4プルリクエストで衝突！？',
-    '4-5話し合いで解決できそう？',
-    '5-1機能が壊れた！どうしよう？',
-    '5-2なぜ壊れたのか、確かめる仕組み',
-    '5-3これはpushしたくない！という話',
-    '5-4秘密情報を上げてしまった！',
-    '5-5コミットの修正と、変更の破棄',
-    '5-6強制pushの危険性',
-    '5-7あれ、コミットが消えた！',
-    '6-1野間たちと一緒に開発してみよう！',
+    '0-1開発に携わるノマについて◐ 途中',
+    '1-1gitってなあに？○ 未',
+    '1-2リポジトリとは？○ 未',
+    '1-3addしてみよう！○ 未',
+    '1-4状態と差分を確認してみよう！○ 未',
+    '1-5commitしてみよう！○ 未',
+    '1-6履歴を見てみよう！○ 未',
+    '1-7コミットメッセージ○ 未',
+    '1-8コミットするタイミングっていつよ？○ 未',
+    '2-1ブランチを切ってみよう！○ 未',
+    '2-2ブランチを切り替えよう！○ 未',
+    '2-3Issueってなんだい？○ 未',
+    '2-4ブランチ命名の使命○ 未',
+    '2-5mainブランチはどうして汚さないのか○ 未',
+    '2-6ブランチのあれこれ○ 未',
+    '3-1GitHubの登場！gitとの違いは？○ 未',
+    '3-2リポジトリを繋いでみよう！○ 未',
+    '3-3pushしてみよう！○ 未',
+    '3-4プルリクエストを送ろう！○ 未',
+    '3-5レビュー○ 未',
+    '3-6レビューを直したらどうなるの？○ 未',
+    '3-7pullでソースコードを手元に○ 未',
+    '3-8mainへ直接pushしちゃった！？○ 未',
+    '3-9すでにあるプロジェクトに参加する場合はどうすればいいの？○ 未',
+    '4-1mergeさせてみよう○ 未',
+    '4-2衝突してしまったソースコード○ 未',
+    '4-3mergeとrebaseの違いは？○ 未',
+    '4-4プルリクエストで衝突！？○ 未',
+    '4-5話し合いで解決できそう？○ 未',
+    '5-1機能が壊れた！どうしよう？○ 未',
+    '5-2なぜ壊れたのか、確かめる仕組み○ 未',
+    '5-3これはpushしたくない！という話○ 未',
+    '5-4秘密情報を上げてしまった！○ 未',
+    '5-5コミットの修正と、変更の破棄○ 未',
+    '5-6強制pushの危険性○ 未',
+    '5-7あれ、コミットが消えた！○ 未',
+    '6-1野間たちと一緒に開発してみよう！○ 未',
   ]);
 
   // ── 0-1 ──（台詞と立ち絵だけ。右側のパネルは出さない）
@@ -349,8 +349,8 @@ it('話の一覧から全話を順に最後まで遊べて、進み具合が保�
       const texts = cards() as string[];
       for (const text of texts) dragCard(miniwork, text, '分かりやすいメモ');
       click(check());
-      expect(cards()).toContain('× 修正何を直したか分からない');
-      expect(cards()).toContain('○ 入力欄の幅を広げた一つの変更を、短く書いている');
+      expect(cards()).toContain('✖ 修正何を直したか分からない');
+      expect(cards()).toContain('✔ OK 入力欄の幅を広げた一つの変更を、短く書いている');
       expect(within(miniwork).getByText('もう一度考えてみよう')).toBeTruthy();
       expect(nextButton()).toBeNull();
       expect(check().disabled).toBe(true); // 何も動かさずに、もう一度は確認できない
@@ -432,7 +432,7 @@ it('話の一覧から全話を順に最後まで遊べて、進み具合が保�
       expect(graphLabels()).toEqual(['main', 'feature/1-leave-request ← いまここ']);
       // 名前が変わっても、並べたカードはそのまま
       expect(within(miniwork).getByLabelText('組み立てたコマンド').textContent).toBe(
-        '$gitbranch-mleave-requestfeature/1-leave-request',
+        '~/clock-app (leave-request) $gitbranch-mleave-requestfeature/1-leave-request',
       );
     },
   });
@@ -580,8 +580,8 @@ it('話の一覧から全話を順に最後まで遊べて、進み具合が保�
       expect(screen.getByText(/退勤した時刻/)).toBeTruthy();
     },
   });
-  // 終わりの merge は衝突し、CONFLICT の行だけが赤字
-  expect([...document.querySelectorAll('.terminal-red')].map((e) => e.textContent)).toEqual(['CONFLICT']);
+  // 終わりの merge は衝突し、CONFLICT の行だけを目立たせる
+  expect([...document.querySelectorAll('.terminal-conflict')].map((e) => e.textContent)).toEqual(['CONFLICT']);
 
   // ── 4-2 ──
   nextEpisode('4-2');
@@ -923,22 +923,43 @@ it('保存された進み具合を読み込み、途中の話から選んで遊�
   localStorage.setItem('git-with-noma:progress', JSON.stringify({ lastCleared: '1-5' }));
   render(<App />);
   expect(screen.getAllByText('済')).toHaveLength(6); // 0-1、1-1〜1-5
-  expect(screen.getByRole('button', { name: /1-6/ }).textContent).toContain('つづき');
+  expect(screen.getByRole('button', { name: /1-6/ }).textContent).toContain('途中');
 
   click(screen.getByRole('button', { name: /2-6/ }));
   playToEnd(episodes.find((e) => e.id === '2-6')!);
   click(screen.getByRole('button', { name: '話の一覧へ' }));
-  // 2-6 をクリアしたので、そこまで進んだことになる。つづきは 3-1
+  // 2-6 をクリアしたので、そこまで進んだことになる。途中は 3-1
   expect(screen.getAllByText('済')).toHaveLength(15);
-  expect(screen.getByRole('button', { name: /3-1/ }).textContent).toContain('つづき');
+  expect(screen.getByRole('button', { name: /3-1/ }).textContent).toContain('途中');
 });
 
-it('0-1 だけクリアしたあとの一覧では、1-1 に「つづき」が付く', () => {
+it('0-1 だけクリアしたあとの一覧では、1-1 に「途中」が付く', () => {
   localStorage.setItem('git-with-noma:progress', JSON.stringify({ lastCleared: '0-1' }));
   render(<App />);
   expect(screen.getAllByText('済')).toHaveLength(1);
   expect(screen.getByRole('button', { name: /0-1/ }).textContent).toContain('済');
-  expect(screen.getByRole('button', { name: /1-1/ }).textContent).toContain('つづき');
+  expect(screen.getByRole('button', { name: /1-1/ }).textContent).toContain('途中');
+});
+
+it('Esc キーで一覧に戻る。文章の入力欄にいるあいだと、変換中は戻らない', () => {
+  render(<App />);
+  click(screen.getByRole('button', { name: /0-1/ }));
+  fireEvent.keyDown(document.body, { key: 'Escape', isComposing: true });
+  expect(screen.getByRole('button', { name: 'esc 一覧に戻る' })).toBeTruthy();
+  fireEvent.keyDown(nextButton()!, { key: 'Escape' });
+  expect(screen.queryByRole('button', { name: 'esc 一覧に戻る' })).toBeNull();
+  expect(screen.getByRole('button', { name: /1-1/ })).toBeTruthy();
+  cleanup();
+
+  const onExit = vi.fn();
+  const base = episodes.find((e) => e.id === '3-4')!;
+  const work = base.miniworks.find((w) => w.type === 'freeText')!;
+  const episode: Episode = { ...base, scenes: [{ type: 'miniwork', id: work.id }] };
+  render(<EpisodePlayer episode={episode} nextEpisode={null} onCleared={() => {}} onExit={onExit} onNext={() => {}} />);
+  for (const field of screen.getAllByRole('textbox')) fireEvent.keyDown(field, { key: 'Escape' });
+  expect(onExit).not.toHaveBeenCalled();
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  expect(onExit).toHaveBeenCalledTimes(1);
 });
 
 it('6-1：お作法ノートは、台本の10項目を、読むだけのカードで出す', () => {

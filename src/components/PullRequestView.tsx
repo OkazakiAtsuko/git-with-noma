@@ -51,7 +51,7 @@ type Props = {
   onResolveConflicts?: () => void;
 };
 
-/** 開いているプルリクエストの、合体できるかどうかの欄。衝突があれば黄色い帯と Resolve conflicts、なければ緑のボタン */
+/** 開いているプルリクエストの、合体できるかどうかの欄。衝突があれば橙の帯と Resolve conflicts、なければ青のボタン */
 function MergeBox({ pr, onResolveConflicts }: { pr: PullRequest; onResolveConflicts?: () => void }) {
   if (pr.mergeable === false) {
     return (
@@ -68,7 +68,7 @@ function MergeBox({ pr, onResolveConflicts }: { pr: PullRequest; onResolveConfli
       </div>
     );
   }
-  // 緑のボタンは、見せるだけ（Merge pull request は、話データの event で行う）
+  // 青のボタンは、見せるだけ（Merge pull request は、話データの event で行う）
   return (
     <div className="pr-merge-box" data-testid="pr-merge-box">
       <div className="pr-merge-actions">

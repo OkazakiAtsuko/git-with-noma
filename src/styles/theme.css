@@ -1,0 +1,33 @@
+/* 色とフォントの変数。色はここだけに書き、ほかの CSS や部品では変数だけを使う。
+   赤と緑は使わない。状態は「色＋記号＋文字」の3つで示す */
+:root {
+  --bg: #FFFFFF; /* 画面全体の背景 */
+  --panel: #F6F8FA; /* ヘッダー・会話ボックス・パネル */
+  --panel-sub: #EAEEF2; /* 選択中の行・背景の格子線 */
+  --border: #AFB8C1; /* 飾りの枠線 */
+  --border-strong: #6E7781; /* ボタン・入力など操作部品の枠線 */
+  --text: #1F2328; /* 本文 */
+  --text-muted: #57606A; /* 補足 */
+  --accent-blue: #0969DA; /* 完了・正解・追加。リンクや主ボタンも */
+  --accent-orange: #BC4C00; /* 途中・注意・まちがい・削除 */
+  --on-accent: #FFFFFF; /* 青で塗った部品の上の文字 */
+  --blue-tint: #DDF4FF; /* 正解メッセージ・差分の追加の背景 */
+  --orange-tint: #FFF1E5; /* 選択中カード・差分の削除の背景 */
+  --orange-text: #8A3B00; /* 橙の背景の上の文字 */
+
+  /* ターミナル部分（コマンド表示欄）だけ暗い配色 */
+  --term-bg: #0D1117;
+  --term-text: #E6EDF3;
+  --term-muted: #9DA7B3;
+  --term-blue: #79C0FF;
+  --term-orange: #FFA657;
+  /* ターミナルに出る git diff の、追加と削除の背景 */
+  --term-blue-tint: color-mix(in srgb, var(--term-blue) 18%, var(--term-bg));
+  --term-orange-tint: color-mix(in srgb, var(--term-orange) 18%, var(--term-bg));
+
+  --font-body: 'Noto Sans JP', system-ui, 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+  /* 日本語のファイル名などは Noto Sans JP で出す */
+  --font-mono: 'JetBrains Mono', 'Noto Sans JP', ui-monospace, Consolas, monospace;
+
+  --control-height: 44px; /* 操作部品の高さの最小値 */
+}
