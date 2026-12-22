@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { STAGE_BACKGROUND } from '../config/stage';
 import { CHARACTER_IMAGES } from '../episodes/characters';
 import { CastStage } from './CastStage';
 import { DialogueWindow } from './DialogueWindow';
@@ -33,7 +34,7 @@ export function CastDemo({ param }: { param: string | null }) {
           </button>
         </div>
       </header>
-      <main className="stage">
+      <main className="stage" style={{ backgroundImage: `url("${STAGE_BACKGROUND}")` }}>
         <CastStage cast={cast} speakingSlot={slot} />
         <DialogueWindow
           speaker={slot === null ? null : cast[slot]}
