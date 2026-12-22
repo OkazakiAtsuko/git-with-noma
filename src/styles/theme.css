@@ -15,6 +15,8 @@
   --orange-tint: #FFF1E5; /* 選択中カード・差分の削除の背景 */
   --orange-text: #8A3B00; /* 橙の背景の上の文字 */
 
+  --scrim: color-mix(in srgb, var(--text) 50%, transparent); /* 重ねて出すパネルの後ろの暗幕 */
+
   /* ターミナル部分（コマンド表示欄）だけ暗い配色 */
   --term-bg: #0D1117;
   --term-text: #E6EDF3;
