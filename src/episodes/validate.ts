@@ -409,10 +409,22 @@ function checkList(v: unknown, strings: string[], booleans: string[], at: string
   });
 }
 
+/** 「ヒント」ボタンで出すヒント。省略できる。書くなら1〜3件で、1件は60字以内（チップの印の ` は数えない） */
+function checkHints(v: unknown, at: string, errors: Errors) {
+  if (v === undefined) return;
+  if (!isStringArray(v) || v.length < 1 || v.length > 3) return void errors.push(`${at}: 1〜3件の文字列の配列ではありません`);
+  v.forEach((hint, i) => {
+    if (hint.trim() === '') errors.push(`${at}[${i}]: 空です`);
+    if ([...hint.replaceAll('`', '')].length > 60) errors.push(`${at}[${i}]: 60字を超えています`);
+    if (hint.split('`').length % 2 === 0) errors.push(`${at}[${i}]: \` が閉じていません`);
+  });
+}
+
 function checkMiniwork(v: unknown, at: string, errors: Errors) {
   if (!isObject(v)) return void errors.push(`${at}: オブジェクトではありません`);
   if (!isString(v.id)) errors.push(`${at}.id: 文字列ではありません`);
   if (!isString(v.prompt) || v.prompt === '') errors.push(`${at}.prompt: 空でない文字列ではありません`);
+  checkHints(v.hints, `${at}.hints`, errors);
   // 仕分けの解説は、カードごとに書く（全体の一言は省略できる）。自由入力には解説がない
   const explanationOptional =
     v.type === 'freeText' || ((v.type === 'sort' || v.type === 'reflog') && v.explanation === undefined);
@@ -427,6 +439,7 @@ function checkMiniwork(v: unknown, at: string, errors: Errors) {
         'id',
         'type',
         'prompt',
+        'hints',
         'parts',
         'branchParts',
         'answer',
@@ -472,7 +485,7 @@ function checkMiniwork(v: unknown, at: string, errors: Errors) {
   } else if (v.type === 'choice') {
     checkKeys(
       v,
-      ['id', 'type', 'prompt', 'options', 'answer', 'explanation', 'onWrong', 'shuffle', 'reply', 'graphs'],
+      ['id', 'type', 'prompt', 'hints', 'options', 'answer', 'explanation', 'onWrong', 'shuffle', 'reply', 'graphs'],
       at,
       errors,
     );
@@ -509,7 +522,7 @@ function checkMiniwork(v: unknown, at: string, errors: Errors) {
       errors.push(`${at}.answer: options のどれでもありません`);
     }
   } else if (v.type === 'conflict') {
-    checkKeys(v, ['id', 'type', 'prompt', 'style', 'file', 'options', 'answer', 'explanation', 'commitId'], at, errors);
+    checkKeys(v, ['id', 'type', 'prompt', 'hints', 'style', 'file', 'options', 'answer', 'explanation', 'commitId'], at, errors);
     if (v.style !== 'local' && v.style !== 'github') errors.push(`${at}.style: local / github のどちらでもありません`);
     if (!isString(v.file) || v.file === '') errors.push(`${at}.file: 空でない文字列ではありません`);
     const choices = ['head', 'theirs', 'both'];
@@ -528,7 +541,7 @@ function checkMiniwork(v: unknown, at: string, errors: Errors) {
     if (!choices.includes(v.answer as string)) errors.push(`${at}.answer: head / theirs / both のどれでもありません`);
     if ((v.style === 'github') !== isString(v.commitId)) errors.push(`${at}.commitId: github のときだけ書きます`);
   } else if (v.type === 'sort') {
-    checkKeys(v, ['id', 'type', 'prompt', 'bins', 'cards', 'shuffle', 'explanation', 'wrongHints', 'listAfter', 'ungraded'], at, errors);
+    checkKeys(v, ['id', 'type', 'prompt', 'hints', 'bins', 'cards', 'shuffle', 'explanation', 'wrongHints', 'listAfter', 'ungraded'], at, errors);
     checkOptionalBoolean(v.shuffle, `${at}.shuffle`, errors);
     checkOptionalBoolean(v.ungraded, `${at}.ungraded`, errors);
     const bins = isStringArray(v.bins) ? v.bins : [];
@@ -577,7 +590,7 @@ function checkMiniwork(v: unknown, at: string, errors: Errors) {
     checkList(v.fields, ['label', 'sample'], ['multiline'], `${at}.fields`, errors);
     checkList(v.checks, ['label', 'text'], [], `${at}.checks`, errors);
   } else if (v.type === 'placeCommit') {
-    checkKeys(v, ['id', 'type', 'prompt', 'commit', 'targets', 'answer', 'onWrong', 'explanation'], at, errors);
+    checkKeys(v, ['id', 'type', 'prompt', 'hints', 'commit', 'targets', 'answer', 'onWrong', 'explanation'], at, errors);
     if (!isObject(v.commit) || !isString(v.commit.message) || !isStringRecord(v.commit.edit)) {
       errors.push(`${at}.commit: message と edit がありません`);
     } else checkKeys(v.commit, ['message', 'edit'], `${at}.commit`, errors);
@@ -586,7 +599,7 @@ function checkMiniwork(v: unknown, at: string, errors: Errors) {
     if (!targets.includes(v.answer as string)) errors.push(`${at}.answer: targets のどれでもありません`);
     checkList(v.onWrong, ['target', 'message'], [], `${at}.onWrong`, errors);
   } else if (v.type === 'order') {
-    checkKeys(v, ['id', 'type', 'prompt', 'cards', 'onWrong', 'explanation'], at, errors);
+    checkKeys(v, ['id', 'type', 'prompt', 'hints', 'cards', 'onWrong', 'explanation'], at, errors);
     const cards = isStringArray(v.cards) ? v.cards : [];
     if (cards.length < 2 || new Set(cards).size !== cards.length) errors.push(`${at}.cards: 重ならない2つ以上の文字列の配列ではありません`);
     if (!Array.isArray(v.onWrong)) errors.push(`${at}.onWrong: 配列ではありません`);
@@ -603,7 +616,7 @@ function checkMiniwork(v: unknown, at: string, errors: Errors) {
       });
     }
   } else if (v.type === 'reflog') {
-    checkKeys(v, ['id', 'type', 'prompt', 'answer', 'onWrong', 'notes', 'explanation'], at, errors);
+    checkKeys(v, ['id', 'type', 'prompt', 'hints', 'answer', 'onWrong', 'notes', 'explanation'], at, errors);
     const isLine = (n: unknown) => typeof n === 'number' && Number.isInteger(n) && n >= 0;
     if (!isLine(v.answer)) errors.push(`${at}.answer: 0以上の整数ではありません`);
     for (const key of ['onWrong', 'notes'] as const) {

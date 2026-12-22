@@ -211,6 +211,11 @@
       "id": "2-4-a",
       "type": "sort",
       "prompt": "ブランチ名を仕分けよう",
+      "hints": [
+        "名前を見ただけで、何の道か分かるかどうかで考えてみましょう",
+        "『種類/Issue番号-内容』の形になっているかを見ます",
+        "日本語やスペースが入っていないかも、確かめてみましょう"
+      ],
       "bins": ["分かりやすい名前", "分かりにくい名前"],
       "cards": [
         {
@@ -259,6 +264,11 @@
       "id": "2-4-b",
       "type": "command",
       "prompt": "leave-request を feature/1-leave-request に直そう",
+      "hints": [
+        "道の名前を変えるときは、`git branch -m` を使います",
+        "`git branch -m` の後ろには、道の名前が二つ入ります",
+        "古い名前を、新しい名前に移し替える、という順番で並べます"
+      ],
       "parts": ["git", "branch", "switch", "-m", "feature/1-leave-request"],
       "branchParts": true,
       "answer": ["git", "branch", "-m", "leave-request", "feature/1-leave-request"],
@@ -269,6 +279,10 @@
       "id": "2-4-c",
       "type": "choice",
       "prompt": "Issue #2（スマホで見やすくする）のブランチ名はどれ？",
+      "hints": [
+        "道の名前は、『種類/Issue番号-内容』の形で付けます",
+        "種類、番号、内容の三つがそろっている名前を探してみましょう"
+      ],
       "options": ["feature/2-smartphone-layout", "smartphone", "スマホ対応", "test"],
       "answer": "feature/2-smartphone-layout",
       "explanation": "種類、Issue番号、内容の形。この名前は、あとで道を作るときに使う"

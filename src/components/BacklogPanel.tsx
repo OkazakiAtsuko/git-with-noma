@@ -41,7 +41,7 @@ export function BacklogPanel({ entries, onClose, fallbackFocusRef }: Props) {
 
   return (
     <div
-      className="backlog-overlay"
+      className="modal-overlay"
       data-testid="backlog-overlay"
       onMouseDown={(e) => {
         pressedOutside.current = e.target === e.currentTarget;
@@ -52,14 +52,14 @@ export function BacklogPanel({ entries, onClose, fallbackFocusRef }: Props) {
     >
       {/* 見出しなどを押してもフォーカスがパネルの外へ出ないように、tabIndex を付ける */}
       <div
-        className="backlog"
+        className="modal backlog"
         role="dialog"
         aria-modal="true"
         aria-label="バックログ"
         tabIndex={-1}
         onKeyDown={trapFocus}
       >
-        <div className="backlog-head">
+        <div className="modal-head">
           <h2>バックログ</h2>
           <button type="button" ref={closeButton} aria-label="閉じる" onClick={onClose}>
             ✕

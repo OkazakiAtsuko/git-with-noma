@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import type { ConflictMiniwork } from '../episodes';
 import type { ConflictProgress, ConflictView, Feedback } from '../player/playback';
 import { renderConflict, resolveParts } from '../simulator';
 import { FeedbackBox } from './FeedbackBox';
+import { WorkActions } from './WorkActions';
 
 type Props = {
   work: ConflictMiniwork;
@@ -17,6 +19,8 @@ type Props = {
   onConfirm: () => void;
   /** github の「Commit merge」 */
   onCommitMerge: () => void;
+  /** 「ヒント」ボタン（ヒントがないときは null） */
+  hintButton?: ReactNode;
 };
 
 /**
@@ -26,7 +30,7 @@ type Props = {
  * ボタンを押すとプレビューに結果が出る。正解かどうかの判定と、確定は playback が行う。
  * 問題が変わったら、親が key を変えて作り直す。
  */
-export function ConflictWork({ work, view: initialView, head, progress, feedback, onChoose, onConfirm, onCommitMerge }: Props) {
+export function ConflictWork({ work, view: initialView, head, progress, feedback, onChoose, onConfirm, onCommitMerge, hintButton }: Props) {
   // Commit merge のあとは衝突がなくなるので、始めたときの中身を持っておく
   const [kept] = useState(initialView);
   if (!kept) throw new Error(`${work.id}: ${work.file} は衝突していません`);
@@ -85,7 +89,7 @@ export function ConflictWork({ work, view: initialView, head, progress, feedback
         {preview}
       </pre>
 
-      <div className="command-actions">
+      <WorkActions hintButton={hintButton}>
         {github ? (
           <>
             <button type="button" disabled={solved || marked} onClick={onConfirm}>
@@ -100,7 +104,7 @@ export function ConflictWork({ work, view: initialView, head, progress, feedback
             決定
           </button>
         )}
-      </div>
+      </WorkActions>
 
       <FeedbackBox feedback={feedback} />
     </section>

@@ -39,6 +39,7 @@ import { DialogueWindow } from './DialogueWindow';
 import { FileView } from './FileView';
 import { FolderView } from './FolderView';
 import { FreeTextWork } from './FreeTextWork';
+import { HintPanel } from './HintPanel';
 import { HistoryView } from './HistoryView';
 import { IssueView } from './IssueView';
 import { NoteCard } from './NoteCard';
@@ -89,6 +90,8 @@ export function EpisodePlayer({
   const [reviewFocus, setReviewFocus] = useState<string | null>(null);
   const [logOpen, setLogOpen] = useState(false);
   const logButton = useRef<HTMLButtonElement>(null);
+  const [hintOpen, setHintOpen] = useState(false);
+  const hintButtonRef = useRef<HTMLButtonElement>(null);
   const scene = currentScene(state);
   const work = currentMiniwork(state);
   const focus = scene?.type === 'show' ? scene.what : null;
@@ -131,7 +134,7 @@ export function EpisodePlayer({
     if (state.done) onCleared(episode.id);
   }, [state.done, episode.id, onCleared]);
 
-  // Esc でも一覧に戻る（バックログを開いているときは、バックログを閉じるだけ）。L でバックログを開く。
+  // Esc でも一覧に戻る（バックログかヒントを開いているときは、それを閉じるだけ）。L でバックログを開く。
   // 文章の入力欄では、変換の取り消しや文字の入力に使うので、どちらも効かせない
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -139,6 +142,7 @@ export function EpisodePlayer({
       if (e.target instanceof Element && e.target.matches('textarea, input[type="text"]')) return;
       if (e.key === 'Escape') {
         if (logOpen) setLogOpen(false);
+        else if (hintOpen) setHintOpen(false);
         else onExit();
       }
       // ログボタンが出ている（会話ボックスがある）ときだけ開く
@@ -147,7 +151,7 @@ export function EpisodePlayer({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onExit, logOpen]);
+  }, [onExit, logOpen, hintOpen]);
 
   const next = () => {
     if (!logOpen) setState((s) => advance(s));
@@ -159,6 +163,22 @@ export function EpisodePlayer({
     fontScale,
     onFontScaleChange,
   };
+
+  // ヒントのないミニワークと自由入力では、ボタンを出さない
+  const hints = work && work.type !== 'freeText' ? work.hints : undefined;
+  const hintButton = hints && (
+    <button
+      type="button"
+      ref={hintButtonRef}
+      aria-haspopup="dialog"
+      disabled={state.feedback?.correct === true}
+      onClick={() => setHintOpen(true)}
+    >
+      ヒント
+    </button>
+  );
+  /** 重ねて出すパネルを開いているあいだは、後ろの画面を操作できないようにする（inert） */
+  const covered = logOpen || hintOpen;
 
   let stage;
   if (state.done) {
@@ -243,6 +263,7 @@ export function EpisodePlayer({
           <ChoiceWork
             key={work.id}
             work={work}
+            hintButton={hintButton}
             order={state.choiceOrder}
             correctOption={correctChoiceOption(work, state.compared)}
             feedback={state.feedback}
@@ -252,6 +273,7 @@ export function EpisodePlayer({
           <ConflictWork
             key={work.id}
             work={work}
+            hintButton={hintButton}
             view={conflictView(repo, work)}
             head={repo.head}
             progress={state.conflict}
@@ -264,6 +286,7 @@ export function EpisodePlayer({
           <SortWork
             key={work.id}
             work={work}
+            hintButton={hintButton}
             feedback={state.feedback}
             onSubmit={(placements) => setState((s) => submitSort(s, placements))}
             onFocusCard={setReviewFocus}
@@ -279,6 +302,7 @@ export function EpisodePlayer({
           <PlaceCommitWork
             key={work.id}
             work={work}
+            hintButton={hintButton}
             repo={repo}
             feedback={state.feedback}
             onPlace={(target) => setState((s) => placeCommit(s, target))}
@@ -287,6 +311,7 @@ export function EpisodePlayer({
           <OrderWork
             key={work.id}
             work={work}
+            hintButton={hintButton}
             initialOrder={state.choiceOrder ?? work.cards}
             feedback={state.feedback}
             onSubmit={(order) => setState((s) => submitOrder(s, order))}
@@ -295,6 +320,7 @@ export function EpisodePlayer({
           <ReflogWork
             key={work.id}
             work={work}
+            hintButton={hintButton}
             reflog={repo.reflog}
             feedback={state.feedback}
             onSelect={(line) => setState((s) => selectReflog(s, line))}
@@ -303,6 +329,7 @@ export function EpisodePlayer({
           <CommandBuilder
             key={`${work.id}-${state.commandStep}`}
             work={work}
+            hintButton={hintButton}
             parts={commandParts(work, repo)}
             branch={repo.head}
             feedback={state.feedback}
@@ -321,8 +348,7 @@ export function EpisodePlayer({
 
   return (
     <div className="player">
-      {/* バックログを開いているあいだは、後ろの画面を操作できないようにする（inert） */}
-      <header className="player-header" inert={logOpen}>
+      <header className="player-header" inert={covered}>
         <h1>
           <span className="breadcrumb">
             noma / ch{episode.id.split('-')[0]} / {episode.id}
@@ -334,12 +360,12 @@ export function EpisodePlayer({
         </button>
       </header>
 
-      <main className="stage" style={{ backgroundImage: `url("${STAGE_BACKGROUND}")` }} inert={logOpen}>
+      <main className="stage" style={{ backgroundImage: `url("${STAGE_BACKGROUND}")` }} inert={covered}>
         <CastStage cast={cast} speakingSlot={speaking.slot} />
         {stage}
       </main>
 
-      <aside className="panels" ref={panels} inert={logOpen}>
+      <aside className="panels" ref={panels} inert={covered}>
         {state.compared && (
           <section className={`panel${work?.type === 'choice' && work.graphs ? ' is-focused' : ''}`}>
             <h3>グラフを比べる</h3>
@@ -431,6 +457,9 @@ export function EpisodePlayer({
           onClose={() => setLogOpen(false)}
           fallbackFocusRef={logButton}
         />
+      )}
+      {hintOpen && hints && (
+        <HintPanel hints={hints} onClose={() => setHintOpen(false)} returnFocusRef={hintButtonRef} />
       )}
     </div>
   );

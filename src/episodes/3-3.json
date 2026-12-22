@@ -179,6 +179,11 @@
       "id": "3-3-a",
       "type": "command",
       "prompt": "GitHubの置き場所に、土台のmainを送ろう",
+      "hints": [
+        "手元の道を、GitHubへ送るコマンドを使います",
+        "`git push` の後ろには、送り先の名前と、送る道の名前が入ります",
+        "送り先は、住所録に登録したあだ名です。道は、土台のほうを選びます"
+      ],
       "parts": ["git", "push", "pull", "origin", "main", "feature/1-leave-request"],
       "answer": ["git", "push", "origin", "main"],
       "resetRepo": false,
@@ -196,6 +201,11 @@
       "id": "3-3-b",
       "type": "command",
       "prompt": "休暇申請の道も、GitHubに送ろう",
+      "hints": [
+        "mainを送ったときと、同じ形のコマンドです",
+        "`git push` の後ろには、送り先の名前と、送る道の名前が入ります",
+        "休暇申請の道は、Issue #1 の道です。番号を見て選びましょう"
+      ],
       "parts": ["git", "push", "origin", "main", "feature/1-leave-request", "feature/2-smartphone-layout"],
       "answer": ["git", "push", "origin", "feature/1-leave-request"],
       "resetRepo": false,
@@ -212,6 +222,11 @@
       "id": "3-3-c",
       "type": "choice",
       "prompt": "手元にはあるのに、まだGitHubに送っていない道は、どれかな？",
+      "hints": [
+        "グラフに出ている、`origin/` で始まる印を見てみましょう",
+        "GitHubに送った道には、`origin/` の印が付いています",
+        "手元の名前だけがあって、`origin/` の印がない道を探します"
+      ],
       "options": ["main", "feature/1-leave-request", "feature/2-smartphone-layout"],
       "answer": "feature/2-smartphone-layout",
       "explanation": "グラフで、origin/… の印がついていない道が、まだ送っていない道。送っていない道は、手元にしかない"

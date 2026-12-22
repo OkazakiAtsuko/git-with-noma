@@ -167,6 +167,10 @@
       "id": "5-7-a",
       "type": "reflog",
       "prompt": "記録の一覧から、「必要だったコミット」の行をクリックして選ぼう。選んだ行のコミットが、グラフ上で点線の丸として表示される",
+      "hints": [
+        "記録の行の右側に出ている、コミットのメモを読んでみましょう",
+        "捨てたかったのは『文字の太さを試す』です。必要だったほうを探します"
+      ],
       "answer": 2,
       "onWrong": [
         { "line": 1, "message": "これは、捨てたかった試しのコミットだよ。ここを選ぶと、一つ前のコミットも一緒に戻るね" },
@@ -181,6 +185,11 @@
       "id": "5-7-b",
       "type": "command",
       "prompt": "2c8d5a1 から、rescue/dark-mode という道を切る。コマンドを組み立てよう",
+      "hints": [
+        "消えたコミットのところから、新しい道を切ります",
+        "`git switch -c` の後ろには、新しい道の名前と、コミットIDが入ります",
+        "IDのカードは二つあります。問題文にあるほうを選びます"
+      ],
       "parts": ["git", "switch", "-c", "rescue/dark-mode", "2c8d5a1", "reflog", "reset", "--hard", "8f3e0b6"],
       "answer": ["git", "switch", "-c", "rescue/dark-mode", "2c8d5a1"],
       "resetRepo": false,
@@ -196,6 +205,11 @@
       "id": "5-7-c",
       "type": "command",
       "prompt": "feature/4-button-color に戻って、rescue/dark-mode を合体させる。コマンドを2つ、順番に組み立てよう",
+      "hints": [
+        "合体させる前に、受け取る側の道に移っておきます",
+        "道を移るのは `git switch`、合体させるのは `git merge` です",
+        "`git merge` の後ろには、取り込みたい道の名前が入ります"
+      ],
       "parts": ["git", "switch", "merge", "feature/4-button-color", "rescue/dark-mode"],
       "answer": ["git", "switch", "feature/4-button-color"],
       "then": ["git", "merge", "rescue/dark-mode"],

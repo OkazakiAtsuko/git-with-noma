@@ -169,6 +169,11 @@
       "id": "2-1-a",
       "type": "command",
       "prompt": "休暇申請画面の道（ブランチ）を作ろう",
+      "hints": [
+        "新しい道を作ることを、『ブランチを切る』といいます",
+        "`git branch` の後ろには、新しい道の名前が入ります",
+        "道の名前は、土井が決めてくれた、休暇申請を表す英語です"
+      ],
       "parts": ["git", "branch", "leave-request", "switch", "commit"],
       "answer": ["git", "branch", "leave-request"],
       "resetRepo": false,
@@ -178,6 +183,10 @@
       "id": "2-1-b",
       "type": "choice",
       "prompt": "ブランチを切った直後、「いまここ」はどちら？",
+      "hints": [
+        "道を作ることと、その道に入ることは、同じかどうか考えてみましょう",
+        "グラフの「いまここ」が、どちらの名前に付いているか見てみましょう"
+      ],
       "options": ["main", "leave-request"],
       "answer": "main",
       "explanation": "ブランチを切るだけでは、まだその道には入っていない。入るには切り替える（2-2）"

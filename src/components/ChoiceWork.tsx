@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react';
 import type { ChoiceMiniwork } from '../episodes';
 import type { Feedback } from '../player/playback';
 import { FeedbackBox } from './FeedbackBox';
+import { WorkActions } from './WorkActions';
 
 type Props = {
   work: ChoiceMiniwork;
@@ -10,10 +12,12 @@ type Props = {
   correctOption?: string;
   feedback: Feedback | null;
   onAnswer: (option: string) => void;
+  /** 「ヒント」ボタン（ヒントがないときは null） */
+  hintButton?: ReactNode;
 };
 
 /** 選択のミニワーク */
-export function ChoiceWork({ work, order, correctOption = work.answer, feedback, onAnswer }: Props) {
+export function ChoiceWork({ work, order, correctOption = work.answer, feedback, onAnswer, hintButton }: Props) {
   const solved = feedback?.correct === true;
   const options = order ?? work.options;
   return (
@@ -32,6 +36,7 @@ export function ChoiceWork({ work, order, correctOption = work.answer, feedback,
           </button>
         ))}
       </div>
+      <WorkActions hintButton={hintButton} />
       <FeedbackBox feedback={feedback} />
     </section>
   );

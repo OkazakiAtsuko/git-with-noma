@@ -334,8 +334,8 @@ kbd {
   color: var(--accent-blue);
 }
 
-/* バックログ：物語画面の上に重ねる */
-.backlog-overlay {
+/* 物語画面の上に重ねるパネル（バックログとヒントで共通） */
+.modal-overlay {
   position: fixed;
   inset: 0;
   z-index: 1;
@@ -345,27 +345,30 @@ kbd {
   padding: 32px;
   background: var(--scrim);
 }
-.backlog {
+.modal {
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 760px;
   max-height: 100%;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 8px;
 }
-.backlog-head {
+.modal-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 8px 12px 8px 20px;
   border-bottom: 1px solid var(--border);
 }
-.backlog-head h2 {
+.modal-head h2 {
   margin: 0;
   font-size: 1.125rem;
   font-weight: 500;
+}
+/* バックログ */
+.backlog {
+  max-width: 760px;
 }
 .backlog-list {
   display: flex;
@@ -395,6 +398,39 @@ kbd {
   font-size: 0.875rem;
   text-align: center;
   color: var(--text-muted);
+}
+
+/* ミニワークのヒント */
+.hint-panel {
+  max-width: 35rem; /* 1件が2〜3行に収まる幅。文字サイズに合わせて広がる */
+}
+.hint-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 16px 20px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.hint-step {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+.hint-chip {
+  padding: 1px 8px;
+  background: var(--panel-sub);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.hint-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
 }
 
 /* ミニワーク */
@@ -483,7 +519,15 @@ kbd {
 }
 .command-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+/* 選択肢・グラフ・行の一覧のすぐ下に、ヒントだけを置くとき */
+.choice-options + .command-actions,
+.reflog-lines + .command-actions,
+.sort-hint + .command-actions,
+.place-scroll + .command-actions {
+  margin-top: 12px;
 }
 .run-button:not(:disabled),
 .next-button:not(:disabled),
